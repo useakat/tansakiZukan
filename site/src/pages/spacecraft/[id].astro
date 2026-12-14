@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import {
   type LineageEdge,
   type Spacecraft,
+  entityHref,
   formatDate,
   loadAll,
   operatingYears,
@@ -48,6 +49,7 @@ const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
   label: FACT_LABELS[key] ?? key,
   text: factText(key, fact.value),
   note: fact.note,
+  href: entityHref(key, fact),
   no: sourceNo(fact.source),
 }));
 const links = craft.links ?? { note: [], articles: [], books: [], movies: [] };
@@ -198,7 +200,7 @@ const media = [
               <>
                 <dt>{row.label}</dt>
                 <dd>
-                  {row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
+                  {row.href ? <a href={row.href}>{row.text}</a> : row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
                   {row.note && <small>{row.note}</small>}
                 </dd>
               </>

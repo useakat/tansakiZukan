@@ -26,6 +26,7 @@ description: 機体名を指定して図鑑データを1機分つくる。公式
 - 取得した本文に書かれている値だけを書く。記憶で補わない。確認できない項目は書かない。
 - 日付は公式の表記どおり。時刻・時間帯・質量の内訳は `note` に書く。
 - 到着・着陸・フライバイなどは `events` に書く。
+- `launch_vehicle` と `launch_site` には `id` を付ける。`database/rockets.yaml` と `database/launch_sites.yaml` に該当が無ければ、系列・射場の単位で1行追加する（`docs/schema.md` の「ロケットと打ち上げ場所」参照）。
 
 ### 4. `copy` を下書きする
 - `style/` にスタイルガイドがあれば従う。

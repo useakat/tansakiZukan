@@ -27,6 +27,7 @@
 | パス | 内容 |
 |---|---|
 | `database/spacecraft/` | 図鑑データ。1機1ファイル（`<id>.yaml`） |
+| `database/rockets.yaml`, `database/launch_sites.yaml` | ロケットと打ち上げ場所の一覧（id と名前） |
 | `docs/` | 設計文書・変更ログ・報告書 |
 | `docs/schema.md` | 図鑑データのスキーマ |
 | `docs/sources.md` | 機関別の公式出典リストと画像利用規約 |

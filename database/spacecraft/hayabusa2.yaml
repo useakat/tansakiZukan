@@ -13,8 +13,8 @@ state: active
 
 facts:
   launch_date:    { value: 2014-12-03, source: s1, note: 13時22分04秒（日本標準時） }
-  launch_vehicle: { value: H-IIAロケット 26号機, source: s1 }
-  launch_site:    { value: 種子島宇宙センター, source: s1 }
+  launch_vehicle: { id: h-iia, value: H-IIAロケット 26号機, source: s1 }
+  launch_site:    { id: tanegashima, value: 種子島宇宙センター, source: s1 }
   destination:    { value: [ryugu, torifune, 1998-ky26], source: s1 }
   end_date:       { value: null, source: s1 }
   mass_kg:        { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }

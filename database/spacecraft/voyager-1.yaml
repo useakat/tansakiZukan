@@ -13,8 +13,8 @@ state: active
 
 facts:
   launch_date:    { value: 1977-09-05, source: s1, note: "12:56:01（世界時）" }
-  launch_vehicle: { value: Titan IIIE-Centaur, source: s1 }
-  launch_site:    { value: ケープカナベラル 41番発射施設, source: s1 }
+  launch_vehicle: { id: titan-iiie-centaur, value: Titan IIIE-Centaur, source: s1 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル 41番発射施設, source: s1 }
   destination:    { value: [jupiter, saturn, interstellar], source: s1 }
   end_date:       { value: null, source: s1 }
   mass_kg:        { value: 721.9, source: s1, note: 公式表記は Spacecraft Mass。燃料を含むかどうかは出典に明記なし }
@@ -28,7 +28,7 @@ events:
   - { date: 2017-11-28, label: 37年間使っていなかった軌道修正用スラスターの噴射に成功, source: s2, tag: 延命, note: 傷んできた姿勢制御用スラスターの代わりに使えるようになった }
   - { date: 2025-03-20, label: 2004年から使えなかったロール用スラスターを復旧, source: s3, tag: 延命, note: 燃料の管が詰まりつつあるスラスターの予備として確保した }
   - { date: 2026-04-17, label: 電力を節約するため、低エネルギー荷電粒子計測装置（LECP）を停止, source: s4, tag: 延命, note: 動いている科学機器は、プラズマ波と磁場を測る2つになった }
-  - { date: 2026-09, label: 「ビッグバン」を完了。3つの機器を消費電力の少ない代替品へ同時に切り替えた, source: s5, tag: 延命, note: 機体を温める機器のため、同時に切り替える必要があった }
+  - { date: 2026-09, label: 省電力化の大作業「ビッグバン」を完了, source: s5, tag: 延命, note: 機体を温めている3つの機器を止め、消費電力の少ない別の3つへ一斉に切り替えた作業。1つずつ替えると機体内の熱の配分がくずれるため、同時に行う必要があった。これをしなければ、2027年夏にも観測装置をもう1つ止めることになっていた }
   - { date: 2026-10-20, label: 2日間とだえていた通信が自然に回復, source: s5 }
   - { date: 2026-11-18, label: 地球から1光日の距離に到達, source: s5 }
 

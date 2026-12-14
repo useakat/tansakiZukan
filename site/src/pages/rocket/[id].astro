@@ -1,0 +1,13 @@
+---
+import EntityPage from '../../components/EntityPage.astro';
+import { type Entity, loadEntities } from '../../lib/data';
+
+export function getStaticPaths() {
+  return loadEntities('rocket').map((entity) => ({ params: { id: entity.id }, props: { entity } }));
+}
+interface Props {
+  entity: Entity;
+}
+const { entity } = Astro.props;
+---
+<EntityPage kind="rocket" entity={entity} />

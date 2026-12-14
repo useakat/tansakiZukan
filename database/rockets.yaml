@@ -1,0 +1,9 @@
+# ロケットの一覧。図鑑データの facts.launch_vehicle.id から参照する。
+# 第1段階：名前だけを持ち、ページには「このロケットで打ち上げられた機体」を出す。
+# 号機や型式の違い（H-IIA 26号機、Delta 7925H など）は機体側の value に書き、ここでは系列でまとめる。
+h-iia:
+  name: { ja: H-IIAロケット, en: H-IIA }
+titan-iiie-centaur:
+  name: { ja: タイタンIIIE・セントール, en: Titan IIIE-Centaur }
+delta-ii:
+  name: { ja: デルタII, en: Delta II }

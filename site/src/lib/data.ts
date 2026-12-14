@@ -9,6 +9,7 @@ export const PREVIEW = true;
 const DATA_DIR = path.resolve(process.cwd(), '../database/spacecraft');
 
 export interface Fact {
+  id?: string;
   value: unknown;
   source: string;
   note?: string;
@@ -65,6 +66,34 @@ export interface Spacecraft {
   lineage?: { inherits?: LineageEdge[] };
   image?: { main?: Picture | null; gallery?: Picture[] };
   links?: Record<'note' | 'articles' | 'books' | 'movies', LinkItem[] | undefined>;
+}
+
+export interface Entity {
+  id: string;
+  name: { ja: string; en: string };
+}
+/** ロケット・打ち上げ場所の種類。facts の項目名、定義ファイル、URL の対応。 */
+export const ENTITY_KINDS = {
+  rocket: { fact: 'launch_vehicle', file: '../database/rockets.yaml', label: 'ロケット', listTitle: 'このロケットで打ち上げられた機体' },
+  site: { fact: 'launch_site', file: '../database/launch_sites.yaml', label: '打ち上げ場所', listTitle: 'ここから打ち上げられた機体' },
+} as const;
+export type EntityKind = keyof typeof ENTITY_KINDS;
+
+export function loadEntities(kind: EntityKind): Entity[] {
+  const file = path.resolve(process.cwd(), ENTITY_KINDS[kind].file);
+  const raw = parse(fs.readFileSync(file, 'utf-8')) as Record<string, Omit<Entity, 'id'>>;
+  return Object.entries(raw).map(([id, item]) => ({ id, ...item }));
+}
+
+/** そのロケット・打ち上げ場所を使った機体（打ち上げ日の古い順）。 */
+export function craftsUsing(kind: EntityKind, id: string): Spacecraft[] {
+  return loadAll().filter((craft) => craft.facts[ENTITY_KINDS[kind].fact]?.id === id);
+}
+
+/** facts の項目名から、詳細ページの URL を返す。id が無ければ undefined。 */
+export function entityHref(factKey: string, fact: Fact): string | undefined {
+  const kind = (Object.keys(ENTITY_KINDS) as EntityKind[]).find((key) => ENTITY_KINDS[key].fact === factKey);
+  return kind && fact.id ? withBase(`/${kind}/${fact.id}/`) : undefined;
 }
 
 let cache: Spacecraft[] | undefined;

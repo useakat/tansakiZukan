@@ -1,0 +1,7 @@
+# 打ち上げ場所の一覧。図鑑データの facts.launch_site.id から参照する。
+# 第1段階：名前だけを持ち、ページには「ここから打ち上げられた機体」を出す。
+# 発射台の違い（41番発射施設、SLC-17B など）は機体側の value に書き、ここでは射場でまとめる。
+tanegashima:
+  name: { ja: 種子島宇宙センター, en: Tanegashima Space Center }
+cape-canaveral:
+  name: { ja: ケープカナベラル, en: Cape Canaveral }

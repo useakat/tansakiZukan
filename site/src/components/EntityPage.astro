@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from './Card.astro';
+import { type Entity, type EntityKind, ENTITY_KINDS, craftsUsing, formatDate, withBase } from '../lib/data';
+
+// ロケットと打ち上げ場所の詳細ページ（共通）。第1段階では名前と、使った機体の一覧だけを出す。
+interface Props {
+  kind: EntityKind;
+  entity: Entity;
+}
+const { kind, entity } = Astro.props;
+const info = ENTITY_KINDS[kind];
+const crafts = craftsUsing(kind, entity.id);
+---
+<Base title={entity.name.ja} description={`${entity.name.ja}（${info.label}）。${info.listTitle}の一覧。`}>
+  <a class="back" href={withBase('/')}>← 図鑑にもどる</a>
+  <section class="entity-head">
+    <p class="no">{info.label}</p>
+    <h1>{entity.name.ja}</h1>
+    <p class="en">{entity.name.en}</p>
+  </section>
+  <section class="block t-tech-demo">
+    <h2>{info.listTitle}（{crafts.length}機）</h2>
+    <div class="grid">
+      {crafts.map((craft) => (
+        <div class="with-caption">
+          <p class="caption">
+            {formatDate(craft.facts.launch_date?.value)}　{String(craft.facts[info.fact]?.value ?? '')}
+          </p>
+          <Card craft={craft} />
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>

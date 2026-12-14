@@ -16,6 +16,11 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "database" / "spacecraft"
+# facts の項目名 → その id の定義ファイル
+ENTITY_FILES = {
+    "launch_vehicle": ROOT / "database" / "rockets.yaml",
+    "launch_site": ROOT / "database" / "launch_sites.yaml",
+}
 
 STATUSES = {"draft", "reviewed"}
 TYPES = {
@@ -73,8 +78,29 @@ def check_sources(data: dict, rep: Report) -> set:
     return set(sources)
 
 
+def load_entities() -> dict[str, set]:
+    """ロケットと打ち上げ場所の、定義済み id の集合を返す。"""
+    entities = {}
+    for fact_name, path in ENTITY_FILES.items():
+        entities[fact_name] = set(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    return entities
+
+
+def check_entity_ids(facts: dict, rep: Report):
+    for fact_name, known in load_entities().items():
+        item = facts.get(fact_name)
+        if not isinstance(item, dict):
+            continue
+        entity_id = item.get("id")
+        if not entity_id:
+            rep.warn(f"facts.{fact_name} に id がない（詳細ページへのリンクが出ない）")
+        elif entity_id not in known:
+            rep.error(f"facts.{fact_name} の id {entity_id} が {ENTITY_FILES[fact_name].name} にない")
+
+
 def check_facts(data: dict, source_keys: set, rep: Report):
     facts = data.get("facts") or {}
+    check_entity_ids(facts, rep)
     for name in REQUIRED_FACTS:
         if name not in facts:
             rep.warn(f"facts.{name} がない（公式で確認できなければ空欄でよい）")
