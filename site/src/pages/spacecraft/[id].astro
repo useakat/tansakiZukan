@@ -69,7 +69,7 @@ const media = [
       {picture && (
         <figure class="photo">
           <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
-          <figcaption>画像：<a href={picture.source_url} rel="noopener">{picture.credit}</a></figcaption>
+          <figcaption>画像：<a href={picture.source_url} target="_blank" rel="noopener">{picture.credit}</a></figcaption>
         </figure>
       )}
       <div class="intro">
@@ -160,7 +160,7 @@ const media = [
         <h2>もっと深く読む</h2>
         <div class="note-links">
           {(links.note ?? []).map((item) => (
-            <a class="note-link" href={item.url} rel="noopener"><small>note の記事</small>{item.title}</a>
+            <a class="note-link" href={item.url} target="_blank" rel="noopener"><small>note の記事</small>{item.title}</a>
           ))}
         </div>
       </section>
@@ -222,10 +222,10 @@ const media = [
         <div class="panel">
           <ul class="links">
             {media.map((item) => (
-              <li><small>［{item.kind}］</small> <a href={item.url} rel="noopener">{item.title}</a>{item.author && <small>　{item.author}</small>}{item.year && <small>（{item.year}年）</small>}</li>
+              <li><small>［{item.kind}］</small> <a href={item.url} target="_blank" rel="noopener">{item.title}</a>{item.author && <small>　{item.author}</small>}{item.year && <small>（{item.year}年）</small>}</li>
             ))}
             {(links.articles ?? []).map((item) => (
-              <li><small>［公式］</small> <a href={item.url} rel="noopener">{item.title}</a>{item.publisher && <small>　{item.publisher}</small>}</li>
+              <li><small>［公式］</small> <a href={item.url} target="_blank" rel="noopener">{item.title}</a>{item.publisher && <small>　{item.publisher}</small>}</li>
             ))}
           </ul>
         </div>
@@ -239,7 +239,7 @@ const media = [
           const source = craft.sources[key];
           return (
             <li id={`src-${index + 1}`}>
-              <a href={source.url} rel="noopener">{source.title}</a>（{source.publisher}{source.official ? '' : '・運用機関以外の出典'}、{formatDate(source.accessed)}確認）
+              <a href={source.url} target="_blank" rel="noopener">{source.title}</a>（{source.publisher}{source.official ? '' : '・運用機関以外の出典'}、{formatDate(source.accessed)}確認）
             </li>
           );
         })}
