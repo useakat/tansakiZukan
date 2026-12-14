@@ -65,12 +65,14 @@ copy:
 lineage:
   inherits:
     - from: voyager-2
+      name: ボイジャー2号
       relation: sibling
       what: 同型の双子機
       note: 公式ページが twin と表記。
       source: s1
       confirmed: false
     - from: pioneer-10
+      name: パイオニア10号
       relation: tech
       what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
       note: 公式ページに、パイオニア10・11号の金属板と同じく地球の位置を示す記号を刻んだとの記述あり。
@@ -78,7 +80,13 @@ lineage:
       confirmed: false
 
 image:
-  main: null
+  main:
+    file: voyager-1/main.jpg
+    credit: NASA/JPL-Caltech
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA21839
+    alt: 暗い宇宙を進むボイジャー探査機の想像図。大きなパラボラアンテナが見える
+    focus: "78% 40%"
 
 links:
   note:

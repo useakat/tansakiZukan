@@ -1,0 +1,249 @@
+---
+import Base from '../../layouts/Base.astro';
+import {
+  type LineageEdge,
+  type Spacecraft,
+  formatDate,
+  loadAll,
+  operatingYears,
+  successorsOf,
+  visibleEdges,
+  withBase,
+  zukanNo,
+} from '../../lib/data';
+import { FACT_LABELS, RELATION_LABELS, STATE_LABELS, TYPE_LABELS, destinationLabel } from '../../lib/labels';
+
+export function getStaticPaths() {
+  return loadAll().map((craft) => ({ params: { id: craft.id }, props: { craft } }));
+}
+
+interface Props {
+  craft: Spacecraft;
+}
+const { craft } = Astro.props;
+const all = loadAll();
+const byId = new Map(all.map((item) => [item.id, item]));
+const picture = craft.image?.main;
+
+const sourceKeys = Object.keys(craft.sources);
+const sourceNo = (key?: string) => (key ? sourceKeys.indexOf(key) + 1 : 0);
+
+const edges = visibleEdges(craft);
+const ancestors = edges.filter((edge) => edge.relation !== 'sibling');
+const siblings = edges.filter((edge) => edge.relation === 'sibling');
+const successors = successorsOf(craft.id);
+const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
+
+const years = operatingYears(craft);
+const mass = craft.facts.launch_mass_kg?.value as number | undefined;
+const firsts = craft.copy.achievements.filter((item) => item.first).length;
+
+function factText(key: string, value: unknown): string {
+  if (value === null || value === undefined) return key === 'end_date' ? '運用中' : '—';
+  if (key.endsWith('_date')) return formatDate(value);
+  if (key === 'destination') return (value as string[]).map(destinationLabel).join('、');
+  if (key === 'launch_mass_kg') return `${Number(value).toLocaleString('ja-JP')} kg`;
+  return String(value);
+}
+const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
+  label: FACT_LABELS[key] ?? key,
+  text: factText(key, fact.value),
+  note: fact.note,
+  no: sourceNo(fact.source),
+}));
+const links = craft.links ?? { note: [], articles: [], books: [], movies: [] };
+const media = [
+  ...(links.books ?? []).map((item) => ({ ...item, kind: '本' })),
+  ...(links.movies ?? []).map((item) => ({ ...item, kind: '映画' })),
+];
+---
+<Base
+  title={craft.name.ja}
+  description={`${craft.copy.catchcopy} ${craft.copy.summary}`}
+  image={picture ? withBase(`/images/${picture.file}`) : undefined}
+>
+  <div class={`t-${craft.type[0]}`}>
+    <a class="back" href={withBase('/')}>← 図鑑にもどる</a>
+
+    <div class="entry">
+      {picture && (
+        <figure class="photo">
+          <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
+          <figcaption>画像：<a href={picture.source_url} rel="noopener">{picture.credit}</a></figcaption>
+        </figure>
+      )}
+      <div class="intro">
+        <p class="no">No.{zukanNo(craft)}</p>
+        <h1>{craft.name.ja}</h1>
+        <p class="en">{craft.name.en}　{craft.agencies.join(' / ')}</p>
+        <p class="catch">{craft.copy.catchcopy}</p>
+        <p class="summary">{craft.copy.summary}</p>
+        <div class="badges">
+          {craft.type.map((type) => <span class="badge type">{TYPE_LABELS[type] ?? type}</span>)}
+          <span class={`badge ${craft.state === 'active' ? 'active' : ''}`}>{STATE_LABELS[craft.state] ?? craft.state}</span>
+          {craft.status === 'draft' && <span class="badge draft">下書き（内容確認前）</span>}
+        </div>
+        <div class="stats">
+          {years !== undefined && <div class="stat"><b>{years}<small>年</small></b><span>{craft.facts.end_date?.value ? '活動した年数' : '打ち上げから'}</span></div>}
+          {mass !== undefined && <div class="stat"><b>{Number(mass).toLocaleString('ja-JP')}<small>kg</small></b><span>打ち上げ時の重さ</span></div>}
+          <div class="stat"><b>{firsts}<small>個</small></b><span>「史上初」の数</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="block">
+      <h2>得意技</h2>
+      <div class="skills">
+        {craft.copy.skills.map((skill) => (
+          <div class="skill">
+            <h3>{skill.name}</h3>
+            <p>{skill.description}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>進化系統</h2>
+      <div class="panel lineage">
+        <div class="col">
+          <p class="col-title">受け継いだもの</p>
+          {ancestors.length === 0 && <p class="empty">（登録なし）</p>}
+          {ancestors.map((edge) => {
+            const target = byId.get(edge.from);
+            const Tag = target ? 'a' : 'div';
+            return (
+              <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                <span class="rel">{RELATION_LABELS[edge.relation]}</span>
+                {!edge.confirmed && <span class="tag">候補</span>}
+                <div class="nm">{nodeName(edge)}</div>
+                {edge.what && <div class="what">{edge.what}</div>}
+              </Tag>
+            );
+          })}
+        </div>
+        <div class="arrow">➜</div>
+        <div class="col">
+          <div class="node self">{craft.name.ja}</div>
+          {siblings.map((edge) => {
+            const target = byId.get(edge.from);
+            const Tag = target ? 'a' : 'div';
+            return (
+              <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                <span class="rel">{RELATION_LABELS[edge.relation]}</span>
+                {!edge.confirmed && <span class="tag">候補</span>}
+                <div class="nm">{nodeName(edge)}</div>
+              </Tag>
+            );
+          })}
+          <p class="col-title">受け継いだ機体</p>
+          {successors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
+          {successors.map(({ craft: next, edge }) => (
+            <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
+              <span class="rel">{RELATION_LABELS[edge.relation]}</span>
+              {!edge.confirmed && <span class="tag">候補</span>}
+              <div class="nm">{next.name.ja}</div>
+              {edge.what && <div class="what">{edge.what}</div>}
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="block onepoint">
+      <h2>ワンポイント解説</h2>
+      <div class="panel"><p>{craft.copy.onepoint.trim().replace(/\n/g, '')}</p></div>
+    </section>
+
+    {(links.note ?? []).length > 0 && (
+      <section class="block">
+        <h2>もっと深く読む</h2>
+        <div class="note-links">
+          {(links.note ?? []).map((item) => (
+            <a class="note-link" href={item.url} rel="noopener"><small>note の記事</small>{item.title}</a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div class="two-col">
+      <section class="block">
+        <h2>基本データ</h2>
+        <div class="panel">
+          <dl class="facts">
+            {factRows.map((row) => (
+              <>
+                <dt>{row.label}</dt>
+                <dd>
+                  {row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
+                  {row.note && <small>{row.note}</small>}
+                </dd>
+              </>
+            ))}
+          </dl>
+        </div>
+      </section>
+      {(craft.events ?? []).length > 0 && (
+        <section class="block">
+          <h2>旅の記録</h2>
+          <div class="panel">
+            <ol class="timeline">
+              <li><time>{formatDate(craft.facts.launch_date?.value)}</time>打ち上げ</li>
+              {(craft.events ?? []).map((event) => (
+                <li>
+                  <time>{formatDate(event.date)}</time>
+                  {event.label}
+                  {event.note && <small>{event.note}</small>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+    </div>
+
+    <section class="block">
+      <h2>業績</h2>
+      <div class="panel">
+        <ul class="achievements">
+          {craft.copy.achievements.map((item) => (
+            <li class={item.first ? 'first' : ''}>
+              {item.first && <span class="first-tag">史上初</span>}
+              {item.text}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    {(media.length > 0 || (links.articles ?? []).length > 0) && (
+      <section class="block">
+        <h2>関連する本・映画・記事</h2>
+        <div class="panel">
+          <ul class="links">
+            {media.map((item) => (
+              <li><small>［{item.kind}］</small> <a href={item.url} rel="noopener">{item.title}</a>{item.author && <small>　{item.author}</small>}{item.year && <small>（{item.year}年）</small>}</li>
+            ))}
+            {(links.articles ?? []).map((item) => (
+              <li><small>［公式］</small> <a href={item.url} rel="noopener">{item.title}</a>{item.publisher && <small>　{item.publisher}</small>}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    <section class="block sources">
+      <h2>出典</h2>
+      <ol>
+        {sourceKeys.map((key, index) => {
+          const source = craft.sources[key];
+          return (
+            <li id={`src-${index + 1}`}>
+              <a href={source.url} rel="noopener">{source.title}</a>（{source.publisher}{source.official ? '' : '・運用機関以外の出典'}、{formatDate(source.accessed)}確認）
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  </div>
+</Base>

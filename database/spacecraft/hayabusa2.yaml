@@ -67,6 +67,7 @@ copy:
 lineage:
   inherits:
     - from: hayabusa
+      name: はやぶさ
       relation: direct
       what: 探査機の設計と探査の手法
       note: 公式ページに「はやぶさ」後継機と明記。信頼性を高める改良を加えた。
@@ -74,7 +75,13 @@ lineage:
       confirmed: false
 
 image:
-  main: null
+  main:
+    file: hayabusa2/main.jpg
+    credit: ISAS/JAXA
+    license: ISAS 画像利用ポリシー（出典明示で利用可）
+    source_url: https://www.isas.jaxa.jp/missions/spacecraft/current/hayabusa2.html
+    alt: 地球を背に、太陽電池パネルを広げて飛ぶはやぶさ2の想像図
+    focus: "45% 50%"
 
 links:
   note: []

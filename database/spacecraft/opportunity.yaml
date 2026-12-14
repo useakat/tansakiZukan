@@ -62,18 +62,26 @@ copy:
 lineage:
   inherits:
     - from: spirit
+      name: スピリット
       relation: sibling
       what: 同型の双子機（マーズ・エクスプロレーション・ローバー）
       source: s1
       confirmed: false
     - from: sojourner
+      name: ソジャーナ
       relation: direct
       what: 火星ローバーの先代
       note: 公式ページは大きさの比較で触れるのみで、継承の記述はない。確定前に根拠の確認が必要。
       confirmed: false
 
 image:
-  main: null
+  main:
+    file: opportunity/main.jpg
+    credit: NASA/JPL
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA04240
+    alt: 赤い火星の地表に立つマーズ・エクスプロレーション・ローバーの想像図
+    focus: "50% 45%"
 
 links:
   note:

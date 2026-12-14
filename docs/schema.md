@@ -70,6 +70,7 @@ copy:
 lineage:
   inherits:
     - from: hayabusa
+      name: はやぶさ              # 相手がまだ図鑑にないときの表示名
       relation: direct           # direct | tech | sibling | related
       what: ミッション全体
       note: 初代の後継機。
@@ -87,6 +88,7 @@ image:
     license: 要確認
     source_url: https://...
     alt: 小惑星に接近するはやぶさ2の想像図
+    focus: "45% 50%"            # 切り抜くときの中心（左からの%、上からの%）。省略時は中央
   gallery: []
 
 links:

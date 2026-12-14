@@ -31,3 +31,11 @@ title: 変更ログ
 - `scripts/validate_spacecraft.py`：図鑑データの形式・出典の抜け・文字数・系統の参照先を検査。
 - `scripts/check_links.py`：出典とリンクの実在を確認。Python の requests では pbs.org が応答しなかったため、curl を呼ぶ方式にした。
 - `.claude/skills/add-spacecraft/`：機体名を指定して1機分の下書きを作るスキル。
+
+## 2026-12-14 サイトのプレビュー版
+
+- `site/`：Astro で一覧ページ（カード）と詳細ページを作成。図鑑データの YAML を直接読み込む。PC とスマホの両方の幅で表示を確認。
+- プレビュー期間の扱い：`PREVIEW = true` の間は下書きと未確定の系統候補も印付きで表示し、`noindex` を付ける。正式公開時に `false` にする。
+- 3機の主画像を登録（ボイジャー1号：NASA/JPL-Caltech PIA21839、オポチュニティ：NASA/JPL PIA04240、はやぶさ2：ISAS のミッションページ掲載画像）。
+- スキーマに `image.main.focus`（切り抜きの中心）と `lineage.inherits[].name`（未登録の相手の表示名）を追加。
+- `.github/workflows/deploy.yml`：master への push でデータ検査 → ビルド → GitHub Pages 公開。

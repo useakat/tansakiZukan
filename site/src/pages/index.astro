@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import { loadAll } from '../lib/data';
+
+const crafts = loadAll();
+---
+<Base title="探査機ずかん" description="宇宙へ旅立った探査機たちを、得意技と進化系統でたどる図鑑。">
+  <section class="hero">
+    <h1>宇宙へ旅立った探査機たちの図鑑</h1>
+    <p>得意技と進化系統で、探査機をたどる。</p>
+    <p class="count">とうろく数：{String(crafts.length).padStart(3, '0')}機</p>
+  </section>
+  <div class="grid">
+    {crafts.map((craft) => <Card craft={craft} />)}
+  </div>
+</Base>

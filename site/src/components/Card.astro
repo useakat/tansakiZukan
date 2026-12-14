@@ -1,0 +1,29 @@
+---
+import { type Spacecraft, withBase, zukanNo } from '../lib/data';
+import { STATE_LABELS, TYPE_LABELS } from '../lib/labels';
+
+interface Props {
+  craft: Spacecraft;
+}
+const { craft } = Astro.props;
+const picture = craft.image?.main;
+---
+<a class={`card t-${craft.type[0]}`} href={withBase(`/spacecraft/${craft.id}/`)}>
+  <div class="pic">
+    {picture && (
+      <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} loading="lazy" style={`object-position:${picture.focus ?? 'center'}`} />
+    )}
+  </div>
+  <div class="body">
+    <div class="top">
+      <span class="no">No.{zukanNo(craft)}</span>
+      <span>{craft.agencies.join(' / ')}</span>
+    </div>
+    <h2>{craft.name.ja}</h2>
+    <p class="catch">{craft.copy.catchcopy}</p>
+    <div class="badges meta">
+      {craft.type.map((type) => <span class="badge type">{TYPE_LABELS[type] ?? type}</span>)}
+      <span class={`badge ${craft.state === 'active' ? 'active' : ''}`}>{STATE_LABELS[craft.state] ?? craft.state}</span>
+    </div>
+  </div>
+</a>
