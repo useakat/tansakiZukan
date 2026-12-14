@@ -234,8 +234,7 @@ const media = [
       <div class="panel">
         <ul class="achievements">
           {craft.copy.achievements.map((item) => (
-            <li class={item.first ? 'first' : ''}>
-              {item.first && <span class="first-tag">史上初</span>}
+            <li>
               {item.text}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup>
             </li>
           ))}

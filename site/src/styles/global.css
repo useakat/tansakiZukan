@@ -163,9 +163,7 @@ ol.timeline small { color: var(--muted); font-size: 0.76rem; display: block; }
 
 ul.achievements { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 ul.achievements li { padding-left: 1.6em; position: relative; }
-ul.achievements li::before { content: '★'; position: absolute; left: 0; color: var(--line); }
-ul.achievements li.first::before { color: var(--gold); }
-.first-tag { font-size: 0.68rem; color: #1a1300; background: var(--gold); border-radius: 999px; padding: 0 8px; font-weight: 800; margin-right: 6px; }
+ul.achievements li::before { content: '★'; position: absolute; left: 0; color: var(--type); }
 
 .note-links { display: grid; gap: 10px; }
 .note-link { display: block; background: linear-gradient(120deg, #1f3b34, var(--panel)); border: 1px solid #2f6b5a; border-radius: 14px; padding: 12px 16px; text-decoration: none; color: var(--text); font-weight: 700; line-height: 1.6; }

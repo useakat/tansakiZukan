@@ -61,7 +61,7 @@ export interface Spacecraft {
     summary: string;
     skills: { name: string; description: string }[];
     onepoint: string;
-    achievements: { text: string; first?: boolean; source: string }[];
+    achievements: { text: string; source: string }[];
   };
   lineage?: { inherits?: LineageEdge[] };
   image?: { main?: Picture | null; gallery?: Picture[] };
