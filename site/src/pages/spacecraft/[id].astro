@@ -11,7 +11,7 @@ import {
   withBase,
   zukanNo,
 } from '../../lib/data';
-import { FACT_LABELS, RELATION_LABELS, STATE_LABELS, TYPE_LABELS, destinationLabel } from '../../lib/labels';
+import { FACT_LABELS, RELATION_LABELS, STATE_LABELS, TYPE_DESCRIPTIONS, TYPE_LABELS, destinationLabel } from '../../lib/labels';
 
 export function getStaticPaths() {
   return loadAll().map((craft) => ({ params: { id: craft.id }, props: { craft } }));
@@ -78,11 +78,24 @@ const media = [
         <p class="en">{craft.name.en}　{craft.agencies.join(' / ')}</p>
         <p class="catch">{craft.copy.catchcopy}</p>
         <p class="summary">{craft.copy.summary}</p>
-        <div class="badges">
-          {craft.type.map((type) => <span class="badge type">{TYPE_LABELS[type] ?? type}</span>)}
-          <span class={`badge ${craft.state === 'active' ? 'active' : ''}`}>{STATE_LABELS[craft.state] ?? craft.state}</span>
-          {craft.status === 'draft' && <span class="badge draft">下書き（内容確認前）</span>}
-        </div>
+        <dl class="traits">
+          <dt>タイプ</dt>
+          <dd>
+            {craft.type.map((type) => (
+              <div class="trait">
+                <span class="badge type">{TYPE_LABELS[type] ?? type}</span>
+                <span class="trait-desc">{TYPE_DESCRIPTIONS[type]}</span>
+              </div>
+            ))}
+          </dd>
+          <dt>状態</dt>
+          <dd>
+            <div class="trait">
+              <span class={`badge ${craft.state === 'active' ? 'active' : ''}`}>{STATE_LABELS[craft.state] ?? craft.state}</span>
+              {craft.status === 'draft' && <span class="badge draft">下書き（内容確認前）</span>}
+            </div>
+          </dd>
+        </dl>
         <div class="stats">
           {years !== undefined && <div class="stat"><b>{years}<small>年</small></b><span>{craft.facts.end_date?.value ? '活動した年数' : '打ち上げから'}</span></div>}
           {mass !== undefined && <div class="stat"><b>{Number(mass).toLocaleString('ja-JP')}<small>kg</small></b><span>打ち上げ時の重さ</span></div>}

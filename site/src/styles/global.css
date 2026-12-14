@@ -96,7 +96,11 @@ figure { margin: 0; }
 .intro .en { color: var(--muted); font-size: 0.9rem; }
 .intro .catch { color: var(--gold); font-size: clamp(1.1rem, 3.4vw, 1.45rem); font-weight: 800; line-height: 1.5; margin: 14px 0 8px; }
 .intro .summary { font-size: 1rem; }
-.intro .badges { margin-top: 12px; }
+.traits { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: start; }
+.traits dt { color: var(--muted); font-size: 0.78rem; line-height: 1.9; white-space: nowrap; }
+.traits dd { margin: 0; display: grid; gap: 6px; }
+.trait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.trait-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; }

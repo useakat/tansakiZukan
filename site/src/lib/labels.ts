@@ -15,6 +15,22 @@ export const TYPE_LABELS: Record<string, string> = {
   crewed: '有人',
 };
 
+// タイプの一言説明。詳細ページでバッジの横に出す
+export const TYPE_DESCRIPTIONS: Record<string, string> = {
+  flyby: '天体に止まらず、そばを通り過ぎながら観測する',
+  orbiter: '天体のまわりを回り続けて、長い期間観測する',
+  lander: '天体の表面に降りて、その場所で調べる',
+  rover: '天体の表面に降りて、車輪で走り回って調べる',
+  'sample-return': '天体の物質を採って、地球に持ち帰る',
+  impactor: '天体に物をぶつけて、内部や反応を調べる',
+  atmospheric: '天体の大気の中に入って調べる',
+  'space-telescope': '宇宙空間から、遠くの星や銀河を観測する',
+  'earth-observation': '地球のまわりを回って、地球を観測する',
+  'comms-nav': '通信や位置の測定を支える',
+  'tech-demo': '新しい技術を宇宙で試す',
+  crewed: '人が乗って宇宙へ行く',
+};
+
 export const STATE_LABELS: Record<string, string> = {
   active: '運用中',
   cruise: '航行中',
