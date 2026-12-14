@@ -42,7 +42,7 @@ copy:
   skills:
     - name: タッチダウン
       description: 小惑星の表面に降りて、砂を採ってすぐ離れる。リュウグウで2回成功させた。
-    - name: 人工クレーター
+    - name: クレーターづくり
       description: 衝突装置で小惑星に穴をあけ、地下の物質を掘り起こす。
     - name: すれすれフライバイ
       description: ぶつからないぎりぎりの距離まで小惑星に近づいて通り過ぎる。
@@ -98,5 +98,6 @@ links:
       url: https://eiga.com/movie/93777/
       verified: 2026-12-14
 
-locked: []
+locked:
+  - copy.skills
 excluded_links: []

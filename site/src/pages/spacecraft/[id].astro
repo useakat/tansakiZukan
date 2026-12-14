@@ -177,7 +177,9 @@ const media = [
 
     <section class="block onepoint">
       <h2>ワンポイント解説</h2>
-      <div class="panel"><p>{craft.copy.onepoint.trim().replace(/\n/g, '')}</p></div>
+      <div class="panel">
+        {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
+      </div>
     </section>
 
     {(links.note ?? []).length > 0 && (

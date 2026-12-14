@@ -127,7 +127,7 @@ section.block > h2::before { content: ''; width: 10px; height: 22px; border-radi
 .skill h3 { font-size: 1.02rem; font-weight: 800; }
 .skill p { font-size: 0.88rem; color: var(--muted); line-height: 1.65; margin-top: 2px; }
 
-.onepoint p { white-space: pre-line; }
+.onepoint p + p { margin-top: 0.9em; }
 
 .lineage { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: center; }
 .siblings { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
