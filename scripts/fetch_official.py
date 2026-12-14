@@ -10,35 +10,60 @@
 """
 import html
 import re
+import subprocess
 import sys
 import time
 import urllib.robotparser
 from pathlib import Path
 from urllib.parse import urlparse
 
-import requests
-
 UA = "Mozilla/5.0 (compatible; zukan-fetch/0.1)"
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "outputs" / "pages"
 INTERVAL_SEC = 3
+TOTAL_TIMEOUT_SEC = 40
 # これより短い本文は、ページが移動・削除されて案内文だけが返っている可能性が高い
 MIN_TEXT_CHARS = 500
 BLOCK_TAGS = r"tr|p|div|li|h\d|dd|dt|th|td|section|article|br"
 
 
+def http_get(url: str) -> tuple[int, str, bytes]:
+    """(HTTP ステータス, 最終 URL, 本体) を返す。接続できなければステータスは 0。
+
+    curl を使うのは、Python の requests だと応答が返らないサイト（jpl.nasa.gov、
+    pbs.org など）があり、curl なら全体の制限時間も確実に効くため。"""
+    command = [
+        "curl", "--silent", "--location", "--max-time", str(TOTAL_TIMEOUT_SEC),
+        "--user-agent", UA, "--write-out", "\n%{http_code} %{url_effective}", "--", url,
+    ]
+    result = subprocess.run(command, capture_output=True, check=False)
+    if result.returncode != 0:
+        return 0, url, b""
+    body, _, tail = result.stdout.rpartition(b"\n")
+    status, _, final_url = tail.decode("ascii", "replace").partition(" ")
+    return int(status or 0), final_url or url, body
+
+
+def decode(body: bytes) -> str:
+    """文字コードを判定して文字列にする。古い JAXA のページは Shift_JIS。"""
+    declared = re.search(rb"charset=[\"']?([A-Za-z0-9_-]+)", body[:4096])
+    candidates = ([declared.group(1).decode("ascii")] if declared else []) + ["utf-8", "cp932", "euc_jp"]
+    for encoding in candidates:
+        try:
+            return body.decode(encoding)
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return body.decode("utf-8", errors="replace")
+
+
 def allowed_by_robots(url: str) -> bool:
     """robots.txt を確認する。robots.txt が無い・読めない場合は許可とみなす。"""
     parts = urlparse(url)
-    robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
-    try:
-        res = requests.get(robots_url, headers={"User-Agent": UA}, timeout=15)
-    except requests.RequestException:
-        return True
-    if res.status_code != 200:
+    status, _, body = http_get(f"{parts.scheme}://{parts.netloc}/robots.txt")
+    if status != 200:
         return True
     parser = urllib.robotparser.RobotFileParser()
-    parser.parse(res.text.splitlines())
+    parser.parse(decode(body).splitlines())
     return parser.can_fetch(UA, url)
 
 
@@ -65,24 +90,18 @@ def fetch(url: str) -> Path | None:
     if not allowed_by_robots(url):
         print(f"SKIP  robots.txt で禁止: {url}")
         return None
-    try:
-        res = requests.get(url, headers={"User-Agent": UA}, timeout=30)
-    except requests.RequestException as err:
-        print(f"FAIL  {url} ({err.__class__.__name__})")
+    status, final_url, body = http_get(url)
+    if status != 200:
+        reason = f"HTTP {status}" if status else "接続できない・時間切れ"
+        print(f"FAIL  {url} ({reason})")
         return None
-    if res.status_code != 200:
-        print(f"FAIL  {url} (HTTP {res.status_code})")
-        return None
-    # Shift_JIS など、ヘッダーに文字コードが無いページは中身から推定する
-    if "charset" not in res.headers.get("content-type", "").lower():
-        res.encoding = res.apparent_encoding
-    text = to_text(res.text)
+    text = to_text(decode(body))
     if len(text) < MIN_TEXT_CHARS:
         print(f"FAIL  {url} (本文が {len(text)}字しかない。URL が違うか、ページが移動した可能性)")
         return None
-    path = out_path(res.url)
+    path = out_path(final_url)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"# 取得元: {res.url}\n# 取得日: {time.strftime('%Y-%m-%d')}\n\n{text}\n", encoding="utf-8")
+    path.write_text(f"# 取得元: {final_url}\n# 取得日: {time.strftime('%Y-%m-%d')}\n\n{text}\n", encoding="utf-8")
     print(f"OK    {url}\n      -> {path.relative_to(ROOT)} ({len(text)}字)")
     return path
 

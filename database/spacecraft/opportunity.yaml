@@ -17,7 +17,7 @@ facts:
   launch_site:    { value: ケープカナベラル SLC-17B, source: s1 }
   destination:    { value: [mars], source: s1 }
   end_date:       { value: 2019-02-13, source: s1, note: NASA が運用終了を宣言した日。最後の交信は2018年6月10日 }
-  launch_mass_kg: { value: 1062, source: s1, note: 巡航段と着陸機を含む全体。ローバー本体は185kg }
+  mass_kg:        { value: 1062, source: s1, note: 巡航段と着陸機を含む全体。ローバー本体は185kg }
 
 events:
   - { date: 2004-01-24, label: 火星のメリディアニ平原に着陸, source: s1, note: 米国太平洋時間。世界時では1月25日 }

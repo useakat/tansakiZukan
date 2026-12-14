@@ -78,7 +78,7 @@ export const FACT_LABELS: Record<string, string> = {
   launch_site: '打ち上げ場所',
   destination: '目的地',
   end_date: '運用終了日',
-  launch_mass_kg: '打ち上げ時の質量',
+  mass_kg: '重さ',
   cospar_id: '国際標識番号',
 };
 

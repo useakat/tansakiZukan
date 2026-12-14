@@ -17,7 +17,7 @@ facts:
   launch_site:    { value: 種子島宇宙センター, source: s1 }
   destination:    { value: [ryugu, torifune, 1998-ky26], source: s1 }
   end_date:       { value: null, source: s1 }
-  launch_mass_kg: { value: 609, source: s1, note: 公式表記は「約609kg」 }
+  mass_kg:        { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }
 
 events:
   - { date: 2018-06-27, label: 小惑星リュウグウに到着, source: s1 }

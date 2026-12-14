@@ -17,19 +17,49 @@ facts:
   launch_site:    { value: ケープカナベラル 41番発射施設, source: s1 }
   destination:    { value: [jupiter, saturn, interstellar], source: s1 }
   end_date:       { value: null, source: s1 }
-  launch_mass_kg: { value: 721.9, source: s1 }
+  mass_kg:        { value: 721.9, source: s1, note: 公式表記は Spacecraft Mass。燃料を含むかどうかは出典に明記なし }
 
 events:
   - { date: 1979-03-05, label: 木星に最接近, source: s1 }
-  - { date: 1980-11-12, label: 土星に最接近, source: s1 }
+  - { date: 1980-11-12, label: 土星に最接近。衛星タイタンの厚い大気を観測, source: s1, note: タイタンに近づく軌道を選んだため、天王星と海王星には向かわなかった }
+  - { date: 1990-01-01, label: 星間空間を目指す延長ミッションが始まる, source: s1 }
   - { date: 1998-02-17, label: パイオニア10号を抜き、最も遠い人工物になる, source: s1 }
   - { date: 2012-08, label: 星間空間に入る, source: s1 }
-  - { date: 2026-11-18, label: 地球から1光日の距離に到達, source: s1 }
+  - { date: 2017-11-28, label: 37年間使っていなかった軌道修正用スラスターの噴射に成功, source: s2, tag: 延命, note: 傷んできた姿勢制御用スラスターの代わりに使えるようになった }
+  - { date: 2025-03-20, label: 2004年から使えなかったロール用スラスターを復旧, source: s3, tag: 延命, note: 燃料の管が詰まりつつあるスラスターの予備として確保した }
+  - { date: 2026-04-17, label: 電力を節約するため、低エネルギー荷電粒子計測装置（LECP）を停止, source: s4, tag: 延命, note: 動いている科学機器は、プラズマ波と磁場を測る2つになった }
+  - { date: 2026-09, label: 「ビッグバン」を完了。3つの機器を消費電力の少ない代替品へ同時に切り替えた, source: s5, tag: 延命, note: 機体を温める機器のため、同時に切り替える必要があった }
+  - { date: 2026-10-20, label: 2日間とだえていた通信が自然に回復, source: s5 }
+  - { date: 2026-11-18, label: 地球から1光日の距離に到達, source: s5 }
 
 sources:
   s1:
     url: https://science.nasa.gov/mission/voyager/voyager-1/
     title: Voyager 1
+    publisher: NASA
+    official: true
+    accessed: 2026-12-14
+  s2:
+    url: https://science.nasa.gov/missions/voyager-program/voyager-1-fires-up-thrusters-after-37-years/
+    title: Voyager 1 Fires Up Thrusters After 37 Years
+    publisher: NASA
+    official: true
+    accessed: 2026-12-14
+  s3:
+    url: https://www.jpl.nasa.gov/news/nasas-voyager-1-revives-backup-thrusters-before-command-pause/
+    title: NASA's Voyager 1 Revives Backup Thrusters Before Command Pause
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-14
+  s4:
+    url: https://science.nasa.gov/blogs/voyager/2026/04/17/nasa-shuts-off-instrument-on-voyager-1-to-keep-spacecraft-operating/
+    title: NASA Shuts Off Instrument on Voyager 1 to Keep Spacecraft Operating
+    publisher: NASA
+    official: true
+    accessed: 2026-12-14
+  s5:
+    url: https://science.nasa.gov/blogs/voyager/2026/10/29/nasas-voyager-1-conserves-power-resolves-brief-communications-pause/
+    title: NASA's Voyager 1 Conserves Power, Resolves Brief Communications Pause
     publisher: NASA
     official: true
     accessed: 2026-12-14
@@ -59,8 +89,12 @@ copy:
       source: s1
     - text: 土星で5つの新しい衛星とG環を見つけた。
       source: s1
-    - text: 地球から1光日の距離に達した（2026年11月）。
+    - text: 土星の衛星タイタンが厚い大気に覆われ、その大気の90%が窒素であることを明らかにした。
       source: s1
+    - text: 太陽から40天文単位の距離で、6つの惑星を収めた「太陽系の家族写真」を撮影した。地球は「ペイル・ブルー・ドット」として知られる。
+      source: s1
+    - text: 地球から1光日の距離に達した（2026年11月）。
+      source: s5
 
 lineage:
   inherits:

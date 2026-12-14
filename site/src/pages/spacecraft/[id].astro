@@ -35,14 +35,13 @@ const successors = successorsOf(craft.id);
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
-const mass = craft.facts.launch_mass_kg?.value as number | undefined;
-const firsts = craft.copy.achievements.filter((item) => item.first).length;
+const mass = craft.facts.mass_kg?.value as number | undefined;
 
 function factText(key: string, value: unknown): string {
   if (value === null || value === undefined) return key === 'end_date' ? '運用中' : '—';
   if (key.endsWith('_date')) return formatDate(value);
   if (key === 'destination') return (value as string[]).map(destinationLabel).join('、');
-  if (key === 'launch_mass_kg') return `${Number(value).toLocaleString('ja-JP')} kg`;
+  if (key === 'mass_kg') return `${Number(value).toLocaleString('ja-JP')} kg`;
   return String(value);
 }
 const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
@@ -98,8 +97,7 @@ const media = [
         </dl>
         <div class="stats">
           {years !== undefined && <div class="stat"><b>{years}<small>年</small></b><span>{craft.facts.end_date?.value ? '活動した年数' : '打ち上げから'}</span></div>}
-          {mass !== undefined && <div class="stat"><b>{Number(mass).toLocaleString('ja-JP')}<small>kg</small></b><span>打ち上げ時の重さ</span></div>}
-          <div class="stat"><b>{firsts}<small>個</small></b><span>「史上初」の数</span></div>
+          {mass !== undefined && <div class="stat"><b>{Number(mass).toLocaleString('ja-JP')}<small>kg</small></b><span>重さ</span></div>}
         </div>
       </div>
     </div>
@@ -118,48 +116,60 @@ const media = [
 
     <section class="block">
       <h2>進化系統</h2>
-      <div class="panel lineage">
-        <div class="col">
-          <p class="col-title">受け継いだもの</p>
-          {ancestors.length === 0 && <p class="empty">（登録なし）</p>}
-          {ancestors.map((edge) => {
-            const target = byId.get(edge.from);
-            const Tag = target ? 'a' : 'div';
-            return (
-              <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+      <div class="panel">
+        <div class="lineage">
+          <div class="col">
+            <p class="col-title">もとになった機体</p>
+            {ancestors.length === 0 && <p class="empty">（登録なし）</p>}
+            {ancestors.map((edge) => {
+              const target = byId.get(edge.from);
+              const Tag = target ? 'a' : 'div';
+              return (
+                <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                  <span class="rel">{RELATION_LABELS[edge.relation]}</span>
+                  {!edge.confirmed && <span class="tag">候補</span>}
+                  <div class="nm">{nodeName(edge)}</div>
+                  {edge.what && <div class="what">{edge.what}</div>}
+                </Tag>
+              );
+            })}
+          </div>
+          <div class="arrow" aria-hidden="true">➜</div>
+          <div class="col">
+            <p class="col-title">この機体</p>
+            <div class="node self">{craft.name.ja}</div>
+          </div>
+          <div class="arrow" aria-hidden="true">➜</div>
+          <div class="col">
+            <p class="col-title">この機体をもとにした機体</p>
+            {successors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
+            {successors.map(({ craft: next, edge }) => (
+              <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
                 <span class="rel">{RELATION_LABELS[edge.relation]}</span>
                 {!edge.confirmed && <span class="tag">候補</span>}
-                <div class="nm">{nodeName(edge)}</div>
+                <div class="nm">{next.name.ja}</div>
                 {edge.what && <div class="what">{edge.what}</div>}
-              </Tag>
-            );
-          })}
+              </a>
+            ))}
+          </div>
         </div>
-        <div class="arrow">➜</div>
-        <div class="col">
-          <div class="node self">{craft.name.ja}</div>
-          {siblings.map((edge) => {
-            const target = byId.get(edge.from);
-            const Tag = target ? 'a' : 'div';
-            return (
-              <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
-                <span class="rel">{RELATION_LABELS[edge.relation]}</span>
-                {!edge.confirmed && <span class="tag">候補</span>}
-                <div class="nm">{nodeName(edge)}</div>
-              </Tag>
-            );
-          })}
-          <p class="col-title">受け継いだ機体</p>
-          {successors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
-          {successors.map(({ craft: next, edge }) => (
-            <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
-              <span class="rel">{RELATION_LABELS[edge.relation]}</span>
-              {!edge.confirmed && <span class="tag">候補</span>}
-              <div class="nm">{next.name.ja}</div>
-              {edge.what && <div class="what">{edge.what}</div>}
-            </a>
-          ))}
-        </div>
+        {siblings.length > 0 && (
+          <div class="siblings">
+            <p class="col-title">同じ設計でつくられた同型機</p>
+            <div class="sibling-list">
+              {siblings.map((edge) => {
+                const target = byId.get(edge.from);
+                const Tag = target ? 'a' : 'div';
+                return (
+                  <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                    {!edge.confirmed && <span class="tag first">候補</span>}
+                    <div class="nm">{nodeName(edge)}</div>
+                  </Tag>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
 
@@ -205,7 +215,7 @@ const media = [
               {(craft.events ?? []).map((event) => (
                 <li>
                   <time>{formatDate(event.date)}</time>
-                  {event.label}
+                  {event.tag && <span class="event-tag">{event.tag}</span>}{event.label}
                   {event.note && <small>{event.note}</small>}
                 </li>
               ))}
