@@ -219,7 +219,7 @@ const media = [
               {(craft.events ?? []).map((event) => (
                 <li>
                   <time>{formatDate(event.date)}</time>
-                  {event.tag && <span class="event-tag">{event.tag}</span>}{event.label}
+                  {event.label}
                   {event.note && <small>{event.note}</small>}
                 </li>
               ))}

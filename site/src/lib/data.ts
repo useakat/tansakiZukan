@@ -54,7 +54,7 @@ export interface Spacecraft {
   type: string[];
   state: string;
   facts: Record<string, Fact>;
-  events?: { date: string; label: string; source: string; note?: string; tag?: string }[];
+  events?: { date: string; label: string; source: string; note?: string }[];
   sources: Record<string, Source>;
   copy: {
     catchcopy: string;

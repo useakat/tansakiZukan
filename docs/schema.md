@@ -44,7 +44,7 @@ facts:
 events:                    # 主要な出来事。到着・着陸・フライバイ・最後の交信など
   - { date: 2018-06-27, label: 小惑星リュウグウに到着, source: s1 }
   - { date: 2012-08, label: 月までしか公式に示されていない場合は年月で書く, source: s1 }
-  - { date: 2017-11-28, label: 37年ぶりにスラスターを噴射, source: s2, tag: 延命, note: 補足を書ける }   # tag は「旅の記録」に出す印。いまは「延命」のみ
+  - { date: 2017-11-28, label: 37年ぶりにスラスターを噴射, source: s2, note: 補足を書ける }
 
 sources:
   s1:
