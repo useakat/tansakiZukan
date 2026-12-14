@@ -29,7 +29,7 @@ description: 機体名を指定して図鑑データを1機分つくる。公式
 - `launch_vehicle` と `launch_site` には `id` を付ける。`database/rockets.yaml` と `database/launch_sites.yaml` に該当が無ければ、系列・射場の単位で1行追加する（`docs/schema.md` の「ロケットと打ち上げ場所」参照）。
 
 ### 4. `copy` を下書きする
-- `style/` にスタイルガイドがあれば従う。
+- `style/copy.md`（文章の書き方）を読んで従う。
 - 文中の日付・数値・固有名詞は、手順2で取得した本文にあるものだけを使う。
 - `first: true` は、公式ページが「初」と書いている業績にだけ付ける。
 - 分量：`summary` 60字以内、`skills` 1〜3個、`onepoint` 200〜400字。
@@ -65,6 +65,7 @@ description: 機体名を指定して図鑑データを1機分つくる。公式
 既存ファイルを更新する場合は、次を変更しない。
 
 - `locked` に載っているパスの値
+- 既存の `events` の `label` と `note`（出来事の追加はしてよいが、書いてある文は直さない）
 - `excluded_links` にある URL（再登録しない）
 - `lineage.inherits` のうち `confirmed: true` のもの
 - `status`、`zukan_no`、`image`
