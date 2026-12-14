@@ -1,0 +1,182 @@
+---
+title: 図鑑データのスキーマ
+---
+
+# 図鑑データのスキーマ
+
+1機につき1ファイル、`database/spacecraft/<id>.yaml` に置く。
+
+## 設計の考え方
+
+- **項目を作り方で分ける**：`facts`（公式情報から取得）、`copy`（AI が下書きし人が編集）、`lineage`（AI が候補を出し人が確定）、`links`（自動収集）。
+- **事実には出典を付ける**：`facts` の各項目は `value` と `source`（`sources` のキー）を持つ。確認できない項目は書かない。
+- **系統は片方向で持つ**：各機体は「自分が何を受け継いだか」（`lineage.inherits`）だけを書く。後継はビルド時に逆引きして求める。両側に書くと食い違うため。
+- **手編集を守る**：人が直した項目のパスを `locked` に入れる。再生成はそこを変更しない。
+
+## 全体構造
+
+実物の例は `database/spacecraft/hayabusa2.yaml` を参照。下は構造の説明用。
+
+```yaml
+id: hayabusa2              # 英小文字とハイフン。変更しない
+zukan_no: 12               # 図鑑番号。reviewed にするときに採番し、欠番を詰めない。draft の間は書かない
+status: draft              # draft | reviewed（reviewed だけ公開）
+updated: 2026-12-13
+
+name:
+  ja: はやぶさ2
+  en: Hayabusa2
+  aliases: []              # 別名・開発名
+
+agencies: [JAXA]           # 主担当を先頭に
+type: [sample-return]      # 下の「タイプ」参照。複数可
+state: active              # 下の「状態」参照
+
+facts:
+  launch_date:      { value: 2014-12-03, source: s1, note: 13時22分04秒（日本標準時） }
+  launch_vehicle:   { value: H-IIA 26号機, source: s1 }
+  launch_site:      { value: 種子島宇宙センター, source: s1 }
+  destination:      { value: [ryugu], source: s1 }     # 下の「目的地」の ID
+  end_date:         { value: null, source: s1 }        # 運用中は null
+  launch_mass_kg:   { value: 609, source: s1 }
+  cospar_id:        { value: 2014-076A, source: s2 }
+
+events:                    # 主要な出来事。到着・着陸・フライバイ・最後の交信など
+  - { date: 2018-06-27, label: 小惑星リュウグウに到着, source: s1 }
+  - { date: 2012-08, label: 月までしか公式に示されていない場合は年月で書く, source: s1 }
+
+sources:
+  s1:
+    url: https://www.hayabusa2.jaxa.jp/
+    title: はやぶさ2プロジェクト
+    publisher: JAXA
+    official: true         # 運用機関の公式なら true。代替出典は false
+    accessed: 2026-12-13
+  s2: { url: ..., title: ..., publisher: NASA NSSDCA, official: false, accessed: 2026-12-13 }
+
+copy:
+  catchcopy: 玉手箱を届けて、また旅に出た。
+  summary: 小惑星リュウグウのかけらを地球に持ち帰った探査機。      # 一言説明（60字以内）
+  skills:                                                        # 得意技（1〜3個）
+    - name: タッチダウン
+      description: 数秒だけ着地して砂を採る。
+  onepoint: |                                                    # ワンポイント解説（200〜400字）
+    ...
+  achievements:                                                  # 業績。各項目に出典
+    - text: 小惑星の地下物質を世界で初めて採取した。
+      first: true              # 「世界初」「史上初」なら true
+      source: s1
+
+lineage:
+  inherits:
+    - from: hayabusa
+      relation: direct           # direct | tech | sibling | related
+      what: ミッション全体
+      note: 初代の後継機。
+      source: s1
+      confirmed: false           # よーんが確定したら true。false は系譜図に出さない
+    - from: ikaros
+      relation: tech
+      what: 深宇宙航行の運用技術
+      confirmed: false
+
+image:
+  main:
+    file: hayabusa2/main.jpg
+    credit: JAXA
+    license: 要確認
+    source_url: https://...
+    alt: 小惑星に接近するはやぶさ2の想像図
+  gallery: []
+
+links:
+  note:                          # 「note投稿一覧」シートから自動照合
+    - { url: https://note.com/..., title: ..., matched: auto }
+  articles:                      # 公式のプレスリリース・特集
+    - { url: ..., title: ..., publisher: JAXA }
+  books:
+    - { title: ..., author: ..., url: ..., isbn: ..., verified: 2026-12-13 }
+  movies:
+    - { title: ..., year: 2020, url: ..., verified: 2026-12-13 }
+
+locked:                          # 手編集済み。再生成で変更しない項目のパス
+  - copy.catchcopy
+excluded_links:                  # 手で外したリンク。再収集しても戻さない
+  - https://...
+```
+
+## 項目の作り方
+
+| ブロック | 作り方 | 規則 |
+|---|---|---|
+| `facts`, `events`, `sources` | 公式ページから取得 | 出典なしの値は書かない。機関間で値が違うときは運用機関の値を採る |
+| `copy` | AI が下書き | 文中の日付・数値は `facts` と一致させる。`facts` にない事実を足さない |
+| `lineage` | AI が候補、人が確定 | `confirmed: true` だけ系譜図に出す |
+| `links.note` | シートと自動照合 | タイトル・ハッシュタグと `name` を照合。定期的に再照合 |
+| `links.books` ほか | Web 検索 | リンク先の実在と関連を確認してから登録。`verified` に確認日 |
+| `image` | 公式の画像アーカイブ | ライセンス未確認の画像は公開しない |
+
+## 日付と数値の書き方
+
+3機で試した結果、次の規則を加えた。
+
+- **日付は公式ページの表記どおりに書く。** 時刻と時間帯が分かるときは `note` に書く。米国の機体は現地時間で書かれていることがあり、世界時では日付が1日ずれる（例：オポチュニティの打ち上げは現地7月7日、世界時7月8日）。
+- **質量は何の質量かを `note` に書く。** 公式の「打ち上げ時質量」が巡航段や着陸機を含むことがある（例：オポチュニティは全体1,062kg、ローバー本体185kg）。
+- **到着日は `facts` に置かず `events` に書く。** 目的地が複数ある機体（ボイジャー、はやぶさ2）では1つに決められないため。
+- **「世界初」は公式ページがそう書いているときだけ `first: true` にする。** 一般に世界初と言われていても、出典ページに記述がなければ付けない。
+- **邦題が確認できない映画は原題で登録し、「邦題は未確認」と添える。**
+
+## 選択肢
+
+### タイプ（`type`）
+
+| 値 | 表示名 |
+|---|---|
+| `flyby` | フライバイ |
+| `orbiter` | オービター |
+| `lander` | ランダー |
+| `rover` | ローバー |
+| `sample-return` | サンプルリターン |
+| `impactor` | インパクター |
+| `atmospheric` | 大気探査（プローブ・気球・ヘリ） |
+| `space-telescope` | 宇宙望遠鏡 |
+| `earth-observation` | 地球観測 |
+| `comms-nav` | 通信・測位 |
+| `tech-demo` | 技術実証 |
+| `crewed` | 有人宇宙船・宇宙ステーション |
+
+### 状態（`state`）
+
+| 値 | 意味 |
+|---|---|
+| `active` | 運用中 |
+| `cruise` | 目的地へ航行中 |
+| `ended` | 運用終了（成功） |
+| `partial` | 一部成功 |
+| `failed` | 失敗 |
+| `lost` | 通信途絶 |
+
+### 系統の関係（`lineage.inherits[].relation`）
+
+| 値 | 意味 | 系譜図での線 |
+|---|---|---|
+| `direct` | 直系の先代（同じ計画の前の機体） | 太い実線 |
+| `tech` | 技術を受け継いだ（エンジン、着陸方式、観測装置など） | 細い実線。`what` に受け継いだものを書く |
+| `sibling` | 同型機・姉妹機 | 横並び |
+| `related` | 関連機（共同観測、同じ目的地など） | 点線 |
+
+### 目的地（`facts.destination`）
+
+`sun`, `mercury`, `venus`, `earth-orbit`, `moon`, `mars`, `asteroid-belt`, `jupiter`, `saturn`, `uranus`, `neptune`, `pluto-kuiper`, `comet`, `interstellar`, `lagrange-l1`, `lagrange-l2`, `heliocentric`。個別の小天体は名前の ID（例：`ryugu`, `bennu`）を追加してよい。
+
+## 統一スタッツ（ビルド時に計算）
+
+データには持たず、`facts` から計算して表示する。値が欠ける項目は表示しない。
+
+| スタッツ | 求め方 |
+|---|---|
+| 運用年数 | `end_date`（運用中は今日）− `launch_date` |
+| 重さ | `launch_mass_kg` |
+| 遠さ | `destination` ごとの代表距離 |
+| 「初」の数 | `achievements` のうち `first: true` の数 |
+| 後継の数 | この機体を `inherits` に挙げている機体の数 |

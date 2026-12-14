@@ -1,0 +1,11 @@
+# アカウント情報を含むため管理対象外
+.claude.json
+.claude/settings.local.json
+.env
+.env.*
+
+node_modules/
+dist/
+.astro/
+logs/
+outputs/

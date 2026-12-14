@@ -1,0 +1,81 @@
+---
+title: 公式出典と画像利用規約
+---
+
+# 公式出典と画像利用規約
+
+調査日：2026-12-13。各機関の公式ページを直接確認した結果。「未確認」は公式ページで確認できなかった点。規約は変わるため、機体を追加するときは該当機関のページを再確認する。
+
+## 1. 画像の使い方（結論）
+
+このサイトにはアフィリエイトや広告を入れない（2026-12-14 決定）。情報提供を目的とする非商用の個人サイトとして判断する。
+
+| 機関 | 使えるか | クレジット | 加工 |
+|---|---|---|---|
+| NASA | 使える（個人の Web ページも許可不要） | `NASA`（画像に別指定があればそれ） | 明記なし（未確認） |
+| JPL | 使える（"any purpose without prior permission"） | `NASA/JPL-Caltech` | 明記なし（未確認） |
+| ISAS（isas.jaxa.jp） | 使える（CC BY 4.0 と互換） | `ISAS/JAXA` | 可。加工した旨を明記 |
+| JAXA（jaxa.jp、デジタルアーカイブス） | **申請が必要**。非商用でも個人サイトへの掲載は申請対象。対価を得ない利用なら無償の見込み（判断は JAXA） | `©JAXA` または `提供：JAXA` | 縦横比・色の変更、意味が変わるトリミング、合成は禁止 |
+| ESA（CC BY-SA 3.0 IGO と明示された画像） | 使える | 例 `ESA/Rosetta/NavCam – CC BY-SA IGO 3.0`＋ライセンスへのリンク | 可。派生物は同じライセンス |
+| ESA（それ以外） | 情報提供目的なら許可不要（保存版の画像規約による。現行サイトでは規約ページが 404 のため、使う前に再確認する） | `©ESA`（指定があれば作者名も） | 許可なしの改変は不可 |
+| ISRO | 使える（出典明示で複製可） | 出典を目立つように明示 | 正確に複製する |
+| CNSA / CLEP | **事前の書面許可が必要** | 規定なし | 規定なし |
+| Roscosmos | 未確認（公式サイトにアクセスできず） | — | — |
+
+### 運用ルール
+
+- 許可なしで使うのは、NASA、JPL、ISAS、ESA、ISRO の画像。ESA は CC 明示の画像を優先する。
+- JAXA（ISAS 以外）、CNSA、Roscosmos の機体は、申請が通るまで自作のシルエットイラストで代替する。
+- ロゴ、エンブレム、ミッションパッチは全機関で別扱い（NASA・JPL・ESA・JAXA は事前許可が必要または使用不可）。サイトでは使わない。
+- 人物が写った画像は使わない。
+- 著作権者として第三者の名前が出ている画像は使わない。
+- ISAS のポリシーは、ロゴ、キャラクター、ミッションパッチ、顔写真、他機関の画像を対象外としている。
+- 有料の note 記事へのリンクが「商用」と見なされるかは、どの機関の規約にも明記がない。JAXA に申請するときは、有料記事へのリンクがあることを伝えて判断を受ける。
+- 将来アフィリエイトや広告を入れる場合は、JAXA（有償許諾）と ESA の CC 明示なし画像（書面許諾）の扱いが変わるため、この節を見直す。
+
+### 根拠ページ
+
+- NASA：https://www.nasa.gov/nasa-brand-center/images-and-media/
+- JPL：https://www.jpl.nasa.gov/jpl-image-use-policy/
+- ISAS：https://www.isas.jaxa.jp/imagepolicy/ 、https://www.isas.jaxa.jp/researchers/data-policy/
+- JAXA：https://www.jaxa.jp/policy_j.html 、https://jda.jaxa.jp/service.php
+- ESA（一般規約）：https://www.esa.int/terms-and-conditions
+- ESA（CC ライセンスの説明）：https://www.esa.int/articles/about-us/directorates/resources-and-services/creative-commons-attribution-sharealike-3-0-igo-cc-by-sa-3-0-igo-licence
+- ESA（画像規約）：現行サイトでは 404。2026-08-28 の保存版で確認（現在も有効かは未確認）
+- ISRO：https://www.isro.gov.in/Copyright_Policy.html
+- CNSA：https://www.cnsa.gov.cn/english/index.html （フッター）
+
+### 窓口
+
+- JAXA：デジタルアーカイブスのオンライン申請（処理は5営業日程度。有償利用は希望日の2か月前まで）
+- ESA：spaceinimages@esa.int
+- CNSA：webmaster@cnsa.gov.cn
+
+## 2. 基本情報の出典
+
+| 機関 | 第一出典 | 取れる項目 | 取得のしやすさ |
+|---|---|---|---|
+| NASA | `https://science.nasa.gov/mission/<slug>/` | 打ち上げ日、ロケット、主要日付（本文中） | 一覧は REST（`/wp-json/wp/v2/mission`）で取れる。諸元は本文の解析が必要 |
+| NASA（補助） | NSSDCA `https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=<国際標識番号>` | 打ち上げ日、ロケット、射場、質量が定型で並ぶ | **NASA 単独出資の機体のみ**。他国機はエラーになる |
+| JPL | `https://www.jpl.nasa.gov/missions/<slug>/` | 打ち上げ日、タイプ、目的地、状態 | 自動アクセスに 403 を返す。手動確認用 |
+| ISAS | `https://www.isas.jaxa.jp/missions/spacecraft/{current,past,…}/<id>.html`（63機） | 打ち上げ日時、場所、ロケット、質量、目標天体、主要日付が表形式 | 取りやすい。日本語・英語 |
+| JAXA | `https://www.jaxa.jp/projects/{sat,sas}/<id>/index_j.html` | 古いページは「主要諸元」の表あり。新しいページは表なし | ページごとに形が違う。Shift_JIS のページあり |
+| ESA | `https://sci.esa.int/web/<mission>/-/<id>-fact-sheet` | 打ち上げ日、運用終了、ロケット、質量（Fast Facts） | 取りやすいが更新停止中。新しい機体は esa.int の個別ページを手動確認 |
+| ISRO | https://www.isro.gov.in/SpacecraftMissions.html | 一覧表に打ち上げ日、ロケット、状態。質量・射場は個別ページ | 一覧は取りやすい。個別ページの URL は不規則 |
+| CNSA / CLEP | https://www.cnsa.gov.cn/ 、http://www.clep.org.cn/ | ニュース記事のみ。諸元の定型ページなし | 記事を1本ずつ読む必要あり。中国語中心 |
+| Roscosmos | 公式サイトにアクセスできず | 未確認 | — |
+
+### 運用ルール
+
+- 取得するのは事実（日付・数値・名称）だけで、公式ページの文章は転載しない。解説文は自分で書く。
+- アクセスは1機につき数ページ、間隔を空けて行う。robots.txt で禁止されたパスは取得しない。
+- NASA Science には他国機のページも一部ある（Chandrayaan-3、あかつき など）。運用機関の公式で諸元が取れないときの補助に使い、`official: false` とする。
+
+### 未解決：旧ソ連・ロシアの機体
+
+旧ソ連機（ルナ、ベネラ、ベガなど）の諸元を取れる現行の公式出典が見つかっていない。
+
+- NSSDCA の個別ページは NASA 単独出資機のみになり、ソ連機はエラーになる。
+- Roscosmos と Lavochkin の公式サイトは取得できなかった。
+- IKI（ロシア科学アカデミー宇宙科学研究所、https://iki.cosmos.ru/research/missions ）は取得でき、一部の科学ミッションを収録している。
+- NSSDCA の静的な年表ページ（https://nssdc.gsfc.nasa.gov/planetary/chronology.html ）は残っており、打ち上げ日の確認には使える。

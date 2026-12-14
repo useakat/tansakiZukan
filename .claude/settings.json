@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "deny": [
+      "Write(.claude/settings.local.json)",
+      "Edit(.claude/settings.local.json)"
+    ],
+    "allow": [
+      "Read",
+      "Bash(gws gmail users threads modify *)",
+      "Write",
+      "Edit",
+      "Bash(mkdir -p *)",
+      "Bash(cp -r *)",
+      "Bash(npm *)",
+      "Bash(grep *)",
+      "Bash(gws sheets spreadsheets values get *)",
+      "Bash(gh run list *)",
+      "Bash(cat *)",
+      "Bash(ls *)",
+      "Bash(find *)",
+      "mcp__mcp-gsheets__sheets_get_values",
+      "mcp__mcp-gsheets__sheets_append_values",
+      "mcp__mcp-gsheets__sheets_update_values",
+      "mcp__claude_ai_Gmail__search_threads",
+      "mcp__claude_ai_Gmail__get_thread",
+      "mcp__claude_ai_Gmail__create_draft",
+      "mcp__claude_ai_Gmail__create_label",
+      "mcp__claude_ai_Gmail__list_labels",
+      "mcp__claude_ai_Gmail__label_thread",
+      "mcp__claude_ai_Gmail__unlabel_thread"
+    ]
+  },
+  "mcpServers": {
+    "xmcp": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}

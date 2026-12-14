@@ -1,0 +1,95 @@
+id: hayabusa2
+status: draft
+updated: 2026-12-14
+
+name:
+  ja: はやぶさ2
+  en: Hayabusa2
+  aliases: [はやぶさ2♯]
+
+agencies: [JAXA]
+type: [sample-return]
+state: active
+
+facts:
+  launch_date:    { value: 2014-12-03, source: s1, note: 13時22分04秒（日本標準時） }
+  launch_vehicle: { value: H-IIAロケット 26号機, source: s1 }
+  launch_site:    { value: 種子島宇宙センター, source: s1 }
+  destination:    { value: [ryugu, torifune, 1998-ky26], source: s1 }
+  end_date:       { value: null, source: s1 }
+  launch_mass_kg: { value: 609, source: s1, note: 公式表記は「約609kg」 }
+
+events:
+  - { date: 2018-06-27, label: 小惑星リュウグウに到着, source: s1 }
+  - { date: 2019-02-22, label: 第1回タッチダウン, source: s1 }
+  - { date: 2019-04-05, label: 衝突装置を分離, source: s1 }
+  - { date: 2019-07-11, label: 第2回タッチダウン, source: s1 }
+  - { date: 2019-11-13, label: リュウグウを出発, source: s1 }
+  - { date: 2020-12-06, label: 地球帰還（カプセル着地）, source: s1 }
+  - { date: 2026-07-05, label: 小惑星トリフネをフライバイ, source: s1 }
+
+sources:
+  s1:
+    url: https://www.isas.jaxa.jp/missions/spacecraft/current/hayabusa2.html
+    title: 小惑星探査機「はやぶさ２」
+    publisher: ISAS/JAXA
+    official: true
+    accessed: 2026-12-14
+
+copy:
+  catchcopy: 玉手箱を届けて、また次の星へ。
+  summary: 小惑星リュウグウの砂を地球に届け、いまも次の小惑星へ飛び続ける探査機。
+  skills:
+    - name: タッチダウン
+      description: 小惑星の表面に降りて、砂を採ってすぐ離れる。リュウグウで2回成功させた。
+    - name: 人工クレーター
+      description: 衝突装置で小惑星に穴をあけ、地下の物質を掘り起こす。
+    - name: すれすれフライバイ
+      description: ぶつからないぎりぎりの距離まで小惑星に近づいて通り過ぎる。
+  onepoint: |
+    「はやぶさ２」の旅は、2020年12月に地球へカプセルを届けたところで終わっていません。
+    カプセルを切り離したあと、本体はそのまま宇宙へ戻りました。イオンエンジンの燃料が
+    半分近く残っていたからです。2026年7月には小惑星トリフネのすぐそばを通過し、
+    次は2031年に、直径わずか11mの小惑星 1998 KY26 への到着を目指しています。
+    この星は5分で1回転するため、表面では遠心力が重力を上回ります。
+    そんな場所にどうやって近づくのか。答えはまだ誰も持っていません。
+  achievements:
+    - text: C型小惑星リュウグウの表面物質を地球に持ち帰った。
+      source: s1
+    - text: 小惑星の表面に人工のクレーターを作り、地下のサンプルを持ち帰った。
+      source: s1
+    - text: 持ち帰ったサンプルから、アミノ酸を含む多種類の有機物と、液体の水が見つかった。
+      source: s1
+    - text: 小惑星フライバイ中のレーザ測距に世界で初めて成功した（2026年、トリフネ）。
+      first: true
+      source: s1
+
+lineage:
+  inherits:
+    - from: hayabusa
+      relation: direct
+      what: 探査機の設計と探査の手法
+      note: 公式ページに「はやぶさ」後継機と明記。信頼性を高める改良を加えた。
+      source: s1
+      confirmed: false
+
+image:
+  main: null
+
+links:
+  note: []
+  articles:
+    - { url: "https://www.hayabusa2.jaxa.jp/", title: はやぶさ２プロジェクト, publisher: JAXA }
+  books:
+    - title: 密着取材・地球帰還までの2195日 ドキュメント「はやぶさ２」の大冒険
+      author: NHK小惑星リュウグウ着陸取材班
+      url: https://www.kodansha.co.jp/book/products/0000348062
+      verified: 2026-12-14
+  movies:
+    - title: 劇場版HAYABUSA2 REBORN
+      year: 2020
+      url: https://eiga.com/movie/93777/
+      verified: 2026-12-14
+
+locked: []
+excluded_links: []

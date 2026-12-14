@@ -1,0 +1,93 @@
+id: opportunity
+status: draft
+updated: 2026-12-14
+
+name:
+  ja: オポチュニティ
+  en: Opportunity
+  aliases: [MER-B, Mars Exploration Rover 1, オッピー]
+
+agencies: [NASA]
+type: [rover]
+state: ended
+
+facts:
+  launch_date:    { value: 2003-07-07, source: s1, note: "20:18:15（米国太平洋夏時間）。世界時では7月8日" }
+  launch_vehicle: { value: Delta 7925H, source: s1 }
+  launch_site:    { value: ケープカナベラル SLC-17B, source: s1 }
+  destination:    { value: [mars], source: s1 }
+  end_date:       { value: 2019-02-13, source: s1, note: NASA が運用終了を宣言した日。最後の交信は2018年6月10日 }
+  launch_mass_kg: { value: 1062, source: s1, note: 巡航段と着陸機を含む全体。ローバー本体は185kg }
+
+events:
+  - { date: 2004-01-24, label: 火星のメリディアニ平原に着陸, source: s1, note: 米国太平洋時間。世界時では1月25日 }
+  - { date: 2018-06-10, label: 最後の交信, source: s1 }
+  - { date: 2019-02-13, label: 運用終了を宣言, source: s1 }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/mer-opportunity/
+    title: Opportunity
+    publisher: NASA
+    official: true
+    accessed: 2026-12-14
+
+copy:
+  catchcopy: 90日のはずが、15年走った。
+  summary: 火星に水があった証拠を探し、予定の60倍も長く走り続けた探査車。
+  skills:
+    - name: 火星マラソン
+      description: 地球以外の天体で、初めてマラソンの距離（42.195km）を走り切った。
+    - name: 岩けずり
+      description: 腕の先の道具で岩の表面を削り、内側を調べる。
+    - name: しぶとさ
+      description: 想定された寿命の60倍、ほぼ15年にわたって動き続けた。
+  onepoint: |
+    オポチュニティは、双子のスピリットの20日後に、火星の反対側へ降りました。
+    エアバッグに包まれて少なくとも26回はずみ、止まった先は小さなクレーターの中でした。
+    そこから15年近くかけて走った距離は45.16km。地球以外の天体を走った距離の記録として、
+    2026年10月にパーサヴィアランスが抜くまで残りました。
+    2018年6月、火星全体を覆う砂嵐のあと交信が途絶え、NASA は2019年2月13日に運用終了を宣言しました。
+  achievements:
+    - text: 地球以外の天体で、初めてマラソンの距離を超えて走行した。
+      first: true
+      source: s1
+    - text: 火星がかつて微生物の生きられる環境だった可能性を示す証拠を見つけた。
+      source: s1
+    - text: 走行距離45.16kmを記録した。2026年10月まで地球外での最長記録だった。
+      source: s1
+    - text: 想定寿命の60倍にあたる、ほぼ15年間活動した。
+      source: s1
+
+lineage:
+  inherits:
+    - from: spirit
+      relation: sibling
+      what: 同型の双子機（マーズ・エクスプロレーション・ローバー）
+      source: s1
+      confirmed: false
+    - from: sojourner
+      relation: direct
+      what: 火星ローバーの先代
+      note: 公式ページは大きさの比較で触れるのみで、継承の記述はない。確定前に根拠の確認が必要。
+      confirmed: false
+
+image:
+  main: null
+
+links:
+  note:
+    - url: https://note.com/takaesu7431/n/n976baf0bf70e
+      title: 90日の命と言われた探査車、オポチュニティ。火星の砂と生きた15年の物語
+      matched: auto
+  articles:
+    - { url: "https://science.nasa.gov/mission/mars-exploration-rovers-spirit-and-opportunity/", title: Mars Exploration Rovers, publisher: NASA }
+  books: []
+  movies:
+    - title: Good Night Oppy（邦題は未確認）
+      year: 2022
+      url: https://www.primevideo.com/detail/Good-Night-Oppy/0JRKHE17P9ZDL66ZNO9UXIEDZI
+      verified: 2026-12-14
+
+locked: []
+excluded_links: []

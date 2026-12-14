@@ -1,0 +1,13 @@
+skills:
+  research:
+    category: リサーチ・分析
+  deep-research:
+    category: リサーチ・分析
+  record:
+    category: 運用・記録
+  save-session:
+    category: 運用・記録
+  update-permissions:
+    category: 設定・保守
+  add-spacecraft:
+    category: コンテンツ制作

@@ -1,0 +1,101 @@
+id: voyager-1
+status: draft
+updated: 2026-12-14
+
+name:
+  ja: ボイジャー1号
+  en: Voyager 1
+  aliases: []
+
+agencies: [NASA]
+type: [flyby]
+state: active
+
+facts:
+  launch_date:    { value: 1977-09-05, source: s1, note: "12:56:01（世界時）" }
+  launch_vehicle: { value: Titan IIIE-Centaur, source: s1 }
+  launch_site:    { value: ケープカナベラル 41番発射施設, source: s1 }
+  destination:    { value: [jupiter, saturn, interstellar], source: s1 }
+  end_date:       { value: null, source: s1 }
+  launch_mass_kg: { value: 721.9, source: s1 }
+
+events:
+  - { date: 1979-03-05, label: 木星に最接近, source: s1 }
+  - { date: 1980-11-12, label: 土星に最接近, source: s1 }
+  - { date: 1998-02-17, label: パイオニア10号を抜き、最も遠い人工物になる, source: s1 }
+  - { date: 2012-08, label: 星間空間に入る, source: s1 }
+  - { date: 2026-11-18, label: 地球から1光日の距離に到達, source: s1 }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/voyager/voyager-1/
+    title: Voyager 1
+    publisher: NASA
+    official: true
+    accessed: 2026-12-14
+
+copy:
+  catchcopy: 人類がつくった、いちばん遠いもの。
+  summary: 木星と土星を訪れたあと太陽圏を抜け、いまも星間空間を飛び続ける探査機。
+  skills:
+    - name: 最遠到達
+      description: 地球から光で丸1日かかる距離まで離れた。これより遠くへ行った人工物はない。
+    - name: ゴールデンレコード
+      description: 地球の音と画像を刻んだ金色の円盤を積み、誰かに届く日を待っている。
+    - name: 超長期運用
+      description: 1977年の打ち上げから49年以上、データを送り続けている。
+  onepoint: |
+    1号は、2号より後に打ち上げられました。それでも近道の軌道を通ったため、
+    1977年12月15日には2号を追い抜いています。
+    木星では細い環と2つの衛星（テーベ、メティス）を、土星では5つの衛星とG環を見つけました。
+    その後も止まらず、1998年にパイオニア10号を抜いて最も遠い人工物になり、
+    2012年8月には太陽の影響が及ぶ範囲を抜けて星間空間に入りました。
+    2026年11月には、地球から光でも1日かかる「1光日」の距離に達しています。
+  achievements:
+    - text: 人工物として初めて星間空間に入った（2012年8月）。
+      first: true
+      source: s1
+    - text: 木星に細い環があることを発見し、衛星テーベとメティスを見つけた。
+      source: s1
+    - text: 土星で5つの新しい衛星とG環を見つけた。
+      source: s1
+    - text: 地球から1光日の距離に達した（2026年11月）。
+      source: s1
+
+lineage:
+  inherits:
+    - from: voyager-2
+      relation: sibling
+      what: 同型の双子機
+      note: 公式ページが twin と表記。
+      source: s1
+      confirmed: false
+    - from: pioneer-10
+      relation: tech
+      what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
+      note: 公式ページに、パイオニア10・11号の金属板と同じく地球の位置を示す記号を刻んだとの記述あり。
+      source: s1
+      confirmed: false
+
+image:
+  main: null
+
+links:
+  note:
+    - url: https://note.com/takaesu7431/n/n4ce6fbbf837f
+      title: 「時代遅れ」が強みになった日。ボイジャー1号、37年ぶりの再点火
+      matched: auto
+    - url: https://note.com/takaesu7431/n/n8a2e69941852
+      title: 天王星は目的地ではなかった――ボイジャー計画を変えた、技術者たちの静かな反逆
+      matched: auto
+  articles:
+    - { url: "https://science.nasa.gov/mission/voyager/", title: Voyager, publisher: NASA }
+  books: []
+  movies:
+    - title: The Farthest（原題。邦題は未確認）
+      year: 2017
+      url: https://www.pbs.org/the-farthest/
+      verified: 2026-12-14
+
+locked: []
+excluded_links: []
