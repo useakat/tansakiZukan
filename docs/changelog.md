@@ -87,3 +87,4 @@ title: 変更ログ
 
 - `database/spacecraft/near-shoemaker.yaml` を下書きで追加。出典は NASA Science の個別ページ。
 - 目的地のラベルに「エロス」「マチルド」を追加（`site/src/lib/labels.ts`）。
+- ニア・シューメーカーの画像を登録（NASA 画像ライブラリ PIA18177、クレジット NASA）。

@@ -69,7 +69,13 @@ lineage:
   inherits: []
 
 image:
-  main: null
+  main:
+    file: near-shoemaker/main.jpg
+    credit: NASA
+    license: NASA Images and Media Usage Guidelines
+    source_url: https://images.nasa.gov/details/PIA18177
+    alt: 小惑星エロスに近づくニア探査機の想像図。金色の機体に4枚の太陽電池パネルが付いている
+    focus: "38% 45%"
 
 links:
   note: []
