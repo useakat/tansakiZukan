@@ -70,6 +70,8 @@ export const DESTINATION_LABELS: Record<string, string> = {
   '1998-ky26': '1998 KY26',
   bennu: 'ベンヌ',
   itokawa: 'イトカワ',
+  eros: 'エロス',
+  mathilde: 'マチルド',
 };
 
 export const FACT_LABELS: Record<string, string> = {

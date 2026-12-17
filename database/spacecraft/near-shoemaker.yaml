@@ -1,0 +1,86 @@
+id: near-shoemaker
+status: draft
+updated: 2026-12-17
+
+name:
+  ja: ニア・シューメーカー
+  en: NEAR Shoemaker
+  aliases: [NEAR, Near Earth Asteroid Rendezvous, ニア]
+
+agencies: [NASA]
+type: [flyby, orbiter, lander]
+state: ended
+
+facts:
+  launch_date:    { value: 1996-02-17, source: s1, note: "20:43:27（世界時）" }
+  launch_vehicle: { id: delta-ii, value: Delta 7925-8, source: s1, note: 公式表記は「Delta 7925-8 (no. D232)」 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル 17B発射施設, source: s1 }
+  destination:    { value: [mathilde, eros], source: s1 }
+  end_date:       { value: 2001-02-28, source: s1, note: 最後の交信の日。2002年12月10日の再交信の試みは成功しなかった }
+  mass_kg:        { value: 805, source: s1, note: 公式表記は「Spacecraft Mass 805 kilograms」。燃料を含むかは書かれていない }
+
+events:
+  - { date: 1997-06-27, label: 小惑星マチルドをフライバイ, source: s1, note: 約1200kmまで近づき、表面の60%を撮影した }
+  - { date: 1998-01-23, label: 地球の重力を使って加速（スイングバイ）, source: s1 }
+  - { date: 1998-12-20, label: エンジン噴射が途中で止まり、エロス到着の計画を変更, source: s1, note: 予備の軌道に切り替え、到着はおよそ1年遅れることになった }
+  - { date: 1998-12-23, label: 小惑星エロスのそばを通過, source: s1 }
+  - { date: 2000-02-14, label: エロスを回る軌道に入る, source: s1 }
+  - { date: 2000-03-14, label: 「ニア・シューメーカー」に改名, source: s1, note: 地質学者ユージン・シューメーカーにちなんだ }
+  - { date: 2001-02-12, label: エロスの表面に着陸, source: s1, note: "19:44（世界時）" }
+  - { date: 2001-02-28, label: 最後の交信, source: s1 }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/near-shoemaker/
+    title: NEAR Shoemaker
+    publisher: NASA
+    official: true
+    accessed: 2026-12-17
+
+copy:
+  catchcopy: 着陸機じゃないのに、降りてみせた。
+  summary: 小惑星エロスのまわりを回り、最後は表面に降り立った探査機。
+  skills:
+    - name: 小惑星まわり
+      description: 小さな小惑星を回る軌道に入り、高さを変えながら観測を続けた。
+    - name: ぶっつけ着陸
+      description: 着陸用につくられていない機体で、時速6.4kmでそっと降りた。
+    - name: 降りぎわ撮影
+      description: 表面へ降りていく間に、高解像度の写真を69枚撮った。
+  onepoint: |
+    ニア・シューメーカーは、小惑星エロスを調べるために1996年に打ち上げられた探査機です。低予算で惑星を探る NASA の「ディスカバリー計画」の第1号でした。
+
+    途中で小惑星マチルドのそばを通って撮影し、エロスを目指しました。エンジン噴射の中断で到着はおよそ1年遅れましたが、2000年2月、エロスを回る軌道に入りました。人工物が小惑星を回ったのは、これが初めてです。約1年の観測で届いた画像は16万枚にのぼります。
+
+    2001年2月、最後にエロスの表面へ降りました。着陸するようにはつくられていませんでしたが、機体は無事で、その後も約2週間データを送り続けました。同じ月の28日が最後の交信です。
+  achievements:
+    - text: 人工物として初めて、小惑星を回る軌道に入った。
+      source: s1
+    - text: 探査機として初めて、小惑星に着陸した。
+      source: s1
+    - text: 火星の軌道より遠くで、初めて太陽電池の電力だけで活動した。
+      source: s1
+    - text: エロスに磁場がないことを確かめた。
+      source: s1
+    - text: 16万枚の画像を含む、当初の計画の約10倍のデータを送った。
+      source: s1
+
+lineage:
+  inherits: []
+
+image:
+  main: null
+
+links:
+  note: []
+  articles: []
+  books:
+    - title: "Asteroid Rendezvous: NEAR Shoemaker's Adventures at Eros（英語）"
+      author: Jim Bell, Jacqueline Mitton 編
+      url: https://history.aip.org/catalog/books/44835.html
+      isbn: 9780521813600
+      verified: 2026-12-17
+  movies: []
+
+locked: []
+excluded_links: []
