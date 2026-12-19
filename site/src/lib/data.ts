@@ -35,6 +35,8 @@ export interface ScienceLink {
   from: string;
   name?: string;
   destination?: string;
+  known?: string;
+  known_source?: string;
   question: string;
   answer: string;
   source?: string;

@@ -194,6 +194,12 @@ const media = [
                   {prev ? <a href={withBase(`/spacecraft/${prev.id}/`)}>{prev.name.ja}</a> : (link.name ?? link.from)}から受け取った問い
                   {!link.confirmed && <span class="tag">候補</span>}
                 </p>
+                {link.known && (
+                  <p class="baton-known">
+                    <b>分かったこと</b>{link.known}
+                    {link.known_source && <sup><a href={`#src-${sourceNo(link.known_source)}`}>[{sourceNo(link.known_source)}]</a></sup>}
+                  </p>
+                )}
                 <p class="baton-q">{link.question}</p>
                 <p class="baton-a">{link.answer}{link.source && <sup><a href={`#src-${sourceNo(link.source)}`}>[{sourceNo(link.source)}]</a></sup>}</p>
               </div>
@@ -205,6 +211,7 @@ const media = [
                 次の探査機にわたした問い
                 {!link.confirmed && <span class="tag">候補</span>}
               </p>
+              {link.known && <p class="baton-known"><b>分かったこと</b>{link.known}</p>}
               <p class="baton-q">{link.question}</p>
               <p class="baton-a"><a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a>が受けつぎました。{link.answer}</p>
             </div>

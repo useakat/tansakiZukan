@@ -213,6 +213,13 @@ def check_science(data: dict, source_keys: set, known_ids: set, rep: Report):
         for field in ("question", "answer"):
             if not link.get(field):
                 rep.error(f"{where} に {field} がない")
+        if link.get("known"):
+            if not link.get("known_source"):
+                rep.error(f"{where} に known があるのに known_source（前の機体の成果の出典）がない")
+            elif link["known_source"] not in source_keys:
+                rep.error(f"{where} の known_source が sources にない")
+        elif link.get("known_source"):
+            rep.error(f"{where} に known_source があるのに known がない")
         check_common(link, where)
 
     for i, item in enumerate(science.get("open") or []):

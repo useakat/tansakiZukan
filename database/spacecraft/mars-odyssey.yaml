@@ -82,7 +82,12 @@ image:
 links:
   note: []
   articles: []
-  books: []
+  books:
+    - title: "2001 Mars Odyssey（ミッションの目的・機体・観測装置をまとめた学術書、英語）"
+      author: Christopher T. Russell 編
+      year: 2004
+      url: https://link.springer.com/978-94-015-6958-3
+      verified: 2026-12-19
   movies: []
 
 locked: []

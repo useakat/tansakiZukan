@@ -45,6 +45,7 @@ const openQuestions = crafts.flatMap((craft) =>
                       {byId.get(link.from)?.name.ja ?? link.name ?? link.from}から受け取った問い
                       {!link.confirmed && <span class="tag">候補</span>}
                     </p>
+                    {link.known && <p class="baton-known"><b>分かったこと</b>{link.known}</p>}
                     <p class="baton-q">{link.question}</p>
                     <p class="baton-a">{link.answer}</p>
                   </div>
