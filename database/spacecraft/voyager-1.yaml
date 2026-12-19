@@ -1,6 +1,6 @@
 id: voyager-1
 status: draft
-updated: 2026-12-14
+updated: 2026-12-19
 
 name:
   ja: ボイジャー1号
@@ -63,6 +63,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-14
+  s6:
+    url: https://www.nasa.gov/history/SP-4219/Chapter11.html
+    title: "Voyager: The Grand Tour of Big Science（NASA History SP-4219 第11章）"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
 
 copy:
   catchcopy: 人類がつくった、いちばん遠いもの。
@@ -114,6 +120,20 @@ lineage:
       what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
       note: 公式ページに、パイオニア10・11号の金属板と同じく地球の位置を示す記号を刻んだとの記述あり。
       source: s1
+      confirmed: false
+    - from: mariner-10
+      name: マリナー10号
+      relation: tech
+      what: マリナーの機体設計と、カメラのゆっくり読み出す技術
+      note: ボイジャーは「マリナー・ジュピター・サターン」の名で開発され、マリナーの設計と経験が使われた。公式の記述は「マリナーの設計」で、10号とは特定していない（シリーズ最後の機体として代表させた）。カメラの読み出し技術は10号のものと明記あり。
+      source: s6
+      confirmed: false
+    - from: viking-1
+      name: バイキング1号
+      relation: tech
+      what: オービター用につくられたサブシステム
+      note: 公式の記述は「バイキング・オービター用に設計されたサブシステムで補った」。1号・2号の区別はない。
+      source: s6
       confirmed: false
 
 image:
