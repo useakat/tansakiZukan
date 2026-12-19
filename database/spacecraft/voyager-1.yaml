@@ -114,13 +114,6 @@ lineage:
       note: 公式ページが twin と表記。
       source: s1
       confirmed: false
-    - from: pioneer-10
-      name: パイオニア10号
-      relation: tech
-      what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
-      note: 公式ページに、パイオニア10・11号の金属板と同じく地球の位置を示す記号を刻んだとの記述あり。
-      source: s1
-      confirmed: false
     - from: mariner-10
       name: マリナー10号
       relation: tech
@@ -134,6 +127,13 @@ lineage:
       what: オービター用につくられたサブシステム
       note: 公式の記述は「バイキング・オービター用に設計されたサブシステムで補った」。1号・2号の区別はない。
       source: s6
+      confirmed: false
+    - from: pioneer-10
+      name: パイオニア10号
+      relation: tech
+      what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
+      note: 公式ページに、パイオニア10・11号の金属板と同じく地球の位置を示す記号を刻んだとの記述あり。
+      source: s1
       confirmed: false
 
 image:
