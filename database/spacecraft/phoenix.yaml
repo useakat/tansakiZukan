@@ -1,0 +1,117 @@
+id: phoenix
+status: draft
+updated: 2026-12-19
+
+name:
+  ja: フェニックス
+  en: Phoenix
+  aliases: [Mars Phoenix, Phoenix Mars Lander, マーズ・フェニックス]
+
+agencies: [NASA]
+type: [lander]
+state: ended
+
+facts:
+  launch_date:    { value: 2007-08-04, source: s1, note: "09:26:34（世界時）。時刻は NSSDCA による" }
+  launch_vehicle: { id: delta-ii, value: Delta II 7925, source: s2 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地, source: s1 }
+  destination:    { value: [mars], source: s1 }
+  end_date:       { value: 2008-11-02, source: s1, note: 最後の信号を受け取った日 }
+  cospar_id:      { value: 2007-034A, source: s2 }
+
+events:
+  - { date: 2008-05-25, label: 火星の北極圏、ボレアリス平原に着陸, source: s1, note: 世界時 }
+  - { date: 2008-05-31, label: ロボットアームで土をすくい、氷さがしを始める, source: s1 }
+  - { date: 2008-06-19, label: 掘った溝の白いかたまりを、水の氷とみられると結論, source: s1, note: かたまりは4日のうちに蒸発して消えていた }
+  - { date: 2008-07-31, label: NASA が「火星に水がある」と正式に発表, source: s1, note: 採った試料を熱して調べた結果にもとづく }
+  - { date: 2008-08-05, label: 土から過塩素酸塩が見つかったと発表, source: s1 }
+  - { date: 2008-08, label: 予定の90日間の任務を完了し、延長へ, source: s1 }
+  - { date: 2008-09-12, label: 新しい土の試料を、水に溶かして調べる装置に投入, source: s1 }
+  - { date: 2008-11-02, label: 最後の信号, source: s1, note: 夏が終わって太陽光が弱まり、電力が尽きた }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/mars-phoenix/
+    title: Mars Phoenix
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s2:
+    url: https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2007-034A
+    title: Phoenix Mars Lander
+    publisher: NASA NSSDCA
+    official: true
+    accessed: 2026-12-19
+
+copy:
+  catchcopy: 火星の北極で、氷を掘り当てた。
+  summary: 火星の北極圏に降り、地面を掘って地下の氷を確かめた着陸機。
+  skills:
+    - name: 氷ほり
+      description: 長さ約2.5mのロボットアームで地面を掘り、氷の層まで届く。
+    - name: 土あぶり
+      description: 小さなオーブンで土を熱し、出てきた気体から成分を調べる。
+    - name: 空しらべ
+      description: 高さ20kmまでの大気を探り、雲や霧、砂ぼこりの動きを追う。
+  onepoint: |
+    フェニックスは、火星の北極圏を調べるために2007年に打ち上げられた着陸機です。水の氷がある極地で、水の歴史と、生命に欠かせない有機物を探すことが目的でした。
+
+    2008年5月、それまでのどの探査機よりも北の平原に降りました。ロボットアームで地面を掘ると、浅いところに氷の多い層があり、火星の地下に水の氷があることを確かめました。土からは過塩素酸塩という物質も見つかっています。空も観測し、天気の報告を地球に送り続けました。
+
+    予定の90日間を終えたあとも任務は延長されましたが、夏が過ぎて太陽の光が弱まると電力が足りなくなり、2008年11月2日の信号が最後になりました。
+  achievements:
+    - text: 火星の地下に水の氷があることを確かめた。
+      source: s1
+    - text: 火星の土から過塩素酸塩を見つけた。
+      source: s1
+    - text: それまでのどの探査機よりも北に着陸した。
+      source: s1
+    - text: 動かない着陸機としては、バイキング2号以来およそ32年ぶりに火星への軟着陸に成功した。
+      source: s1
+    - text: パラシュートで降りる姿を周回機が撮影した。惑星への着陸中の探査機を別の探査機が撮ったのは初めて。
+      source: s1
+
+lineage:
+  inherits:
+    - from: mars-polar-lander
+      name: マーズ・ポーラー・ランダー
+      relation: tech
+      what: 機体の設計と観測装置
+      note: 取得した公式ページ（NASA Science、NSSDCA）に記述なし。確定前に根拠の確認が必要。
+      confirmed: false
+    - from: viking-2
+      name: バイキング2号
+      relation: related
+      what: 火星に軟着陸した、ひとつ前の動かない着陸機
+      note: 公式ページは「バイキング2号以来の成功」と触れるのみで、継承の記述はない。
+      source: s1
+      confirmed: false
+
+image:
+  main:
+    file: phoenix/main.jpg
+    credit: NASA/JPL
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA07247
+    alt: 火星の極地に立つフェニックスの想像図。丸い太陽電池パネルを左右に広げ、ロボットアームで地面を掘っている
+    focus: "50% 55%"
+
+links:
+  note: []
+  articles: []
+  books:
+    - title: "Martian Summer（英語）"
+      author: Andrew Kessler
+      url: https://books.apple.com/us/book/martian-summer/id895124530
+      isbn: 9781497641419
+      verified: 2026-12-19
+  movies:
+    - title: "Phoenix Mars Mission: Onto the Ice（邦題は未確認）"
+      url: https://www.pbs.org/video/phoenix-mars-mission-onto-the-ice-7xwvrh
+      verified: 2026-12-19
+    - title: "Phoenix Mars Mission: Ashes to Ice（邦題は未確認）"
+      url: https://www.pbs.org/video/phoenix-mars-mission-ashes-to-ice-xy3dw0
+      verified: 2026-12-19
+
+locked: []
+excluded_links: []
