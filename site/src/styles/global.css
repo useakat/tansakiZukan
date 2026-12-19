@@ -218,7 +218,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .baton-from .tag.first { margin-left: 0; }
 
 /* 機体ページの探査のバトン（3段） */
-.baton-steps { display: grid; gap: 14px; }
+.baton-steps { display: grid; gap: 12px; }
 .baton-step h3 { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin: 0 0 4px; }
 .baton-step ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .baton-step li { position: relative; padding-left: 1.6em; line-height: 1.6; }
@@ -230,4 +230,4 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .baton-step li small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
 .baton-step li small .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
 .baton-step li small .tag.first { margin-left: 0; }
-.baton-step + .baton-step { border-top: 1px dashed var(--line); padding-top: 12px; }
+.baton-step + .baton-step::before { content: '↓'; display: block; color: var(--type); font-size: 1.1rem; line-height: 1; margin: 0 0 12px 0.1em; }
