@@ -183,6 +183,45 @@ def check_lineage(data: dict, source_keys: set, known_ids: set, rep: Report):
             rep.warn(f"{where} は確定済みだが出典がない")
 
 
+def check_science(data: dict, source_keys: set, known_ids: set, rep: Report):
+    """探査のバトン（science.follows）と、まだ解かれていない謎（science.open）。
+    どちらも公式ページの記述が根拠なので、出典を必須にする。"""
+    science = data.get("science") or {}
+    destinations = ((data.get("facts") or {}).get("destination") or {}).get("value") or []
+
+    def check_common(item: dict, where: str):
+        if "confirmed" not in item:
+            rep.error(f"{where} に confirmed がない")
+        if not item.get("source"):
+            rep.error(f"{where} に出典がない")
+        elif item["source"] not in source_keys:
+            rep.error(f"{where} の出典が sources にない")
+        if item.get("destination") and item["destination"] not in destinations:
+            rep.error(f"{where} の destination がこの機体の目的地にない: {item['destination']}")
+
+    for i, link in enumerate(science.get("follows") or []):
+        where = f"science.follows[{i}]"
+        target = link.get("from")
+        if not target or not ID_PATTERN.match(str(target)):
+            rep.error(f"{where} の from が不正: {target}")
+        elif target == data.get("id"):
+            rep.error(f"{where} が自分自身を指している")
+        elif target not in known_ids:
+            if not link.get("name"):
+                rep.error(f"{where} の {target} は図鑑にないので name（表示名）が必要")
+            rep.warn(f"{where} の {target} はまだ図鑑にない（追加候補）")
+        for field in ("question", "answer"):
+            if not link.get(field):
+                rep.error(f"{where} に {field} がない")
+        check_common(link, where)
+
+    for i, item in enumerate(science.get("open") or []):
+        where = f"science.open[{i}]"
+        if not item.get("question"):
+            rep.error(f"{where} に question がない")
+        check_common(item, where)
+
+
 def check_links(data: dict, rep: Report):
     links = data.get("links") or {}
     excluded = set(data.get("excluded_links") or [])
@@ -249,6 +288,7 @@ def check_file(path: Path, known_ids: set) -> Report:
     check_events(data, source_keys, rep)
     check_copy(data, source_keys, rep)
     check_lineage(data, source_keys, known_ids, rep)
+    check_science(data, source_keys, known_ids, rep)
     check_links(data, rep)
     check_review_ready(data, rep)
 

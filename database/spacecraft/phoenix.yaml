@@ -94,6 +94,15 @@ lineage:
       source: s1
       confirmed: false
 
+science:
+  open:
+    - destination: mars
+      question: 火星の北極の土に、生命がいた、あるいは今もいるのか。
+      background: 土から見つかった過塩素酸塩は、生命の可能性を裏づけも否定もしなかった。
+      note: s1 に「perchlorates ... neither confirmed nor refuted the possibility of life on Mars」とある。
+      source: s1
+      confirmed: false
+
 image:
   main:
     file: phoenix/main.jpg

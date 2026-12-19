@@ -41,6 +41,15 @@ export interface ScienceLink {
   note?: string;
   confirmed: boolean;
 }
+/** まだ誰も解いていない謎。謎を残した機体のファイルに書く。 */
+export interface OpenQuestion {
+  destination?: string;
+  question: string;
+  background?: string;
+  source: string;
+  note?: string;
+  confirmed: boolean;
+}
 export interface Picture {
   file: string;
   credit: string;
@@ -76,7 +85,7 @@ export interface Spacecraft {
     achievements: { text: string; source: string; image?: Picture }[];
   };
   lineage?: { inherits?: LineageEdge[] };
-  science?: { follows?: ScienceLink[] };
+  science?: { follows?: ScienceLink[]; open?: OpenQuestion[] };
   image?: { main?: Picture | null; gallery?: Picture[] };
   links?: Record<'note' | 'articles' | 'books' | 'movies', LinkItem[] | undefined>;
 }
@@ -201,4 +210,8 @@ export function scienceFollowersOf(id: string): ScienceFollower[] {
     for (const link of visibleScience(craft)) if (link.from === id) found.push({ craft, link });
   }
   return found;
+}
+
+export function visibleOpenQuestions(craft: Spacecraft): OpenQuestion[] {
+  return (craft.science?.open ?? []).filter((item) => PREVIEW || item.confirmed);
 }

@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Card from '../../components/Card.astro';
-import { craftsVisiting, destinationIds, formatDate, loadAll, visibleScience, withBase } from '../../lib/data';
+import { craftsVisiting, destinationIds, destinationsOf, formatDate, loadAll, visibleOpenQuestions, visibleScience, withBase } from '../../lib/data';
 import { TYPE_LABELS, destinationKeywords, destinationLabel } from '../../lib/labels';
 
 // 天体ごとの「探査の系譜」。その天体に向かった機体を打ち上げ順に並べ、
@@ -14,6 +14,12 @@ const name = destinationLabel(id);
 const keywords = destinationKeywords(id);
 const crafts = craftsVisiting(id);
 const byId = new Map(loadAll().map((item) => [item.id, item]));
+// この天体に残っている謎。destination の指定が無い謎は、目的地が1つの機体のものだけ拾う。
+const openQuestions = crafts.flatMap((craft) =>
+  visibleOpenQuestions(craft)
+    .filter((item) => (item.destination ? item.destination === id : destinationsOf(craft).length === 1))
+    .map((item) => ({ craft, item })),
+);
 ---
 <Base title={`${name}探査の系譜`} description={`${name}に向かった探査機を、打ち上げの順にたどる。`}>
   <a class="back" href={withBase('/')}>← 図鑑にもどる</a>
@@ -62,4 +68,21 @@ const byId = new Map(loadAll().map((item) => [item.id, item]));
       })}
     </ol>
   </section>
+  {openQuestions.length > 0 && (
+    <section class="block t-tech-demo">
+      <h2>まだ解かれていない謎</h2>
+      <div class="batons">
+        {openQuestions.map(({ craft, item }) => (
+          <div class={`baton open ${item.confirmed ? '' : 'candidate'}`}>
+            <p class="baton-from">
+              <a href={withBase(`/spacecraft/${craft.id}/`)}>{craft.name.ja}</a>が残した謎
+              {!item.confirmed && <span class="tag">候補</span>}
+            </p>
+            <p class="baton-q">{item.question}</p>
+            {item.background && <p class="baton-bg">{item.background}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
 </Base>

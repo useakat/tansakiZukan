@@ -5,6 +5,7 @@ import {
   type Spacecraft,
   entityHref,
   scienceFollowersOf,
+  visibleOpenQuestions,
   visibleScience,
   formatDate,
   loadAll,
@@ -37,6 +38,7 @@ const siblings = edges.filter((edge) => edge.relation === 'sibling');
 const successors = successorsOf(craft.id);
 const received = visibleScience(craft);
 const passed = scienceFollowersOf(craft.id);
+const openQuestions = visibleOpenQuestions(craft);
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
@@ -180,7 +182,7 @@ const media = [
       </div>
     </section>
 
-    {(received.length > 0 || passed.length > 0) && (
+    {(received.length > 0 || passed.length > 0 || openQuestions.length > 0) && (
       <section class="block">
         <h2>探査のバトン</h2>
         <div class="panel batons">
@@ -205,6 +207,16 @@ const media = [
               </p>
               <p class="baton-q">{link.question}</p>
               <p class="baton-a"><a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a>が受けつぎました。{link.answer}</p>
+            </div>
+          ))}
+          {openQuestions.map((item) => (
+            <div class={`baton open ${item.confirmed ? '' : 'candidate'}`}>
+              <p class="baton-from">
+                まだ解かれていない謎
+                {!item.confirmed && <span class="tag">候補</span>}
+              </p>
+              <p class="baton-q">{item.question}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup></p>
+              {item.background && <p class="baton-bg">{item.background}</p>}
             </div>
           ))}
         </div>
