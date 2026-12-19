@@ -141,6 +141,7 @@ a.node:hover { border-color: var(--type); }
 .node.candidate { border-style: dashed; }
 .node.self { border-color: var(--type); background: var(--panel); text-align: center; font-weight: 800; }
 .node .rel { font-size: 0.7rem; color: var(--type); font-weight: 700; }
+.node .rel.rel-idea { color: #ff9ecb; }
 .node .nm { font-weight: 800; line-height: 1.4; }
 .node .what { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
 .node .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }

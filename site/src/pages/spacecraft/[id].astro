@@ -128,7 +128,7 @@ const media = [
               const Tag = target ? 'a' : 'div';
               return (
                 <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
-                  <span class="rel">{RELATION_LABELS[edge.relation]}</span>
+                  <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
                   {!edge.confirmed && <span class="tag">候補</span>}
                   <div class="nm">{nodeName(edge)}</div>
                   {edge.what && <div class="what">{edge.what}</div>}
@@ -147,7 +147,7 @@ const media = [
             {successors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
             {successors.map(({ craft: next, edge }) => (
               <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
-                <span class="rel">{RELATION_LABELS[edge.relation]}</span>
+                <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
                 {!edge.confirmed && <span class="tag">候補</span>}
                 <div class="nm">{next.name.ja}</div>
                 {edge.what && <div class="what">{edge.what}</div>}
