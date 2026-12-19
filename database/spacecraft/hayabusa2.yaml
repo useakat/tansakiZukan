@@ -81,7 +81,7 @@ image:
   main:
     file: hayabusa2/main.jpg
     credit: ISAS/JAXA
-    license: ISAS 画像利用ポリシー（出典明示で利用可）
+    license: ISAS 画像利用ポリシー（出典明示で利用可。営利・非営利を問わない）
     source_url: https://www.isas.jaxa.jp/missions/spacecraft/current/hayabusa2.html
     alt: 地球を背に、太陽電池パネルを広げて飛ぶはやぶさ2の想像図
     focus: "45% 50%"
