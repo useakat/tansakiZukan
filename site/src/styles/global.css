@@ -199,7 +199,7 @@ ul.links small { color: var(--muted); }
 .baton-from .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
 .baton-q { font-weight: 800; line-height: 1.5; padding-left: 1.5em; position: relative; }
 .baton-q::before { content: '？'; position: absolute; left: 0; color: var(--gold); }
-.baton-a { font-size: 0.9rem; line-height: 1.6; padding-left: 1.5em; position: relative; }
+.baton-a { font-size: 1rem; line-height: 1.6; padding-left: 1.5em; position: relative; }
 .baton-a::before { content: '➜'; position: absolute; left: 0; color: var(--type); }
 
 /* 天体ごとの探査の系譜 */
