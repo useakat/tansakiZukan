@@ -39,6 +39,22 @@ const successors = successorsOf(craft.id);
 const received = visibleScience(craft);
 const passed = scienceFollowersOf(craft.id);
 const openQuestions = visibleOpenQuestions(craft);
+
+// 探査のバトンを3段で見せる：前の探査機で分かっていたこと → この探査機で分かったこと → 未解決の疑問。
+// 「分かったこと」は、受け取った問いへの答え（follows.answer）と、次の機体に渡した問いの前提（相手の follows.known）。
+// 「未解決の疑問」は、次の機体が受けついだ問いと、まだ誰も解いていない謎（science.open）。
+const stripDewa = (text: string) => text.replace(/^では、/, '');
+const known = received
+  .filter((link) => link.known)
+  .map((link) => ({ text: link.known!, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed }));
+const found = [
+  ...received.map((link) => ({ text: link.answer, no: sourceNo(link.source), confirmed: link.confirmed })),
+  ...passed.filter(({ link }) => link.known).map(({ link }) => ({ text: link.known!, no: 0, confirmed: link.confirmed })),
+];
+const unsolved = [
+  ...passed.map(({ craft: next, link }) => ({ text: stripDewa(link.question), no: 0, next, confirmed: link.confirmed })),
+  ...openQuestions.map((item) => ({ text: item.question, no: sourceNo(item.source), next: undefined, confirmed: item.confirmed })),
+];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
@@ -147,6 +163,120 @@ const media = [
       </div>
     </section>
 
+    <section class="block">
+      <h2>進化系統</h2>
+      <div class="panel">
+        <div class="lineage">
+          <div class="col">
+            <p class="col-title">もとになった機体</p>
+            {ancestors.length === 0 && <p class="empty">（登録なし）</p>}
+            {ancestors.map((edge) => {
+              const target = byId.get(edge.from);
+              const Tag = target ? 'a' : 'div';
+              return (
+                <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                  <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
+                  {!edge.confirmed && <span class="tag">候補</span>}
+                  <div class="nm">{nodeName(edge)}</div>
+                  {edge.what && <div class="what">{edge.what}</div>}
+                </Tag>
+              );
+            })}
+          </div>
+          <div class="arrow" aria-hidden="true">➜</div>
+          <div class="col">
+            <p class="col-title spacer" aria-hidden="true">&nbsp;</p>
+            <div class="node self">{craft.name.ja}</div>
+          </div>
+          <div class="arrow" aria-hidden="true">➜</div>
+          <div class="col">
+            <p class="col-title">この機体をもとにした機体</p>
+            {successors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
+            {successors.map(({ craft: next, edge }) => (
+              <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
+                <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
+                {!edge.confirmed && <span class="tag">候補</span>}
+                <div class="nm">{next.name.ja}</div>
+                {edge.what && <div class="what">{edge.what}</div>}
+              </a>
+            ))}
+          </div>
+        </div>
+        {siblings.length > 0 && (
+          <div class="siblings">
+            <p class="col-title">同じ設計でつくられた同型機</p>
+            <div class="sibling-list">
+              {siblings.map((edge) => {
+                const target = byId.get(edge.from);
+                const Tag = target ? 'a' : 'div';
+                return (
+                  <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                    {!edge.confirmed && <span class="tag first">候補</span>}
+                    <div class="nm">{nodeName(edge)}</div>
+                  </Tag>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+
+    {(known.length > 0 || found.length > 0 || unsolved.length > 0) && (
+      <section class="block">
+        <h2>探査のバトン</h2>
+        <div class="panel baton-steps">
+          {known.length > 0 && (
+            <div class="baton-step">
+              <h3>前の探査機で分かっていたこと</h3>
+              <ul>
+                {known.map((item) => (
+                  <li class="known">
+                    {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    <small>
+                      {item.craft ? <a href={withBase(`/spacecraft/${item.craft.id}/`)}>{item.craft.name.ja}</a> : item.name}
+                      {!item.confirmed && <span class="tag">候補</span>}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {found.length > 0 && (
+            <div class="baton-step">
+              <h3>この探査機で分かったこと</h3>
+              <ul>
+                {found.map((item) => (
+                  <li class="found">
+                    {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    {!item.confirmed && <small><span class="tag first">候補</span></small>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {unsolved.length > 0 && (
+            <div class="baton-step">
+              <h3>未解決の疑問</h3>
+              <ul>
+                {unsolved.map((item) => (
+                  <li class="unsolved">
+                    {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    <small>
+                      {item.next
+                        ? <>➜ <a href={withBase(`/spacecraft/${item.next.id}/`)}>{item.next.name.ja}</a>が受けつぎました</>
+                        : 'まだ解かれていません'}
+                      {!item.confirmed && <span class="tag">候補</span>}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+
     <div class="two-col">
       <div class="stack">
       <section class="block">
@@ -209,110 +339,6 @@ const media = [
         </section>
       )}
     </div>
-
-    <section class="block">
-      <h2>進化系統</h2>
-      <div class="panel">
-        <div class="lineage">
-          <div class="col">
-            <p class="col-title">もとになった機体</p>
-            {ancestors.length === 0 && <p class="empty">（登録なし）</p>}
-            {ancestors.map((edge) => {
-              const target = byId.get(edge.from);
-              const Tag = target ? 'a' : 'div';
-              return (
-                <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
-                  <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
-                  {!edge.confirmed && <span class="tag">候補</span>}
-                  <div class="nm">{nodeName(edge)}</div>
-                  {edge.what && <div class="what">{edge.what}</div>}
-                </Tag>
-              );
-            })}
-          </div>
-          <div class="arrow" aria-hidden="true">➜</div>
-          <div class="col">
-            <p class="col-title spacer" aria-hidden="true">&nbsp;</p>
-            <div class="node self">{craft.name.ja}</div>
-          </div>
-          <div class="arrow" aria-hidden="true">➜</div>
-          <div class="col">
-            <p class="col-title">この機体をもとにした機体</p>
-            {successors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
-            {successors.map(({ craft: next, edge }) => (
-              <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
-                <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
-                {!edge.confirmed && <span class="tag">候補</span>}
-                <div class="nm">{next.name.ja}</div>
-                {edge.what && <div class="what">{edge.what}</div>}
-              </a>
-            ))}
-          </div>
-        </div>
-        {siblings.length > 0 && (
-          <div class="siblings">
-            <p class="col-title">同じ設計でつくられた同型機</p>
-            <div class="sibling-list">
-              {siblings.map((edge) => {
-                const target = byId.get(edge.from);
-                const Tag = target ? 'a' : 'div';
-                return (
-                  <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
-                    {!edge.confirmed && <span class="tag first">候補</span>}
-                    <div class="nm">{nodeName(edge)}</div>
-                  </Tag>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-
-    {(received.length > 0 || passed.length > 0 || openQuestions.length > 0) && (
-      <section class="block">
-        <h2>探査のバトン</h2>
-        <div class="panel batons">
-          {received.map((link) => {
-            const prev = byId.get(link.from);
-            return (
-              <div class={`baton ${link.confirmed ? '' : 'candidate'}`}>
-                <p class="baton-from">
-                  {prev ? <a href={withBase(`/spacecraft/${prev.id}/`)}>{prev.name.ja}</a> : (link.name ?? link.from)}から受け取った問い
-                  {!link.confirmed && <span class="tag">候補</span>}
-                </p>
-                {link.known && (
-                  <p class="baton-known">
-                    {link.known}
-                    {link.known_source && <sup><a href={`#src-${sourceNo(link.known_source)}`}>[{sourceNo(link.known_source)}]</a></sup>}
-                  </p>
-                )}
-                <p class="baton-q">{link.question}</p>
-                <p class="baton-a">{link.answer}{link.source && <sup><a href={`#src-${sourceNo(link.source)}`}>[{sourceNo(link.source)}]</a></sup>}</p>
-              </div>
-            );
-          })}
-          {passed.map(({ craft: next, link }) => (
-            <div class={`baton ${link.confirmed ? '' : 'candidate'}`}>
-              {!link.confirmed && <p class="baton-from"><span class="tag first">候補</span></p>}
-              {link.known && <p class="baton-known">{link.known}</p>}
-              <p class="baton-q">{link.question}</p>
-              <p class="baton-a"><a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a>が受けつぎました。</p>
-            </div>
-          ))}
-          {openQuestions.map((item) => (
-            <div class={`baton open ${item.confirmed ? '' : 'candidate'}`}>
-              <p class="baton-from">
-                まだ解かれていない謎
-                {!item.confirmed && <span class="tag">候補</span>}
-              </p>
-              <p class="baton-q">{item.question}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup></p>
-              {item.background && <p class="baton-bg">{item.background}</p>}
-            </div>
-          ))}
-        </div>
-      </section>
-    )}
 
     {(media.length > 0 || (links.articles ?? []).length > 0) && (
       <section class="block">
