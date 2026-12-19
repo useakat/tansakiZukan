@@ -145,7 +145,8 @@ a.node:hover { border-color: var(--type); }
 .node .what { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
 .node .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
 .empty { color: var(--muted); font-size: 0.8rem; text-align: center; }
-.arrow { color: var(--type); font-size: 1.4rem; }
+/* 列の見出し（0.75rem × 行高1.8）と間隔10pxのぶん下げて、矢印を見出しの下の枠の中央に合わせる */
+.arrow { color: var(--type); font-size: 1.4rem; line-height: 1; margin-top: calc(1.35rem + 10px); }
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 dl.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
@@ -176,7 +177,7 @@ ul.links small { color: var(--muted); }
 @media (max-width: 760px) {
   .entry, .two-col { grid-template-columns: 1fr; }
   .lineage { grid-template-columns: 1fr; }
-  .arrow { text-align: center; transform: rotate(90deg); }
+  .arrow { text-align: center; transform: rotate(90deg); margin-top: 0; }
   .photo img { aspect-ratio: 16 / 10; }
   .panel { padding: 14px 16px; }
 }
