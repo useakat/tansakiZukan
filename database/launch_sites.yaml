@@ -5,3 +5,5 @@ tanegashima:
   name: { ja: 種子島宇宙センター, en: Tanegashima Space Center }
 cape-canaveral:
   name: { ja: ケープカナベラル, en: Cape Canaveral }
+kennedy:
+  name: { ja: ケネディ宇宙センター, en: Kennedy Space Center }

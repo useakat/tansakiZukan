@@ -1,0 +1,113 @@
+id: magellan
+status: draft
+updated: 2026-12-19
+
+name:
+  ja: マゼラン
+  en: Magellan
+  aliases: [マジェラン]
+
+agencies: [NASA]
+type: [orbiter]
+state: ended
+
+facts:
+  launch_date:    { value: 1989-05-04, source: s1, note: "18:47:00（世界時）" }
+  launch_vehicle: { id: space-shuttle, value: スペースシャトル・アトランティス（STS-30R）, source: s1, note: シャトルから放出されたあと、2段式の上段ロケット（IUS）で金星へ向かった }
+  launch_site:    { id: kennedy, value: ケネディ宇宙センター 39B発射施設, source: s1 }
+  destination:    { value: [venus], source: s1 }
+  end_date:       { value: 1994-10-13, source: s1, note: 大気への突入を指令し、交信が途絶えた日 }
+  mass_kg:        { value: 3445, source: s1, note: 公式表記は「Spacecraft Mass 3,445 kilograms」。燃料や上段ロケットを含むかは書かれていない }
+
+events:
+  - { date: 1989-05-05, label: スペースシャトルの貨物室から放出, source: s1 }
+  - { date: 1990-08-10, label: 金星を回る軌道に入る, source: s1 }
+  - { date: 1990-09-15, label: レーダー画像の送信を開始, source: s1 }
+  - { date: 1991-05-15, label: 1巡目の地図づくりを完了, source: s1, note: 金星が1回自転する243日をかけ、表面の83.7%を写した }
+  - { date: 1992-01-15, label: 2巡目を完了, source: s1, note: 写した範囲は96%になった }
+  - { date: 1992-09-13, label: 立体視のための3巡目を完了, source: s1, note: 写した範囲は98%になった }
+  - { date: 1994-10-13, label: 金星の大気へ突入させ、交信が途絶える, source: s1, note: 空気から受ける力のデータを取るための突入で、約10時間後に燃え尽きた }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/magellan/
+    title: Magellan
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+
+copy:
+  catchcopy: 雲の下の金星を、まるごと地図にした。
+  summary: 厚い雲に隠れた金星の表面を、レーダーでほぼ全部写しとった探査機。
+  skills:
+    - name: レーダー地図づくり
+      description: 雲を通りぬける電波を地表に当て、はね返りから地形を写しとる。
+    - name: 大気ブレーキ
+      description: 金星の大気のいちばん外側をかすめ、空気の抵抗で軌道を丸く整えた。
+    - name: さいごの突入
+      description: 大気に飛びこみながら、空気から受ける力のデータを送った。
+  onepoint: |
+    マゼランは、厚い雲におおわれた金星の表面を調べるために1989年に打ち上げられた探査機です。スペースシャトルから宇宙へ送り出された、初めての惑星探査機でした。機体の本体は、ボイジャーやガリレオなど、それまでの探査機の余った予備部品で組み立てられています。
+
+    1990年に金星を回る軌道に入ると、雲を通りぬけるレーダーで地形を写しはじめました。3巡の観測で表面の98%を地図にし、少なくとも85%が火山の溶岩流でおおわれていることを明らかにしました。
+
+    その後は重力の測定を続け、1994年10月、データを取りながら金星の大気に突入して役目を終えました。
+  achievements:
+    - text: 探査機として初めて、金星の表面全体を画像にした。
+      source: s1
+    - text: スペースシャトルから打ち上げられた、初めての深宇宙探査機になった。
+      source: s1
+    - text: 金星の表面の少なくとも85%が、火山の溶岩流でおおわれていることを明らかにした。
+      source: s1
+    - text: 1200ギガビットのデータを送った。それまでの NASA の惑星探査すべてを合わせた900ギガビットを大きく上回った。
+      source: s1
+
+lineage:
+  inherits:
+    - from: voyager-1
+      name: ボイジャー1号
+      relation: tech
+      what: 余った予備部品（機体の本体に使用）
+      note: 公式ページは「ボイジャー」とだけ書き、1号・2号の区別はない。どの部品かの記述もない。
+      source: s1
+      confirmed: false
+    - from: galileo
+      name: ガリレオ
+      relation: tech
+      what: 余った予備部品（機体の本体に使用）
+      source: s1
+      confirmed: false
+    - from: ulysses
+      name: ユリシーズ
+      relation: tech
+      what: 余った予備部品（機体の本体に使用）
+      source: s1
+      confirmed: false
+    - from: mariner-9
+      name: マリナー9号
+      relation: tech
+      what: 余った予備部品（機体の本体に使用）
+      source: s1
+      confirmed: false
+
+image:
+  main:
+    file: magellan/main.jpg
+    credit: NASA/JPL-Caltech
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA18175
+    alt: 金星のまわりを回りながらレーダーで地表を写すマゼランの想像図。軌道上の位置ごとに機体が描かれている
+    focus: "45% 40%"
+
+links:
+  note: []
+  articles: []
+  books:
+    - title: "The Magellan Venus Explorer's Guide（NASA の解説書、英語）"
+      author: NASA/JPL
+      url: https://ntrs.nasa.gov/citations/19900019276
+      verified: 2026-12-19
+  movies: []
+
+locked: []
+excluded_links: []

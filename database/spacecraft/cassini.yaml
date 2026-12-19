@@ -1,0 +1,132 @@
+id: cassini
+status: draft
+updated: 2026-12-19
+
+name:
+  ja: カッシーニ
+  en: Cassini
+  aliases: [Cassini-Huygens, カッシーニ・ホイヘンス]
+
+agencies: [NASA, ESA, ASI]
+type: [orbiter]
+state: ended
+
+facts:
+  launch_date:    { value: 1997-10-15, source: s2, note: "08:43（世界時）。時刻は s3 による" }
+  launch_vehicle: { id: titan-ivb-centaur, value: Titan IVB/Centaur, source: s2 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地 40番発射施設, source: s2, note: 発射施設の番号は s3 による }
+  destination:    { value: [saturn], source: s1 }
+  end_date:       { value: 2017-09-15, source: s1, note: 土星の大気に突入した日 }
+  mass_kg:        { value: 5712, source: s2, note: 打ち上げ時。燃料、ホイヘンス、アダプターなどを含む。運用終了時は2125kg }
+
+events:
+  - { date: 1998-04-26, label: 金星をフライバイ（1回目）, source: s2 }
+  - { date: 1999-06-24, label: 金星をフライバイ（2回目）, source: s2 }
+  - { date: 1999-08-18, label: 地球をフライバイ, source: s2 }
+  - { date: 2000-12-30, label: 木星をフライバイ, source: s2 }
+  - { date: 2004-07-01, label: 土星を回る軌道に入る, source: s2, note: 世界時。エンジンを96分間噴射した }
+  - { date: 2004-12-25, label: 着陸機ホイヘンスを切り離す, source: s3, note: 世界時。概要ページ（s2）は12月24日と表記 }
+  - { date: 2005-01-14, label: ホイヘンスが衛星タイタンに着陸, source: s3 }
+  - { date: 2008-03-12, label: 衛星エンケラドスの噴出の中を通過, source: s3, note: 表面から50kmまで近づき、水と二酸化炭素を検出した }
+  - { date: 2013-07-19, label: 土星の影に入り、土星と環ごしに地球を撮影, source: s1 }
+  - { date: 2017-04-26, label: 最終段階「グランドフィナーレ」で、土星と環のすきまへ最初の突入, source: s3 }
+  - { date: 2017-09-15, label: 土星の大気に突入し、運用終了, source: s1, note: 衛星を汚さないよう、燃料が尽きる前にわざと突入させた }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/cassini/
+    title: Cassini-Huygens
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s2:
+    url: https://science.nasa.gov/mission/cassini/quick-facts/
+    title: Cassini Quick Facts
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s3:
+    url: https://science.nasa.gov/mission/cassini-huygens/
+    title: Huygens
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s4:
+    url: http://web.archive.org/web/20250416061651/https://solarsystem.nasa.gov/news/12969/giving-and-receiving-a-mission-tradition/
+    title: "Giving and Receiving: A Mission Tradition（2016年11月22日。NASA の現行サイトからは削除され、保存版を参照）"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+
+copy:
+  catchcopy: 土星で13年。最後は、土星の一部になった。
+  summary: 土星を初めて周回し、環と衛星を13年にわたって調べた探査機。
+  skills:
+    - name: 環くぐり
+      description: 土星といちばん内側の環のあいだ、幅2400kmのすきまを22回くぐり抜けた。
+    - name: 噴水つっきり
+      description: 衛星エンケラドスが噴き出す氷と気体の中を飛び、成分をじかに調べる。
+    - name: タイタンスイング
+      description: 衛星タイタンの重力を使って、軌道の向きや傾きを何度も変える。
+  onepoint: |
+    カッシーニは、土星とその環、衛星をくわしく調べるために1997年に打ち上げられた探査機です。NASA とヨーロッパ、イタリアの宇宙機関が協力し、着陸機ホイヘンスを載せて出発しました。
+
+    金星、地球、木星のそばを通って加速し、2004年に土星を回る軌道に入りました。土星を周回した探査機はこれが初めてです。翌年にはホイヘンスを衛星タイタンに降ろしました。タイタンでは液体の炭化水素の湖が、衛星エンケラドスでは地下の海から噴き出す氷と気体が見つかっています。
+
+    任務は2回延長され、最後は土星と環のすきまを22回くぐりました。2017年9月15日、衛星を汚さないよう土星の大気に突入し、旅を終えました。
+  achievements:
+    - text: 探査機として初めて、土星を回る軌道に入った。
+      source: s1
+    - text: 衛星エンケラドスの地下に海があり、生命に必要な材料がほぼそろっていることを明らかにした。
+      source: s1
+    - text: 衛星タイタンの北半球に、液体の炭化水素でできた大きな湖を見つけた。
+      source: s3
+    - text: 着陸機ホイヘンスをタイタンに届けた。太陽系の外側の天体への着陸は初めて。
+      source: s3
+    - text: 名前の付いた衛星を6個発見した。
+      source: s2
+    - text: 45万3048枚の画像を撮影した。
+      source: s2
+
+lineage:
+  inherits:
+    - from: voyager-1
+      name: ボイジャー1号
+      relation: tech
+      what: 姿勢制御用スラスターの設計と、広角カメラの予備の光学部品
+      note: 公式記事は「ボイジャー」とだけ書き、1号・2号の区別はない。主任技術者の発言として「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。
+      source: s4
+      confirmed: false
+    - from: galileo
+      name: ガリレオ
+      relation: tech
+      what: 機体づくりの経験
+      note: 公式記事に「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。具体的な部品の記述は未確認。
+      source: s4
+      confirmed: false
+
+image:
+  main:
+    file: cassini/main.jpg
+    credit: NASA/JPL
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA03883
+    alt: 土星の環の上でエンジンを噴射するカッシーニの想像図。金色の機体に白い大きなアンテナが付いている
+    focus: "48% 45%"
+
+links:
+  note:
+    - url: https://note.com/takaesu7431/n/ne410d5bd0b1f
+      title: すべては「違和感」から始まった。土星探査機カッシーニ、巨大噴水発見の物語
+      matched: auto
+  articles:
+    - { url: "https://www.jpl.nasa.gov/news/press_kits/cassini.pdf", title: Cassini Launch Press Kit（打ち上げ時のプレスキット、英語）, publisher: NASA/JPL }
+  books:
+    - title: "The Saturn System Through the Eyes of Cassini（NASA の無料電子書籍、英語）"
+      author: NASA
+      url: https://science.nasa.gov/resource/the-saturn-system-through-the-eyes-of-cassini-e-book/
+      verified: 2026-12-19
+  movies: []
+
+locked: []
+excluded_links: []

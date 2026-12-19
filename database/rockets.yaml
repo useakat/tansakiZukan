@@ -7,3 +7,7 @@ titan-iiie-centaur:
   name: { ja: タイタンIIIE・セントール, en: Titan IIIE-Centaur }
 delta-ii:
   name: { ja: デルタII, en: Delta II }
+titan-ivb-centaur:
+  name: { ja: タイタンIVB・セントール, en: Titan IVB/Centaur }
+space-shuttle:
+  name: { ja: スペースシャトル, en: Space Shuttle }
