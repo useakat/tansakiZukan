@@ -66,6 +66,13 @@ copy:
   achievements:                                                  # 業績。各項目に出典
     - text: 小惑星の地下物質を世界で初めて採取した。
       source: s1
+      image:                                                     # 任意。その業績を示す写真を文の下に出す
+        file: hayabusa2/crater.jpg
+        credit: ISAS/JAXA
+        license: ...
+        source_url: https://...
+        alt: ...
+        caption: 写真の下に出す短い説明                              # 任意
 
 lineage:
   inherits:

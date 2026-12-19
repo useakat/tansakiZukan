@@ -154,6 +154,13 @@ def check_copy(data: dict, source_keys: set, rep: Report):
             rep.error(f"copy.achievements[{i}] に text がない")
         if item.get("source") not in source_keys:
             rep.error(f"copy.achievements[{i}] の出典が sources にない")
+        picture = item.get("image")
+        if picture:
+            for field in ("file", "credit", "license", "source_url", "alt"):
+                if not picture.get(field):
+                    rep.error(f"copy.achievements[{i}].image に {field} がない")
+            if picture.get("license") == "要確認":
+                rep.error(f"copy.achievements[{i}].image のライセンスが未確認のまま")
 
 
 def check_lineage(data: dict, source_keys: set, known_ids: set, rep: Report):

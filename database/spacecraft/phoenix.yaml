@@ -70,6 +70,13 @@ copy:
       source: s1
     - text: パラシュートで降りる姿を周回機が撮影した。惑星への着陸中の探査機を別の探査機が撮ったのは初めて。
       source: s1
+      image:
+        file: phoenix/descent.jpg
+        credit: NASA/JPL-Caltech/University of Arizona
+        license: JPL Image Use Policy
+        source_url: https://images.nasa.gov/details/PIA10705
+        alt: 大きなクレーターを背景に、パラシュートにつられた小さな白い点として写るフェニックス。左下に拡大図がある
+        caption: クレーターを背に、パラシュートで降りていくフェニックス。左下は拡大図。
 
 lineage:
   inherits:

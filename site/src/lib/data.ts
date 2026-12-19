@@ -37,6 +37,7 @@ export interface Picture {
   source_url: string;
   alt: string;
   focus?: string;
+  caption?: string;
 }
 export interface LinkItem {
   url: string;
@@ -61,7 +62,7 @@ export interface Spacecraft {
     summary: string;
     skills: { name: string; description: string }[];
     onepoint: string;
-    achievements: { text: string; source: string }[];
+    achievements: { text: string; source: string; image?: Picture }[];
   };
   lineage?: { inherits?: LineageEdge[] };
   image?: { main?: Picture | null; gallery?: Picture[] };

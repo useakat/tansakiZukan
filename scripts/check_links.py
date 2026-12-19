@@ -36,6 +36,9 @@ def collect_urls(data: dict) -> list[tuple[str, str]]:
     pictures = ([image["main"]] if image.get("main") else []) + (image.get("gallery") or [])
     for i, picture in enumerate(pictures):
         found.append((f"image[{i}]", picture.get("source_url")))
+    for i, item in enumerate((data.get("copy") or {}).get("achievements") or []):
+        if item.get("image"):
+            found.append((f"copy.achievements[{i}].image", item["image"].get("source_url")))
     return [(where, url) for where, url in found if url]
 
 

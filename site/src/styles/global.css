@@ -183,3 +183,7 @@ ul.links small { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   .card, .card .pic img { transition: none; }
 }
+.achievement-photo { margin: 10px 0 6px; max-width: 640px; border: 1px solid var(--line, rgba(255,255,255,0.12)); border-radius: 10px; overflow: hidden; }
+.achievement-photo img { display: block; width: 100%; height: auto; }
+.achievement-photo figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--muted); padding: 6px 12px; }
+.achievement-photo figcaption small { font-size: 0.72rem; }

@@ -93,3 +93,8 @@ title: 変更ログ
 
 - `database/spacecraft/phoenix.yaml` を下書きで追加。出典は NASA Science の個別ページと NSSDCA。質量は公式ページで確認できず空欄。
 - フェニックスの画像を登録（NASA 画像ライブラリ PIA07247、クレジット NASA/JPL）。
+
+## 2026-12-19 業績に写真を付けられるようにした
+
+- `copy.achievements[].image` を追加（メイン画像と同じ項目＋任意の `caption`）。業績の文の下に写真・説明・クレジットを出す。検査スクリプト2本も対応（項目の欠けとライセンス未確認を検査、出典 URL を実在確認）。
+- フェニックス：パラシュートで降下中の写真（NASA 画像ライブラリ PIA10705、クレジット NASA/JPL-Caltech/University of Arizona）を該当の業績に登録。

@@ -236,6 +236,15 @@ const media = [
           {craft.copy.achievements.map((item) => (
             <li>
               {item.text}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup>
+              {item.image && (
+                <figure class="achievement-photo">
+                  <img src={withBase(`/images/${item.image.file}`)} alt={item.image.alt} loading="lazy" />
+                  <figcaption>
+                    {item.image.caption && <span>{item.image.caption}</span>}
+                    <small>画像：<a href={item.image.source_url} target="_blank" rel="noopener">{item.image.credit}</a></small>
+                  </figcaption>
+                </figure>
+              )}
             </li>
           ))}
         </ul>
