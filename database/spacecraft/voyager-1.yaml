@@ -130,7 +130,7 @@ lineage:
       confirmed: false
     - from: pioneer-10
       name: パイオニア10号
-      relation: tech
+      relation: idea
       what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
       note: 公式ページに、パイオニア10・11号の金属板と同じく地球の位置を示す記号を刻んだとの記述あり。
       source: s1

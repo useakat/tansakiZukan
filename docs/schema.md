@@ -78,7 +78,7 @@ lineage:
   inherits:
     - from: hayabusa
       name: はやぶさ              # 相手がまだ図鑑にないときの表示名
-      relation: direct           # direct | tech | sibling | related
+      relation: direct           # direct | tech | idea | sibling | related
       what: ミッション全体
       note: 初代の後継機。
       source: s1
@@ -180,6 +180,7 @@ excluded_links:                  # 手で外したリンク。再収集しても
 |---|---|---|
 | `direct` | 直系の先代（同じ計画の前の機体） | 太い実線 |
 | `tech` | 技術を受け継いだ（エンジン、着陸方式、観測装置など） | 細い実線。`what` に受け継いだものを書く |
+| `idea` | 発想や構想を受け継いだ（装置や設計は別物。例：パイオニアの金属板 → ボイジャーのゴールデンレコード） | 細い実線。`what` に受け継いだものを書く |
 | `sibling` | 同型機・姉妹機 | 横並び |
 | `related` | 関連機（共同観測、同じ目的地など） | 点線 |
 

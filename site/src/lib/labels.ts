@@ -43,6 +43,7 @@ export const STATE_LABELS: Record<string, string> = {
 export const RELATION_LABELS: Record<string, string> = {
   direct: '直系',
   tech: '技術継承',
+  idea: 'アイデア継承',
   sibling: '同型機',
   related: '関連',
 };

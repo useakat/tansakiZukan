@@ -28,7 +28,7 @@ TYPES = {
     "space-telescope", "earth-observation", "comms-nav", "tech-demo", "crewed",
 }
 STATES = {"active", "cruise", "ended", "partial", "failed", "lost"}
-RELATIONS = {"direct", "tech", "sibling", "related"}
+RELATIONS = {"direct", "tech", "idea", "sibling", "related"}
 REQUIRED_FACTS = ["launch_date", "launch_vehicle", "launch_site", "destination"]
 SUMMARY_MAX = 60
 ONEPOINT_RANGE = (200, 400)
