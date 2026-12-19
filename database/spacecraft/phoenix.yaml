@@ -97,11 +97,10 @@ lineage:
 science:
   follows:
     - from: mars-odyssey
-      name: マーズ・オデッセイ
       destination: mars
-      question: 周回機のデータだけでなく、火星の地面を掘って、水を直接確かめられないか。
+      question: 周回機が水素の分布から見つけた極地方の地下の氷を、地面を掘って直接確かめられないか。
       answer: ロボットアームで氷の多い層まで掘り、採った試料の分析で水を確認した。NASA は2008年7月31日に「火星に水がある」と正式に発表した。
-      note: s1 に「William Boynton ... noted that such data added to the data from the 2001 Mars Odyssey orbiter」とある。オデッセイが何を検出していたかは取得したページに記述がなく、問いの文は図鑑側でまとめたもの。確定前にオデッセイの成果の確認が必要。
+      note: オデッセイ側の根拠は NASA Science の科学ページ（「水素の分布の地図から、極地方の浅い地下に大量の水の氷を発見」）。フェニックス側は s1 に「その結果はオデッセイのデータに加わるものだ」という研究者の言葉がある。問いの文は図鑑側でまとめたもので、フェニックスの目的地が極地方であることも s1 による。
       source: s1
       confirmed: false
   open:

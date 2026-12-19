@@ -1,0 +1,89 @@
+id: mars-odyssey
+status: draft
+updated: 2026-12-19
+
+name:
+  ja: マーズ・オデッセイ
+  en: 2001 Mars Odyssey
+  aliases: [Mars Odyssey, 2001マーズ・オデッセイ]
+
+agencies: [NASA]
+type: [orbiter]
+state: ended
+
+facts:
+  launch_date:    { value: 2001-04-07, source: s1, note: "11:02（米国東部時間）。公式ページ内で EST と EDT の表記が混在している" }
+  launch_vehicle: { id: delta-ii, value: Delta II 7925, source: s1 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地, source: s1 }
+  destination:    { value: [mars], source: s1 }
+  end_date:       { value: 2026-12-07, source: s1, note: 終了のコマンドを送った日。NASA は運用終了とした }
+  mass_kg:        { value: 725.0, source: s1, note: 公式表記は「Total Weight 725.0 kilograms」。燃料を含むかは書かれていない }
+
+events:
+  - { date: 2001-10-24, label: 火星を回る軌道に入る, source: s1 }
+  - { date: 2002-02, label: 主任務の科学観測を開始, source: s1 }
+  - { date: 2004-08, label: 主任務を完了, source: s1, note: その後も22年あまり、延長して運用を続けた }
+  - { date: 2026-12-07, label: 終了のコマンドを送り、運用を終える, source: s1, note: 打ち上げから四半世紀、10万周回を超えていた }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/odyssey/
+    title: Mars Odyssey
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s2:
+    url: https://science.nasa.gov/mission/odyssey/science/
+    title: Mars Odyssey Science
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+
+copy:
+  catchcopy: 25年、火星の上から水を探しつづけた。
+  summary: 火星の地下に大量の水の氷を見つけ、火星を回る期間の最長記録をつくった周回機。
+  skills:
+    - name: 地下の氷さがし
+      description: 水素の分布をたどって、地面の下に隠れた水の氷を見つけ出す。
+    - name: 星まるごと地図
+      description: 火星全体の元素と鉱物を、場所ごとに調べて地図にする。
+    - name: 通信リレー
+      description: 火星の地上にいる探査機の電波を受けとり、地球へ送りとどける。
+  onepoint: |
+    マーズ・オデッセイは、火星の地表をつくる元素や鉱物を調べるために、2001年に打ち上げられた周回機です。同じ年の秋に火星を回る軌道に入り、2002年から本格的な科学観測を始めました。
+
+    大きな成果のひとつは、水素の分布の地図から、極地方の浅い地下に大量の水の氷があることを見つけたことです。NASA が火星探査の方針とした「水を追う」ことを支える成果になりました。
+
+    主任務を終えたあとも飛びつづけ、雲や霧、霜の観測や、着陸を安全にするための岩の地図づくりを続けました。火星の地上にいる探査機と地球をつなぐ、通信の中継役も務めました。2026年12月、四半世紀を超える運用を終えました。
+  achievements:
+    - text: 火星の表面をつくる元素と鉱物の、初めての全球地図をつくった。
+      source: s1
+    - text: 水素の分布の地図から、極地方の浅い地下に大量の水の氷があることを見つけた。
+      source: s2
+    - text: 地球以外の惑星を回る探査機として、最も長く動きつづけた。
+      source: s1
+    - text: 火星の周回軌道の放射線を記録し、将来の有人探査の危険度を調べた。
+      source: s2
+    - text: 熱赤外カメラ THEMIS で、140万枚を超える画像を撮影した。
+      source: s1
+
+lineage:
+  inherits: []
+
+image:
+  main:
+    file: mars-odyssey/main.jpg
+    credit: NASA/JPL
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA04244
+    alt: 火星の上を飛ぶマーズ・オデッセイの想像図。金色の本体に太陽電池パネルと白いアンテナが付いている
+    focus: "60% 45%"
+
+links:
+  note: []
+  articles: []
+  books: []
+  movies: []
+
+locked: []
+excluded_links: []
