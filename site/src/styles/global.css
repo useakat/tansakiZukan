@@ -179,6 +179,7 @@ ul.links small { color: var(--muted); }
   .entry, .two-col { grid-template-columns: 1fr; }
   .lineage { grid-template-columns: 1fr; }
   .arrow { text-align: center; transform: rotate(90deg); margin-top: 0; }
+  .lineage .col-title.spacer { display: none; }
   .photo img { aspect-ratio: 16 / 10; }
   .panel { padding: 14px 16px; }
 }
