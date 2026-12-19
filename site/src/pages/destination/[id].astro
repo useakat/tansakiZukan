@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { craftsVisiting, destinationIds, formatDate, loadAll, visibleScience, withBase } from '../../lib/data';
+import { TYPE_LABELS, destinationKeywords, destinationLabel } from '../../lib/labels';
+
+// 天体ごとの「探査の系譜」。その天体に向かった機体を打ち上げ順に並べ、
+// 旅の記録からその天体での出来事を、science.follows から受け継いだ問いを添える。
+export function getStaticPaths() {
+  return destinationIds().map((id) => ({ params: { id } }));
+}
+const { id } = Astro.params;
+const name = destinationLabel(id);
+const keywords = destinationKeywords(id);
+const crafts = craftsVisiting(id);
+const byId = new Map(loadAll().map((item) => [item.id, item]));
+---
+<Base title={`${name}探査の系譜`} description={`${name}に向かった探査機を、打ち上げの順にたどる。`}>
+  <a class="back" href={withBase('/')}>← 図鑑にもどる</a>
+  <section class="entity-head">
+    <p class="no">探査の系譜</p>
+    <h1>{name}</h1>
+    <p class="en">{name}に向かった探査機（{crafts.length}機）を、打ち上げの順に並べています。</p>
+  </section>
+  <section class="block t-tech-demo">
+    <ol class="journey">
+      {crafts.map((craft) => {
+        const events = (craft.events ?? []).filter((event) => keywords.some((word) => event.label.includes(word)));
+        const batons = visibleScience(craft).filter((link) => !link.destination || link.destination === id);
+        return (
+          <li class={`t-${craft.type[0]}`}>
+            <p class="caption">{formatDate(craft.facts.launch_date?.value)} 打ち上げ　{craft.type.map((type) => TYPE_LABELS[type] ?? type).join('・')}</p>
+            <div class="journey-row">
+              <Card craft={craft} />
+              <div class="journey-detail">
+                {batons.map((link) => (
+                  <div class={`baton ${link.confirmed ? '' : 'candidate'}`}>
+                    <p class="baton-from">
+                      {byId.get(link.from)?.name.ja ?? link.name ?? link.from}から受け取った問い
+                      {!link.confirmed && <span class="tag">候補</span>}
+                    </p>
+                    <p class="baton-q">{link.question}</p>
+                    <p class="baton-a">{link.answer}</p>
+                  </div>
+                ))}
+                {events.length > 0 && (
+                  <ol class="timeline">
+                    {events.map((event) => (
+                      <li>
+                        <time>{formatDate(event.date)}</time>
+                        {event.label}
+                        {event.note && <small>{event.note}</small>}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {events.length === 0 && batons.length === 0 && <p class="empty">（{name}での出来事は、旅の記録に未登録）</p>}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+</Base>

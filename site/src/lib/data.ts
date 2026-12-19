@@ -30,6 +30,17 @@ export interface LineageEdge {
   source?: string;
   confirmed: boolean;
 }
+/** 探査のバトン：前の機体が残した問いを、この機体がどう深めた・解いたか。答えた側のファイルに書く。 */
+export interface ScienceLink {
+  from: string;
+  name?: string;
+  destination?: string;
+  question: string;
+  answer: string;
+  source?: string;
+  note?: string;
+  confirmed: boolean;
+}
 export interface Picture {
   file: string;
   credit: string;
@@ -65,6 +76,7 @@ export interface Spacecraft {
     achievements: { text: string; source: string; image?: Picture }[];
   };
   lineage?: { inherits?: LineageEdge[] };
+  science?: { follows?: ScienceLink[] };
   image?: { main?: Picture | null; gallery?: Picture[] };
   links?: Record<'note' | 'articles' | 'books' | 'movies', LinkItem[] | undefined>;
 }
@@ -155,4 +167,38 @@ export function zukanNo(craft: Spacecraft): string {
 
 export function withBase(pathname: string): string {
   return import.meta.env.BASE_URL.replace(/\/$/, '') + pathname;
+}
+
+/** 目的地の ID 一覧（登場順）。図鑑の機体が1機でも向かった天体だけを返す。 */
+export function destinationIds(): string[] {
+  const ids = new Set<string>();
+  for (const craft of loadAll()) for (const id of destinationsOf(craft)) ids.add(id);
+  return [...ids];
+}
+
+export function destinationsOf(craft: Spacecraft): string[] {
+  return (craft.facts.destination?.value as string[] | undefined) ?? [];
+}
+
+/** その天体に向かった機体（打ち上げ日の古い順）。 */
+export function craftsVisiting(destination: string): Spacecraft[] {
+  return loadAll().filter((craft) => destinationsOf(craft).includes(destination));
+}
+
+export function visibleScience(craft: Spacecraft): ScienceLink[] {
+  return (craft.science?.follows ?? []).filter((link) => PREVIEW || link.confirmed);
+}
+
+export interface ScienceFollower {
+  craft: Spacecraft;
+  link: ScienceLink;
+}
+
+/** この機体が残した問いに答えた機体を逆引きする。 */
+export function scienceFollowersOf(id: string): ScienceFollower[] {
+  const found: ScienceFollower[] = [];
+  for (const craft of loadAll()) {
+    for (const link of visibleScience(craft)) if (link.from === id) found.push({ craft, link });
+  }
+  return found;
 }

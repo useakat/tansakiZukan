@@ -40,6 +40,10 @@ description: 機体名を指定して図鑑データを1機分つくる。公式
 - 公式ページに根拠があれば `source` を付ける。なければ `note` に「公式ページに記述なし」と書く。
 - すべて `confirmed: false` で登録する。確定はよーんが行う。
 
+### 5b. 探査のバトン（`science.follows`）の候補を出す
+- 公式ページに「前の探査機の成果・残した謎を受けている」と読める記述があれば、`docs/schema.md` の「探査の系譜」に従って登録する（答えた側＝この機体のファイルに書く）。
+- 根拠の記述が無ければ書かない。すべて `confirmed: false`。
+
 ### 6. note 記事を照合する
 - 記事一覧を取得する：
   `gws sheets spreadsheets values get --params '{"spreadsheetId":"1_0317hOqbgGfcSZQ9D9-JlwgqvKxzQuRaw08U-5nw0c","range":"note投稿一覧!A1:E200"}' 2>/dev/null`

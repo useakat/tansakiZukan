@@ -4,6 +4,8 @@ import {
   type LineageEdge,
   type Spacecraft,
   entityHref,
+  scienceFollowersOf,
+  visibleScience,
   formatDate,
   loadAll,
   operatingYears,
@@ -33,6 +35,8 @@ const edges = visibleEdges(craft);
 const ancestors = edges.filter((edge) => edge.relation !== 'sibling');
 const siblings = edges.filter((edge) => edge.relation === 'sibling');
 const successors = successorsOf(craft.id);
+const received = visibleScience(craft);
+const passed = scienceFollowersOf(craft.id);
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
@@ -41,7 +45,7 @@ const mass = craft.facts.mass_kg?.value as number | undefined;
 function factText(key: string, value: unknown): string {
   if (value === null || value === undefined) return key === 'end_date' ? '運用中' : '—';
   if (key.endsWith('_date')) return formatDate(value);
-  if (key === 'destination') return (value as string[]).map(destinationLabel).join('、');
+  if (key === 'destination') return /* リンクは下の destinationLinks で出す */ (value as string[]).map(destinationLabel).join('、');
   if (key === 'mass_kg') return `${Number(value).toLocaleString('ja-JP')} kg`;
   return String(value);
 }
@@ -50,6 +54,7 @@ const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
   text: factText(key, fact.value),
   note: fact.note,
   href: entityHref(key, fact),
+  destinations: key === 'destination' ? (fact.value as string[]) : undefined,
   no: sourceNo(fact.source),
 }));
 const links = craft.links ?? { note: [], articles: [], books: [], movies: [] };
@@ -175,6 +180,37 @@ const media = [
       </div>
     </section>
 
+    {(received.length > 0 || passed.length > 0) && (
+      <section class="block">
+        <h2>探査のバトン</h2>
+        <div class="panel batons">
+          {received.map((link) => {
+            const prev = byId.get(link.from);
+            return (
+              <div class={`baton ${link.confirmed ? '' : 'candidate'}`}>
+                <p class="baton-from">
+                  {prev ? <a href={withBase(`/spacecraft/${prev.id}/`)}>{prev.name.ja}</a> : (link.name ?? link.from)}から受け取った問い
+                  {!link.confirmed && <span class="tag">候補</span>}
+                </p>
+                <p class="baton-q">{link.question}</p>
+                <p class="baton-a">{link.answer}{link.source && <sup><a href={`#src-${sourceNo(link.source)}`}>[{sourceNo(link.source)}]</a></sup>}</p>
+              </div>
+            );
+          })}
+          {passed.map(({ craft: next, link }) => (
+            <div class={`baton ${link.confirmed ? '' : 'candidate'}`}>
+              <p class="baton-from">
+                次の探査機にわたした問い
+                {!link.confirmed && <span class="tag">候補</span>}
+              </p>
+              <p class="baton-q">{link.question}</p>
+              <p class="baton-a"><a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a>が受けつぎました。{link.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
     <section class="block onepoint">
       <h2>ワンポイント解説</h2>
       <div class="panel">
@@ -202,7 +238,11 @@ const media = [
               <>
                 <dt>{row.label}</dt>
                 <dd>
-                  {row.href ? <a href={row.href}>{row.text}</a> : row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
+                  {row.destinations
+                    ? row.destinations.map((dest, i) => (
+                        <>{i > 0 && '、'}<a href={withBase(`/destination/${dest}/`)}>{destinationLabel(dest)}</a></>
+                      ))
+                    : row.href ? <a href={row.href}>{row.text}</a> : row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
                   {row.note && <small>{row.note}</small>}
                 </dd>
               </>

@@ -90,6 +90,17 @@ lineage:
       source: s1
       confirmed: false
 
+science:
+  follows:
+    - from: venera-15
+      name: ベネラ15号・16号
+      destination: venus
+      question: 雲の下の金星の地形を、もっと細かく、全体まで見られないか。
+      answer: レーダーで表面の98%を写し、それまでで最も細かい金星の地図をつくった。
+      note: 公式ページに「ソ連のベネラ15・16号が1980年代に送った画像を上回った」とある。問いの文は図鑑側でまとめたもの。
+      source: s1
+      confirmed: false
+
 image:
   main:
     file: magellan/main.jpg

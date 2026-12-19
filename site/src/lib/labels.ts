@@ -88,3 +88,12 @@ export const FACT_LABELS: Record<string, string> = {
 export function destinationLabel(id: string): string {
   return DESTINATION_LABELS[id] ?? id;
 }
+
+/** 旅の記録から「その天体での出来事」を拾うための語。無い天体は表示名だけで探す。 */
+const DESTINATION_KEYWORDS: Record<string, string[]> = {
+  saturn: ['土星', 'タイタン', 'エンケラドス'],
+  interstellar: ['星間空間', 'ヘリオポーズ', '太陽圏'],
+};
+export function destinationKeywords(id: string): string[] {
+  return DESTINATION_KEYWORDS[id] ?? [destinationLabel(id)];
+}

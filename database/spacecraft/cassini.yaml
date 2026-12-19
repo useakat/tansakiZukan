@@ -57,6 +57,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-19
+  s5:
+    url: https://www.jpl.nasa.gov/news/press_kits/cassini.pdf
+    title: Cassini Launch Press Kit（打ち上げ時のプレスキット）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-19
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。
@@ -103,6 +109,17 @@ lineage:
       what: 機体づくりの経験
       note: 公式記事に「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。具体的な部品の記述は未確認。
       source: s4
+      confirmed: false
+
+science:
+  follows:
+    - from: voyager-1
+      name: ボイジャー1号
+      destination: saturn
+      question: 厚いもやに隠れた衛星タイタンの表面は、どうなっているのか。
+      answer: レーダーで表面を初めて写し、液体の炭化水素の湖を見つけた。着陸機ホイヘンスも表面に降りた。
+      note: プレスキット（s5）に「ボイジャーのカメラの波長ではタイタンの表面は見えなかった」とあり、カッシーニをパイオニア11号とボイジャーの偵察に続くミッションと位置づけている。答えの内容は s3 による。
+      source: s5
       confirmed: false
 
 image:

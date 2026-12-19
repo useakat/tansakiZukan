@@ -190,3 +190,22 @@ ul.links small { color: var(--muted); }
 .achievement-photo img { display: block; width: 100%; height: auto; }
 .achievement-photo figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--muted); padding: 6px 12px; }
 .achievement-photo figcaption small { font-size: 0.72rem; }
+
+/* 探査のバトン（前の機体の問い → 次の機体の答え） */
+.batons { display: grid; gap: 12px; }
+.baton { background: var(--panel-2); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.baton.candidate { border-style: dashed; }
+.baton-from { font-size: 0.75rem; color: var(--muted); }
+.baton-from .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
+.baton-q { font-weight: 800; line-height: 1.5; padding-left: 1.5em; position: relative; }
+.baton-q::before { content: '？'; position: absolute; left: 0; color: var(--gold); }
+.baton-a { font-size: 0.9rem; line-height: 1.6; padding-left: 1.5em; position: relative; }
+.baton-a::before { content: '➜'; position: absolute; left: 0; color: var(--type); }
+
+/* 天体ごとの探査の系譜 */
+ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.journey-row { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 16px; align-items: start; margin-top: 6px; }
+.journey-detail { display: grid; gap: 12px; }
+@media (max-width: 760px) {
+  .journey-row { grid-template-columns: 1fr; }
+}
