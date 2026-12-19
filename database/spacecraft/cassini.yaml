@@ -63,6 +63,12 @@ sources:
     publisher: NASA/JPL
     official: true
     accessed: 2026-12-19
+  s6:
+    url: https://science.nasa.gov/mission/voyager/voyager-1/
+    title: Voyager 1
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。
@@ -116,11 +122,11 @@ science:
     - from: voyager-1
       name: ボイジャー1号
       destination: saturn
-      known: ボイジャーの偵察で、土星とその環や衛星について多くのことが分かった。
-      known_source: s5
-      question: では、ボイジャーのカメラでは見えなかった衛星タイタンの表面は、どうなっているのか。
+      known: ボイジャー1号の画像で、衛星タイタンは窒素を主成分とする厚い大気に覆われ、表面がすっかり隠れていることが分かった。
+      known_source: s6
+      question: では、その厚い大気の下にある、タイタンの表面は、どうなっているのか。
       answer: レーダーで表面を初めて写し、液体の炭化水素の湖を見つけた。着陸機ホイヘンスも表面に降りた。
-      note: プレスキット（s5）に「ボイジャーのカメラの波長ではタイタンの表面は見えなかった」とあり、カッシーニをパイオニア11号とボイジャーの偵察に続くミッションと位置づけている。答えの内容は s3 による。
+      note: 「分かったこと」の根拠は s6（ボイジャー1号の公式ページ。タイタンの大気の90%が窒素）。プレスキット（s5）に「ボイジャーのカメラの波長ではタイタンの表面は見えなかった」とあり、カッシーニをボイジャーの偵察に続くミッションと位置づけている。答えの内容は s3 による。
       source: s5
       confirmed: false
   open:

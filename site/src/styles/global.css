@@ -214,3 +214,4 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .baton-known { font-size: 0.85rem; line-height: 1.6; color: var(--text); padding-left: 1.5em; position: relative; margin-bottom: 2px; }
 .baton-known::before { content: '✓'; position: absolute; left: 0; color: var(--type); }
 .baton-known b { font-size: 0.7rem; color: var(--muted); font-weight: 700; margin-right: 8px; }
+.baton-from .tag.first { margin-left: 0; }
