@@ -228,7 +228,6 @@ const media = [
         <div class="panel baton-steps">
           {known.length > 0 && (
             <div class="baton-step">
-              <h3>前の探査機で分かっていたこと</h3>
               <ul>
                 {known.map((item) => (
                   <li class="known">
@@ -244,7 +243,6 @@ const media = [
           )}
           {found.length > 0 && (
             <div class="baton-step">
-              <h3>この探査機で分かったこと</h3>
               <ul>
                 {found.map((item) => (
                   <li class="found">
@@ -262,12 +260,12 @@ const media = [
                 {unsolved.map((item) => (
                   <li class="unsolved">
                     {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
-                    <small>
-                      {item.next
-                        ? <>➜ <a href={withBase(`/spacecraft/${item.next.id}/`)}>{item.next.name.ja}</a>が受けつぎました</>
-                        : 'まだ解かれていません'}
-                      {!item.confirmed && <span class="tag">候補</span>}
-                    </small>
+                    {(item.next || !item.confirmed) && (
+                      <small>
+                        {item.next && <>➜ <a href={withBase(`/spacecraft/${item.next.id}/`)}>{item.next.name.ja}</a>が受けつぎました</>}
+                        {!item.confirmed && <span class={`tag ${item.next ? '' : 'first'}`}>候補</span>}
+                      </small>
+                    )}
                   </li>
                 ))}
               </ul>
