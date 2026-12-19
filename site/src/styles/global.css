@@ -150,6 +150,8 @@ a.node:hover { border-color: var(--type); }
 .arrow { color: var(--type); font-size: 1.4rem; line-height: 1; margin-top: calc(1.35rem + 10px); }
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.two-col { align-items: start; }
+.stack { display: flex; flex-direction: column; min-width: 0; }
 dl.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
 dl.facts dt { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 dl.facts dd { margin: 0; font-weight: 700; }

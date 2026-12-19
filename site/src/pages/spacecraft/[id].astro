@@ -59,6 +59,12 @@ const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
   destinations: key === 'destination' ? (fact.value as string[]) : undefined,
   no: sourceNo(fact.source),
 }));
+// 補足（note）に書かれた出典記号（s3 など）を、画面では出典番号にする
+function noteParts(note: string): { text: string; no?: number }[] {
+  return note.split(/(s\d+)(?![\w])/).filter(Boolean).map((part) =>
+    sourceKeys.includes(part) ? { text: part, no: sourceNo(part) } : { text: part },
+  );
+}
 const links = craft.links ?? { note: [], articles: [], books: [], movies: [] };
 const media = [
   ...(links.books ?? []).map((item) => ({ ...item, kind: '本' })),
@@ -111,6 +117,24 @@ const media = [
       </div>
     </div>
 
+    <section class="block onepoint">
+      <h2>ワンポイント解説</h2>
+      <div class="panel">
+        {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
+      </div>
+    </section>
+
+    {(links.note ?? []).length > 0 && (
+      <section class="block">
+        <h2>もっと深く読む</h2>
+        <div class="note-links">
+          {(links.note ?? []).map((item) => (
+            <a class="note-link" href={item.url} target="_blank" rel="noopener"><small>note の記事</small>{item.title}</a>
+          ))}
+        </div>
+      </section>
+    )}
+
     <section class="block">
       <h2>得意技</h2>
       <div class="skills">
@@ -122,6 +146,69 @@ const media = [
         ))}
       </div>
     </section>
+
+    <div class="two-col">
+      <div class="stack">
+      <section class="block">
+        <h2>業績</h2>
+        <div class="panel">
+          <ul class="achievements">
+            {craft.copy.achievements.map((item) => (
+              <li>
+                {item.text}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup>
+                {item.image && (
+                  <figure class="achievement-photo">
+                    <img src={withBase(`/images/${item.image.file}`)} alt={item.image.alt} loading="lazy" />
+                    <figcaption>
+                      {item.image.caption && <span>{item.image.caption}</span>}
+                      <small>画像：<a href={item.image.source_url} target="_blank" rel="noopener">{item.image.credit}</a></small>
+                    </figcaption>
+                  </figure>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+        <section class="block">
+          <h2>基本データ</h2>
+          <div class="panel">
+            <dl class="facts">
+              {factRows.map((row) => (
+                <>
+                  <dt>{row.label}</dt>
+                  <dd>
+                    {row.destinations
+                      ? row.destinations.map((dest, i) => (
+                          <>{i > 0 && '、'}<a href={withBase(`/destination/${dest}/`)}>{destinationLabel(dest)}</a></>
+                        ))
+                      : row.href ? <a href={row.href}>{row.text}</a> : row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
+                    {row.note && <small>{noteParts(row.note).map((part) => (part.no ? <a href={`#src-${part.no}`}>[{part.no}]</a> : part.text))}</small>}
+                  </dd>
+                </>
+              ))}
+            </dl>
+          </div>
+        </section>
+      </div>
+      {(craft.events ?? []).length > 0 && (
+        <section class="block">
+          <h2>旅の記録</h2>
+          <div class="panel">
+            <ol class="timeline">
+              <li><time>{formatDate(craft.facts.launch_date?.value)}</time>打ち上げ</li>
+              {(craft.events ?? []).map((event) => (
+                <li>
+                  <time>{formatDate(event.date)}</time>
+                  {event.label}
+                  {event.note && <small>{noteParts(event.note).map((part) => (part.no ? <a href={`#src-${part.no}`}>[{part.no}]</a> : part.text))}</small>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+    </div>
 
     <section class="block">
       <h2>進化系統</h2>
@@ -226,86 +313,6 @@ const media = [
         </div>
       </section>
     )}
-
-    <section class="block onepoint">
-      <h2>ワンポイント解説</h2>
-      <div class="panel">
-        {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
-      </div>
-    </section>
-
-    {(links.note ?? []).length > 0 && (
-      <section class="block">
-        <h2>もっと深く読む</h2>
-        <div class="note-links">
-          {(links.note ?? []).map((item) => (
-            <a class="note-link" href={item.url} target="_blank" rel="noopener"><small>note の記事</small>{item.title}</a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <div class="two-col">
-      <section class="block">
-        <h2>基本データ</h2>
-        <div class="panel">
-          <dl class="facts">
-            {factRows.map((row) => (
-              <>
-                <dt>{row.label}</dt>
-                <dd>
-                  {row.destinations
-                    ? row.destinations.map((dest, i) => (
-                        <>{i > 0 && '、'}<a href={withBase(`/destination/${dest}/`)}>{destinationLabel(dest)}</a></>
-                      ))
-                    : row.href ? <a href={row.href}>{row.text}</a> : row.text}<sup><a href={`#src-${row.no}`}>[{row.no}]</a></sup>
-                  {row.note && <small>{row.note}</small>}
-                </dd>
-              </>
-            ))}
-          </dl>
-        </div>
-      </section>
-      {(craft.events ?? []).length > 0 && (
-        <section class="block">
-          <h2>旅の記録</h2>
-          <div class="panel">
-            <ol class="timeline">
-              <li><time>{formatDate(craft.facts.launch_date?.value)}</time>打ち上げ</li>
-              {(craft.events ?? []).map((event) => (
-                <li>
-                  <time>{formatDate(event.date)}</time>
-                  {event.label}
-                  {event.note && <small>{event.note}</small>}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      )}
-    </div>
-
-    <section class="block">
-      <h2>業績</h2>
-      <div class="panel">
-        <ul class="achievements">
-          {craft.copy.achievements.map((item) => (
-            <li>
-              {item.text}<sup><a href={`#src-${sourceNo(item.source)}`}>[{sourceNo(item.source)}]</a></sup>
-              {item.image && (
-                <figure class="achievement-photo">
-                  <img src={withBase(`/images/${item.image.file}`)} alt={item.image.alt} loading="lazy" />
-                  <figcaption>
-                    {item.image.caption && <span>{item.image.caption}</span>}
-                    <small>画像：<a href={item.image.source_url} target="_blank" rel="noopener">{item.image.credit}</a></small>
-                  </figcaption>
-                </figure>
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
 
     {(media.length > 0 || (links.articles ?? []).length > 0) && (
       <section class="block">
