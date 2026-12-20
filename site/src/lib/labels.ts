@@ -46,6 +46,7 @@ export const RELATION_LABELS: Record<string, string> = {
   idea: 'アイデア継承',
   sibling: '同型機',
   related: '関連',
+  carried: '相乗り',
 };
 
 export const DESTINATION_LABELS: Record<string, string> = {

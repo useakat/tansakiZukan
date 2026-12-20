@@ -1,0 +1,159 @@
+id: huygens
+status: draft
+updated: 2026-12-20
+
+name:
+  ja: ホイヘンス
+  en: Huygens
+  aliases: [Huygens Probe, ホイヘンス・プローブ]
+
+agencies: [ESA]
+type: [atmospheric, lander]
+state: ended
+
+facts:
+  launch_date:    { value: 1997-10-15, source: s2, note: "08:43（世界時）。カッシーニに取り付けられて打ち上げ" }
+  launch_vehicle: { id: titan-ivb-centaur, value: Titan-IVB/Centaur, source: s2 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地, source: s3 }
+  destination:    { value: [saturn], source: s2, note: 土星の衛星タイタン }
+  end_date:       { value: 2005-01-14, source: s2, note: タイタンに着陸した日。電池が切れるまで動いた }
+  mass_kg:        { value: 318, source: s1, note: ホイヘンス本体。カッシーニ側に残る支援機器30kgは含まない }
+
+events:
+  - { date: 2004-07-01, label: カッシーニとともに、土星を回る軌道に入る, source: s3 }
+  - { date: 2004-12-25, label: カッシーニから切り離され、ひとりでタイタンへ向かう, source: s3, note: これ以後は地上から指令を送れず、タイマーと組み込みの手順だけで動いた }
+  - { date: 2005-01-14, label: タイタンの大気に突入し、パラシュートで降下, source: s4, note: 高度1270kmから、2時間27分かけて降りた }
+  - { date: 2005-01-14, label: 衛星タイタンの表面に着陸, source: s2, note: 世界時の11時30分ごろ。着陸後も1時間10分、データを送り続けた }
+
+sources:
+  s1:
+    url: https://sci.esa.int/web/cassini-huygens/-/47052-huygens
+    title: Huygens
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s2:
+    url: https://sci.esa.int/web/cassini-huygens/-/47347-fact-sheet
+    title: Cassini-Huygens Fact Sheet
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s3:
+    url: https://www.esa.int/Enabling_Support/Operations/Cassini-Huygens
+    title: Cassini-Huygens operations
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s4:
+    url: https://sci.esa.int/web/cassini-huygens/-/36280-titan-surface-landing
+    title: Titan Surface Landing
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s5:
+    url: https://sci.esa.int/web/cassini-huygens/-/55229-science-highlights-from-huygens-8-dry-river-beds-and-lakes
+    title: "Science highlights from Huygens: #8. Dry river beds and lakes"
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s6:
+    url: https://sci.esa.int/web/cassini-huygens/-/55224-science-highlights-from-huygens-3-methane-mystery
+    title: "Science highlights from Huygens: #3. Methane mystery"
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s7:
+    url: https://sci.esa.int/web/cassini-huygens/-/55221-huygens-titan-science-highlights
+    title: "Huygens: the top 10 discoveries at Titan"
+    publisher: ESA
+    official: true
+    accessed: 2026-12-20
+  s8:
+    url: https://www.jpl.nasa.gov/news/press_kits/cassini.pdf
+    title: Cassini Launch Press Kit（打ち上げ時のプレスキット）
+    publisher: NASA/JPL
+    official: false
+    accessed: 2026-12-19
+  s9:
+    url: https://science.nasa.gov/mission/voyager/voyager-1/
+    title: Voyager 1
+    publisher: NASA
+    official: false
+    accessed: 2026-12-19
+
+copy:
+  catchcopy: 地球からいちばん遠い着陸。
+  summary: 土星の衛星タイタンの大気を降下し、表面に降り立ったヨーロッパの着陸機。
+  skills:
+    - name: ながい眠り
+      description: カッシーニに取り付けられ、6.7年の旅を眠ったまま運ばれる。半年ごとの健康診断のときだけ目を覚ます。
+    - name: 三段パラシュート
+      description: 3つのパラシュートを順に開き、2時間27分かけて厚い大気の中を降りる。
+    - name: ひとり降下
+      description: 切り離されたあとは地上の指令を受けず、タイマーと組み込みの手順だけで着陸までやりとげる。
+  onepoint: |
+    ホイヘンスは、土星の衛星タイタンを調べるためにヨーロッパ宇宙機関（ESA）がつくった探査機です。1997年、NASA の探査機カッシーニに取り付けられて打ち上げられ、6.7年の旅のほとんどを眠ったまま運ばれました。
+
+    2004年12月25日にカッシーニから切り離され、2005年1月14日にタイタンの大気に突入しました。パラシュートで2時間27分かけて降りながら、もやに包まれた大気をじかに調べ、川が刻んだような谷を上空から写しました。
+
+    降り立ったのは、丸い石が散らばる、干上がった川底のような場所でした。着陸後も1時間10分データを送り続け、電池が切れて役目を終えました。太陽系の外側の天体への着陸は、これが初めてです。
+  achievements:
+    - text: 太陽系の外側の天体に、初めて着陸した。地球からいちばん遠い着陸でもある。
+      source: s2
+    - text: タイタンの下層の大気の成分を、初めてじかに測った。
+      source: s6
+    - text: 降下しながら、川が刻んだような谷のある台地を写した。
+      source: s5
+    - text: 着陸した場所が、丸い石の散らばる干上がった川底のような地面であることを写した。
+      source: s5
+    - text: 着陸後も1時間10分、表面からデータを送り続けた。
+      source: s4
+
+lineage:
+  inherits:
+    - from: cassini
+      name: カッシーニ
+      relation: carried
+      what: 土星まで運ばれ、降下中のデータもカッシーニが受けて地球へ送った
+      source: s3
+      confirmed: false
+
+science:
+  follows:
+    - from: voyager-1
+      name: ボイジャー1号
+      destination: saturn
+      known: ボイジャー1号の画像で、衛星タイタンは窒素を主成分とする厚い大気に覆われ、表面がすっかり隠れていることが分かった。
+      known_source: s9
+      question: では、その厚い大気の下にある、タイタンの表面は、どうなっているのか。
+      answer: ホイヘンスは、大気の中を降りて表面に着陸し、川が刻んだような谷と、丸い石の散らばる干上がった川底のような地面を写した。
+      note: カッシーニと同じ問いを受けついだ候補。プレスキット（s8）はカッシーニ・ホイヘンス計画をボイジャーの偵察に続くものと位置づけている。答えの内容は s5 による。s5 にも「もやに隠れたタイタンの表面は、ホイヘンスが画像を送るまで謎だった」とある。
+      source: s8
+      confirmed: false
+  open:
+    - destination: saturn
+      question: タイタンの大気のメタンは、どこから補われているのか。
+      background: メタンは太陽の光でこわれていくので、どこかから補われているはず。地下の氷に閉じこめられたメタンが出てきている可能性が挙げられているが、確かめられていない。
+      note: s6 に「メタンは何らかの形で補われ続けているはず」「氷の火山活動のような形で表面に出てきている可能性」とある。
+      source: s6
+      confirmed: false
+
+image:
+  main: null
+
+links:
+  note: []
+  articles:
+    - { url: "https://sci.esa.int/web/cassini-huygens/-/55221-huygens-titan-science-highlights", title: "Huygens: the top 10 discoveries at Titan（ホイヘンスの発見トップ10、英語）", publisher: ESA }
+  books:
+    - title: "Titan Unveiled: Saturn's Mysterious Moon Explored（英語）"
+      author: Ralph Lorenz, Jacqueline Mitton
+      url: https://books.google.com/books?vid=ISBN9780691146331
+      verified: 2026-12-20
+  movies:
+    - title: "Huygens's descent to Titan's surface（ESA の公式映像、約5分、英語）"
+      url: https://www.esa.int/ESA_Multimedia/Videos/2024/01/Huygens_s_descent_to_Titan_s_surface
+      verified: 2026-12-20
+
+locked: []
+excluded_links: []

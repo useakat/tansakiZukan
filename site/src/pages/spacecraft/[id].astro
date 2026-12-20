@@ -11,6 +11,7 @@ import {
   loadAll,
   operatingYears,
   successorsOf,
+  passengersOf,
   visibleEdges,
   withBase,
   zukanNo,
@@ -33,7 +34,9 @@ const sourceKeys = Object.keys(craft.sources);
 const sourceNo = (key?: string) => (key ? sourceKeys.indexOf(key) + 1 : 0);
 
 const edges = visibleEdges(craft);
-const ancestors = edges.filter((edge) => edge.relation !== 'sibling');
+const ancestors = edges.filter((edge) => edge.relation !== 'sibling' && edge.relation !== 'carried');
+const carriers = edges.filter((edge) => edge.relation === 'carried');
+const passengers = passengersOf(craft.id);
 const siblings = edges.filter((edge) => edge.relation === 'sibling');
 const successors = successorsOf(craft.id);
 const received = visibleScience(craft);
@@ -216,6 +219,37 @@ const media = [
                   </Tag>
                 );
               })}
+            </div>
+          </div>
+        )}
+        {carriers.length > 0 && (
+          <div class="siblings">
+            <p class="col-title">この機体を運んだ母船</p>
+            <div class="sibling-list">
+              {carriers.map((edge) => {
+                const target = byId.get(edge.from);
+                const Tag = target ? 'a' : 'div';
+                return (
+                  <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                    {!edge.confirmed && <span class="tag first">候補</span>}
+                    <div class="nm">{nodeName(edge)}</div>
+                    {edge.what && <div class="what">{edge.what}</div>}
+                  </Tag>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {passengers.length > 0 && (
+          <div class="siblings">
+            <p class="col-title">この機体が運んだ子機</p>
+            <div class="sibling-list">
+              {passengers.map(({ craft: child, edge }) => (
+                <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${child.id}/`)}>
+                  {!edge.confirmed && <span class="tag first">候補</span>}
+                  <div class="nm">{child.name.ja}</div>
+                </a>
+              ))}
             </div>
           </div>
         )}

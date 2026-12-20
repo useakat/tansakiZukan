@@ -145,7 +145,7 @@ export function successorsOf(id: string): Successor[] {
   const found: Successor[] = [];
   for (const craft of loadAll()) {
     for (const edge of visibleEdges(craft)) {
-      if (edge.from === id && edge.relation !== 'sibling') found.push({ craft, edge });
+      if (edge.from === id && edge.relation !== 'sibling' && edge.relation !== 'carried') found.push({ craft, edge });
     }
   }
   return found;
@@ -216,4 +216,15 @@ export function scienceFollowersOf(id: string): ScienceFollower[] {
 
 export function visibleOpenQuestions(craft: Spacecraft): OpenQuestion[] {
   return (craft.science?.open ?? []).filter((item) => PREVIEW || item.confirmed);
+}
+
+/** この機体に運ばれた機体（相手の inherits に relation: carried で挙がっている子機）を逆引きする。 */
+export function passengersOf(id: string): Successor[] {
+  const found: Successor[] = [];
+  for (const craft of loadAll()) {
+    for (const edge of visibleEdges(craft)) {
+      if (edge.from === id && edge.relation === 'carried') found.push({ craft, edge });
+    }
+  }
+  return found;
 }

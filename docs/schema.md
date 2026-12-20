@@ -78,7 +78,7 @@ lineage:
   inherits:
     - from: hayabusa
       name: はやぶさ              # 相手がまだ図鑑にないときの表示名
-      relation: direct           # direct | tech | idea | sibling | related
+      relation: direct           # direct | tech | idea | sibling | related | carried
       what: ミッション全体
       note: 初代の後継機。
       source: s1
@@ -217,6 +217,13 @@ excluded_links:                  # 手で外したリンク。再収集しても
 | `idea` | 発想や構想を受け継いだ（装置や設計は別物。例：パイオニアの金属板 → ボイジャーのゴールデンレコード） | 細い実線。`what` に受け継いだものを書く |
 | `sibling` | 同型機・姉妹機 | 横並び |
 | `related` | 関連機（共同観測、同じ目的地など） | 点線 |
+| `carried` | 相乗り。この機体を目的地まで運んだ母船（例：ホイヘンス ← カッシーニ）。子機の側に書く | 系統図の下に「この機体を運んだ母船」。母船のページには逆引きで「この機体が運んだ子機」 |
+
+### 親機と子機の分け方
+
+- 運用機関が独立した機体として公式ページ・諸元を持つ子機は、1機として独立させる（例：ホイヘンス）。母船とは `relation: carried` でつなぐ。
+- それ以外の子機（例：はやぶさ2のミネルバII・MASCOT）は、母船のページの旅の記録と業績に含める。
+- 運用機関が1つのミッションとして扱う組（例：バイキングの周回機と着陸機）は、1ページにまとめる。
 
 ### 目的地（`facts.destination`）
 
