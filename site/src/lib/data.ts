@@ -35,6 +35,8 @@ export interface ScienceLink {
   from: string;
   name?: string;
   destination?: string;
+  /** 話題の名前（タイタン、エンケラドスなど）。1機に複数のバトンがあるとき、同じ話題を1つの流れにまとめる。 */
+  topic?: string;
   known?: string;
   known_source?: string;
   question: string;
@@ -46,6 +48,9 @@ export interface ScienceLink {
 /** まだ誰も解いていない謎。謎を残した機体のファイルに書く。 */
 export interface OpenQuestion {
   destination?: string;
+  topic?: string;
+  /** この機体が見つけたこと。前の機体から受けついだのではなく、この機体から始まった話題のときに書く。 */
+  found?: string;
   question: string;
   background?: string;
   source: string;

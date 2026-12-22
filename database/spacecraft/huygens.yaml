@@ -123,6 +123,7 @@ science:
     - from: voyager-1
       name: ボイジャー1号
       destination: saturn
+      topic: タイタン
       known: ボイジャー1号の画像で、衛星タイタンは窒素を主成分とする厚い大気に覆われ、表面がすっかり隠れていることが分かった。
       known_source: s9
       question: では、その厚い大気の下にある、タイタンの表面は、どうなっているのか。
@@ -132,6 +133,7 @@ science:
       confirmed: false
   open:
     - destination: saturn
+      topic: タイタン
       question: タイタンの大気のメタンは、どこから補われているのか。
       background: メタンは太陽の光でこわれていくので、どこかから補われているはず。地下の氷に閉じこめられたメタンが出てきている可能性が挙げられているが、確かめられていない。
       note: s6 に「メタンは何らかの形で補われ続けているはず」「氷の火山活動のような形で表面に出てきている可能性」とある。

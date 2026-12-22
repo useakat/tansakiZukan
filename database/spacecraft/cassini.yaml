@@ -1,6 +1,6 @@
 id: cassini
 status: draft
-updated: 2026-12-19
+updated: 2026-12-22
 
 name:
   ja: カッシーニ
@@ -69,6 +69,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-19
+  s7:
+    url: https://science.nasa.gov/mission/dragonfly/
+    title: Dragonfly
+    publisher: NASA
+    official: true
+    accessed: 2026-12-22
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。
@@ -77,15 +83,15 @@ copy:
     - name: 環くぐり
       description: 土星といちばん内側の環のあいだ、幅2400kmのすきまを22回くぐり抜けた。
     - name: 噴水つっきり
-      description: 衛星エンケラドスが噴き出す氷と気体の中を飛び、成分をじかに調べる。
+      description: 衛星エンケラドスが噴き出す氷と気体の中を飛び、成分をじかに調べた。
     - name: タイタンスイング
-      description: 衛星タイタンの重力を使って、軌道の向きや傾きを何度も変える。
+      description: 衛星タイタンの重力を使って、軌道の向きや傾きを何度も変えた。
   onepoint: |
     カッシーニは、土星とその環、衛星をくわしく調べるために1997年に打ち上げられた探査機です。NASA とヨーロッパ、イタリアの宇宙機関が協力し、着陸機ホイヘンスを載せて出発しました。
 
-    金星、地球、木星のそばを通って加速し、2004年に土星を回る軌道に入りました。土星を周回した探査機はこれが初めてです。翌年にはホイヘンスを衛星タイタンに降ろしました。タイタンでは液体の炭化水素の湖が、衛星エンケラドスでは地下の海から噴き出す氷と気体が見つかっています。
+    金星、地球、木星のそばを通って加速し、2004年に土星を回る軌道に入りました。土星を周回した探査機はこれが初めてです。翌年にはホイヘンスを衛星タイタンに降ろしました。タイタンでは液体の炭化水素の湖が、衛星エンケラドスでは地下の海から噴き出す氷と気体が見つかりました。
 
-    任務は2回延長され、最後は土星と環のすきまを22回くぐりました。2017年9月15日、衛星を汚さないよう土星の大気に突入し、旅を終えました。
+    2回の延長を含む13年の探査を行いましたが、2017年9月15日、最後は土星と環のすきまを22回くぐり、大気に突入して旅を終えました。
   achievements:
     - text: 探査機として初めて、土星を回る軌道に入った。
       source: s1
@@ -95,9 +101,7 @@ copy:
       source: s3
     - text: 着陸機ホイヘンスをタイタンに届けた。太陽系の外側の天体への着陸は初めて。
       source: s3
-    - text: 名前の付いた衛星を6個発見した。
-      source: s2
-    - text: 45万3048枚の画像を撮影した。
+    - text: 土星の新しい衛星を見つけた。そのうち6個に名前が付けられた。
       source: s2
 
 lineage:
@@ -112,9 +116,9 @@ lineage:
     - from: galileo
       name: ガリレオ
       relation: tech
-      what: 機体づくりの経験
-      note: 公式記事に「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。具体的な部品の記述は未確認。
-      source: s4
+      what: 原子力電池（RTG）の設計。ガリレオと同じ設計のものを3基積んだ
+      note: s3 に「3基の RTG は、ユリシーズ、ガリレオ、ニュー・ホライズンズに積まれたものと同じ設計」とある。s4 にも主任技術者の発言として「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。
+      source: s3
       confirmed: false
 
 science:
@@ -122,6 +126,7 @@ science:
     - from: voyager-1
       name: ボイジャー1号
       destination: saturn
+      topic: タイタン
       known: ボイジャー1号の画像で、衛星タイタンは窒素を主成分とする厚い大気に覆われ、表面がすっかり隠れていることが分かった。
       known_source: s6
       question: では、その厚い大気の下にある、タイタンの表面は、どうなっているのか。
@@ -131,7 +136,15 @@ science:
       confirmed: false
   open:
     - destination: saturn
-      question: 衛星エンケラドスの地下の海に、生命はいるのか。
+      topic: タイタン
+      question: タイタンで、生命が生まれる前の段階の化学反応は、どこまで進んでいるのか。
+      note: s1 はタイタンを「生命が生まれる前の段階の化学（pre-biotic chemistry）が興味深い」天体と書く。NASA の次のタイタン探査機ドラゴンフライ（未打ち上げ）の公式ページ（s7）は、目的を「その化学がどこまで進んだかを調べる」としている。ドラゴンフライを図鑑に追加するときは、この問いを相手の follows に移す。
+      source: s7
+      confirmed: false
+    - destination: saturn
+      topic: エンケラドス
+      found: カッシーニは、衛星エンケラドスの南極から氷と気体が噴き出しているのを見つけ、その中を飛んで、氷の下に塩水の海があることを明らかにした。
+      question: エンケラドスの地下の海に、生命はいるのか。
       background: 氷の下に塩水の海があり、生命に必要な材料がほぼそろっていることまでは分かった。生きものがいるかどうかは確かめられていない。
       note: s3 に「微生物が存在する可能性がある」、s1 に「生命に必要な材料がほぼそろっている」とある。
       source: s3
@@ -151,8 +164,7 @@ links:
     - url: https://note.com/takaesu7431/n/ne410d5bd0b1f
       title: すべては「違和感」から始まった。土星探査機カッシーニ、巨大噴水発見の物語
       matched: auto
-  articles:
-    - { url: "https://www.jpl.nasa.gov/news/press_kits/cassini.pdf", title: Cassini Launch Press Kit（打ち上げ時のプレスキット、英語）, publisher: NASA/JPL }
+  articles: []
   books:
     - title: "The Saturn System Through the Eyes of Cassini（NASA の無料電子書籍、英語）"
       author: NASA
@@ -160,5 +172,8 @@ links:
       verified: 2026-12-19
   movies: []
 
-locked: []
+locked:
+  - copy.onepoint
+  - copy.skills
+  - copy.achievements
 excluded_links: []

@@ -44,20 +44,46 @@ const passed = scienceFollowersOf(craft.id);
 const openQuestions = visibleOpenQuestions(craft);
 
 // 探査のバトンを3段で見せる：前の探査機で分かっていたこと → この探査機で分かったこと → 未解決の疑問。
-// 「分かったこと」は、受け取った問いへの答え（follows.answer）と、次の機体に渡した問いの前提（相手の follows.known）。
+// 「分かったこと」は、受け取った問いへの答え（follows.answer）、次の機体に渡した問いの前提（相手の follows.known）、
+// この機体から始まった話題の発見（open.found）。
 // 「未解決の疑問」は、次の機体が受けついだ問いと、まだ誰も解いていない謎（science.open）。
+// 話題（topic）ごとに1つの流れにまとめる。topic のない項目は、名前のない1つの流れに入る。
 const stripDewa = (text: string) => text.replace(/^では、/, '');
-const known = received
-  .filter((link) => link.known)
-  .map((link) => ({ text: link.known!, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed }));
-const found = [
-  ...received.map((link) => ({ text: link.answer, no: sourceNo(link.source), confirmed: link.confirmed })),
-  ...passed.filter(({ link }) => link.known).map(({ link }) => ({ text: link.known!, no: 0, confirmed: link.confirmed })),
-];
-const unsolved = [
-  ...passed.map(({ craft: next, link }) => ({ text: stripDewa(link.question), no: 0, next, confirmed: link.confirmed })),
-  ...openQuestions.map((item) => ({ text: item.question, no: sourceNo(item.source), next: undefined, confirmed: item.confirmed })),
-];
+interface BatonThread {
+  topic: string;
+  known: { text: string; no: number; craft?: Spacecraft; name: string; confirmed: boolean }[];
+  found: { text: string; no: number; confirmed: boolean }[];
+  unsolved: { text: string; no: number; next: Spacecraft[]; confirmed: boolean }[];
+}
+const threadMap = new Map<string, BatonThread>();
+const threadOf = (topic?: string) => {
+  const key = topic ?? '';
+  if (!threadMap.has(key)) threadMap.set(key, { topic: key, known: [], found: [], unsolved: [] });
+  return threadMap.get(key)!;
+};
+for (const link of received) {
+  const thread = threadOf(link.topic);
+  if (link.known) thread.known.push({ text: link.known, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed });
+  thread.found.push({ text: link.answer, no: sourceNo(link.source), confirmed: link.confirmed });
+}
+for (const { craft: next, link } of passed) {
+  const thread = threadOf(link.topic);
+  // 同じ前提を複数の機体が受けついだときは、1回だけ出す。
+  if (link.known && !thread.found.some((item) => item.text === link.known)) thread.found.push({ text: link.known, no: 0, confirmed: link.confirmed });
+  // 同じ問いを複数の機体が受けついだときは、1行にまとめる。
+  const question = stripDewa(link.question);
+  const same = thread.unsolved.find((item) => item.text === question && item.next.length > 0);
+  if (same) {
+    same.next.push(next);
+    same.confirmed = same.confirmed && link.confirmed;
+  } else thread.unsolved.push({ text: question, no: 0, next: [next], confirmed: link.confirmed });
+}
+for (const item of openQuestions) {
+  const thread = threadOf(item.topic);
+  if (item.found) thread.found.push({ text: item.found, no: sourceNo(item.source), confirmed: item.confirmed });
+  thread.unsolved.push({ text: item.question, no: sourceNo(item.source), next: [], confirmed: item.confirmed });
+}
+const threads = [...threadMap.values()];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
@@ -256,10 +282,12 @@ const media = [
       </div>
     </section>
 
-    {(known.length > 0 || found.length > 0 || unsolved.length > 0) && (
+    {threads.length > 0 && (
       <section class="block">
         <h2>探査のバトン</h2>
+        {threads.map(({ topic, known, found, unsolved }) => (
         <div class="panel baton-steps">
+          {topic && <p class="baton-topic">{topic}</p>}
           {known.length > 0 && (
             <div class="baton-step">
               <ul>
@@ -294,10 +322,10 @@ const media = [
                 {unsolved.map((item) => (
                   <li class="unsolved">
                     {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
-                    {(item.next || !item.confirmed) && (
+                    {(item.next.length > 0 || !item.confirmed) && (
                       <small>
-                        {item.next && <>➜ <a href={withBase(`/spacecraft/${item.next.id}/`)}>{item.next.name.ja}</a>が受けつぎました</>}
-                        {!item.confirmed && <span class={`tag ${item.next ? '' : 'first'}`}>候補</span>}
+                        {item.next.length > 0 && <>➜ {item.next.map((next, i) => <>{i > 0 && '、'}<a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a></>)}が受けつぎました</>}
+                        {!item.confirmed && <span class={`tag ${item.next.length > 0 ? '' : 'first'}`}>候補</span>}
                       </small>
                     )}
                   </li>
@@ -306,6 +334,7 @@ const media = [
             </div>
           )}
         </div>
+        ))}
       </section>
     )}
 

@@ -219,6 +219,8 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 
 /* 機体ページの探査のバトン（3段） */
 .baton-steps { display: grid; gap: 12px; }
+.baton-steps + .baton-steps { margin-top: 12px; }
+.baton-topic { margin: 0; font-size: 0.8rem; font-weight: 800; color: var(--type); }
 .baton-step h3 { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin: 0 0 4px; }
 .baton-step ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .baton-step li { position: relative; padding-left: 1.6em; line-height: 1.6; }
