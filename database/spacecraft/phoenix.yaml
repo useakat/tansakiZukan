@@ -1,6 +1,6 @@
 id: phoenix
 status: draft
-updated: 2026-12-19
+updated: 2026-12-22
 
 name:
   ja: フェニックス
@@ -61,8 +61,10 @@ copy:
   skills:
     - name: 氷ほり
       description: 長さ約2.5mのロボットアームで地面を掘り、氷の層まで届く。
+      used: 2008年6月、掘った溝に水の氷とみられる白いかたまりを見つけた。
     - name: 土あぶり
       description: 小さなオーブンで土を熱し、出てきた気体から成分を調べる。
+      used: 2008年7月、熱した試料の分析から、火星に水があることが発表された。
     - name: 空しらべ
       description: 高さ20kmまでの大気を探り、雲や霧、砂ぼこりの動きを追う。
   onepoint: |

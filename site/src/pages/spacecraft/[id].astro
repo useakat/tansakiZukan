@@ -187,6 +187,7 @@ const media = [
           <div class="skill">
             <h3>{skill.name}</h3>
             <p>{skill.description}</p>
+            {skill.used && <p class="used">{skill.used}</p>}
           </div>
         ))}
       </div>

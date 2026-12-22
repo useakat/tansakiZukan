@@ -75,17 +75,26 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-22
+  s8:
+    url: https://science.nasa.gov/planetary-science/programs/radioisotope-power-systems/legacy-systems/
+    title: "Radioisotope Power Systems: Legacy Systems"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-22
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。
   summary: 土星を初めて周回し、環と衛星を13年にわたって調べた探査機。
   skills:
     - name: 環くぐり
-      description: 土星といちばん内側の環のあいだ、幅2400kmのすきまを22回くぐり抜けた。
+      description: 土星といちばん内側の環のあいだの、せまいすきまをくぐり抜ける。
+      used: 2017年4月から、幅2400kmのすきまを22回くぐった。
     - name: 噴水つっきり
-      description: 衛星エンケラドスが噴き出す氷と気体の中を飛び、成分をじかに調べた。
+      description: 衛星が噴き出す氷と気体の中を飛び、成分をじかに調べる。
+      used: 2008年3月、衛星エンケラドスの表面から50kmまで近づき、水と二酸化炭素を検出した。
     - name: タイタンスイング
-      description: 衛星タイタンの重力を使って、軌道の向きや傾きを何度も変えた。
+      description: 衛星タイタンの重力を使って、軌道の向きや傾きを変える。
+      used: 2017年4月、タイタンのそばを通って軌道を変え、土星と環のすきまへ向かった。
   onepoint: |
     カッシーニは、土星とその環、衛星をくわしく調べるために1997年に打ち上げられた探査機です。NASA とヨーロッパ、イタリアの宇宙機関が協力し、着陸機ホイヘンスを載せて出発しました。
 
@@ -116,8 +125,8 @@ lineage:
     - from: galileo
       name: ガリレオ
       relation: tech
-      what: 原子力電池（RTG）の設計。ガリレオと同じ設計のものを3基積んだ
-      note: s3 に「3基の RTG は、ユリシーズ、ガリレオ、ニュー・ホライズンズに積まれたものと同じ設計」とある。s4 にも主任技術者の発言として「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。
+      what: 原子力電池（RTG）の設計。ボイジャーの約2倍の出力を持つ新しい型で、ガリレオと同じ設計のものを3基積んだ
+      note: 出力は s8 による（ボイジャーの MHW-RTG は1基158W、ガリレオやカッシーニの GPHS-RTG は1基292W。どちらも打ち上げ時）。s3 に「3基の RTG は、ユリシーズ、ガリレオ、ニュー・ホライズンズに積まれたものと同じ設計」とある。s4 にも主任技術者の発言として「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。
       source: s3
       confirmed: false
 

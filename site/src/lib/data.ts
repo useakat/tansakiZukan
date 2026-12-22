@@ -87,7 +87,7 @@ export interface Spacecraft {
   copy: {
     catchcopy: string;
     summary: string;
-    skills: { name: string; description: string }[];
+    skills: { name: string; description: string; used?: string }[];
     onepoint: string;
     achievements: { text: string; source: string; image?: Picture }[];
   };

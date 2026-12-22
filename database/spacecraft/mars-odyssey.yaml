@@ -1,6 +1,6 @@
 id: mars-odyssey
 status: draft
-updated: 2026-12-19
+updated: 2026-12-22
 
 name:
   ja: マーズ・オデッセイ
@@ -45,8 +45,10 @@ copy:
   skills:
     - name: 地下の氷さがし
       description: 水素の分布をたどって、地面の下に隠れた水の氷を見つけ出す。
+      used: 火星の極地方の浅い地下に、大量の水の氷を見つけた。
     - name: 星まるごと地図
       description: 火星全体の元素と鉱物を、場所ごとに調べて地図にする。
+      used: 火星の元素と鉱物の、初めての全球地図をつくった。
     - name: 通信リレー
       description: 火星の地上にいる探査機の電波を受けとり、地球へ送りとどける。
   onepoint: |
