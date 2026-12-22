@@ -229,6 +229,8 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .baton-step li.known::before { content: '✓'; color: var(--muted); }
 .baton-step li.found::before { content: '★'; color: var(--type); }
 .baton-step li.unsolved { font-weight: 800; }
+.baton-step li .who { font-weight: 800; margin-left: -0.4em; }
+.baton-step li .who a { color: inherit; }
 .baton-step li.unsolved::before { content: '？'; color: var(--gold); }
 .baton-step li small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
 .baton-step li small .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }

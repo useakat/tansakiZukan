@@ -294,11 +294,8 @@ const media = [
               <ul>
                 {known.map((item) => (
                   <li class="known">
-                    {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
-                    <small>
-                      {item.craft ? <a href={withBase(`/spacecraft/${item.craft.id}/`)}>{item.craft.name.ja}</a> : item.name}
-                      {!item.confirmed && <span class="tag">候補</span>}
-                    </small>
+                    <span class="who">【{item.craft ? <a href={withBase(`/spacecraft/${item.craft.id}/`)}>{item.craft.name.ja}</a> : item.name}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    {!item.confirmed && <small><span class="tag first">候補</span></small>}
                   </li>
                 ))}
               </ul>
@@ -309,7 +306,7 @@ const media = [
               <ul>
                 {found.map((item) => (
                   <li class="found">
-                    {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    <span class="who">【{craft.name.ja}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
                     {!item.confirmed && <small><span class="tag first">候補</span></small>}
                   </li>
                 ))}
