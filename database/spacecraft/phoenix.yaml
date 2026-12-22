@@ -48,6 +48,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-19
+  s4:
+    url: https://science.nasa.gov/solar-system/10-things-looking-back-at-deep-space-1/
+    title: "10 Things: Looking Back at Deep Space 1（2018年10月23日）"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-22
 
 copy:
   catchcopy: 火星の北極で、氷を掘り当てた。
@@ -98,6 +104,13 @@ lineage:
       what: 火星に軟着陸した、ひとつ前の動かない着陸機
       note: 公式ページは「バイキング2号以来の成功」と触れるのみで、継承の記述はない。
       source: s1
+      confirmed: false
+    - from: deep-space-1
+      name: ディープ・スペース1
+      relation: tech
+      what: 探査機が自分で計画を立てるソフト「リモートエージェント」の一部
+      note: 公式記事に「リモートエージェントの構成要素が、フェニックスなどの一部に着想を与えたり、直接支えたりした」とある。どの部分かの記述はない。
+      source: s4
       confirmed: false
 
 science:

@@ -74,6 +74,7 @@ export const DESTINATION_LABELS: Record<string, string> = {
   itokawa: 'イトカワ',
   eros: 'エロス',
   mathilde: 'マチルド',
+  braille: 'ブライユ',
 };
 
 export const FACT_LABELS: Record<string, string> = {

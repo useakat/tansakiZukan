@@ -31,6 +31,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-14
+  s2:
+    url: https://science.nasa.gov/solar-system/10-things-looking-back-at-deep-space-1/
+    title: "10 Things: Looking Back at Deep Space 1（2018年10月23日）"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-22
 
 copy:
   catchcopy: 90日のはずが、15年走った。
@@ -71,6 +77,13 @@ lineage:
       relation: direct
       what: 火星ローバーの先代
       note: 公式ページは大きさの比較で触れるのみで、継承の記述はない。確定前に根拠の確認が必要。
+      confirmed: false
+    - from: deep-space-1
+      name: ディープ・スペース1
+      relation: tech
+      what: 探査機が自分で計画を立てるソフト「リモートエージェント」の一部
+      note: 公式記事に「リモートエージェントの構成要素が、スピリットとオポチュニティなどの一部に着想を与えたり、直接支えたりした」とある。どの部分かの記述はない。
+      source: s2
       confirmed: false
 
 image:
