@@ -51,8 +51,8 @@ const openQuestions = visibleOpenQuestions(craft);
 const stripDewa = (text: string) => text.replace(/^では、/, '');
 interface BatonThread {
   topic: string;
-  known: { text: string; no: number; craft?: Spacecraft; name: string; confirmed: boolean }[];
-  found: { text: string; no: number; confirmed: boolean }[];
+  known: { text: string; year?: string; no: number; craft?: Spacecraft; name: string; confirmed: boolean }[];
+  found: { text: string; year?: string; no: number; confirmed: boolean }[];
   unsolved: { text: string; no: number; next: Spacecraft[]; confirmed: boolean }[];
 }
 const threadMap = new Map<string, BatonThread>();
@@ -63,13 +63,13 @@ const threadOf = (topic?: string) => {
 };
 for (const link of received) {
   const thread = threadOf(link.topic);
-  if (link.known) thread.known.push({ text: link.known, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed });
-  thread.found.push({ text: link.answer, no: sourceNo(link.source), confirmed: link.confirmed });
+  if (link.known) thread.known.push({ text: link.known, year: link.known_year, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed });
+  thread.found.push({ text: link.answer, year: link.year, no: sourceNo(link.source), confirmed: link.confirmed });
 }
 for (const { craft: next, link } of passed) {
   const thread = threadOf(link.topic);
   // 同じ前提を複数の機体が受けついだときは、1回だけ出す。
-  if (link.known && !thread.found.some((item) => item.text === link.known)) thread.found.push({ text: link.known, no: 0, confirmed: link.confirmed });
+  if (link.known && !thread.found.some((item) => item.text === link.known)) thread.found.push({ text: link.known, year: link.known_year, no: 0, confirmed: link.confirmed });
   // 同じ問いを複数の機体が受けついだときは、1行にまとめる。
   const question = stripDewa(link.question);
   const same = thread.unsolved.find((item) => item.text === question && item.next.length > 0);
@@ -80,7 +80,7 @@ for (const { craft: next, link } of passed) {
 }
 for (const item of openQuestions) {
   const thread = threadOf(item.topic);
-  if (item.found) thread.found.push({ text: item.found, no: sourceNo(item.source), confirmed: item.confirmed });
+  if (item.found) thread.found.push({ text: item.found, year: item.found_year, no: sourceNo(item.source), confirmed: item.confirmed });
   thread.unsolved.push({ text: item.question, no: sourceNo(item.source), next: [], confirmed: item.confirmed });
 }
 const threads = [...threadMap.values()];
@@ -294,7 +294,7 @@ const media = [
               <ul>
                 {known.map((item) => (
                   <li class="known">
-                    <span class="who">【{item.craft ? <a href={withBase(`/spacecraft/${item.craft.id}/`)}>{item.craft.name.ja}</a> : item.name}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    <span class="who">【{item.craft ? <a href={withBase(`/spacecraft/${item.craft.id}/`)}>{item.craft.name.ja}</a> : item.name}{item.year && `（${item.year}）`}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
                     {!item.confirmed && <small><span class="tag first">候補</span></small>}
                   </li>
                 ))}
@@ -306,7 +306,7 @@ const media = [
               <ul>
                 {found.map((item) => (
                   <li class="found">
-                    <span class="who">【{craft.name.ja}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
+                    <span class="who">【{craft.name.ja}{item.year && `（${item.year}）`}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
                     {!item.confirmed && <small><span class="tag first">候補</span></small>}
                   </li>
                 ))}

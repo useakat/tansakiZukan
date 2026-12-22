@@ -38,8 +38,12 @@ export interface ScienceLink {
   /** 話題の名前（タイタン、エンケラドスなど）。1機に複数のバトンがあるとき、同じ話題を1つの流れにまとめる。 */
   topic?: string;
   known?: string;
+  /** known の探査をした年（「1980年」「1990〜1992年」など）。画面で機体名の後ろに出す。 */
+  known_year?: string;
   known_source?: string;
   question: string;
+  /** answer の探査をした年。 */
+  year?: string;
   answer: string;
   source?: string;
   note?: string;
@@ -51,6 +55,7 @@ export interface OpenQuestion {
   topic?: string;
   /** この機体が見つけたこと。前の機体から受けついだのではなく、この機体から始まった話題のときに書く。 */
   found?: string;
+  found_year?: string;
   question: string;
   background?: string;
   source: string;
