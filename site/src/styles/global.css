@@ -111,8 +111,13 @@ figure { margin: 0; }
 .trait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .trait-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 18px; }
-.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; }
+.intro-lower { margin-top: 18px; }
+.intro-lower.with-size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.intro-lower.with-size .size-compare { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.intro-lower.with-size .stats { grid-template-columns: 1fr 1fr; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .intro-lower.with-size { grid-template-columns: 1fr; } }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
 .stat b { display: block; font-family: var(--font-no); font-size: 1.5rem; color: var(--type); line-height: 1.3; }
 .stat b small { font-size: 0.8rem; margin-left: 2px; }
 .stat span { font-size: 0.72rem; color: var(--muted); }
@@ -241,7 +246,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 
 /* 大きさくらべ（人と機体の枠を同じ縮尺で並べる） */
 .size-compare { margin: 0; }
-.size-compare svg { display: block; width: 100%; max-width: 420px; max-height: 300px; margin: 0 auto; }
+.size-compare svg { display: block; width: 100%; max-width: 420px; max-height: 220px; margin: 0 auto; }
 .size-compare .ground { stroke: var(--line); stroke-width: 2; }
 .size-compare .human { fill: var(--text); }
 .size-compare .craft { fill: color-mix(in srgb, var(--type) 18%, transparent); stroke: var(--type); stroke-width: 2; stroke-dasharray: 6 4; }

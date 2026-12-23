@@ -18,7 +18,7 @@ import {
   withBase,
   zukanNo,
 } from '../../lib/data';
-import { FACT_LABELS, RELATION_LABELS, STATE_LABELS, TYPE_DESCRIPTIONS, TYPE_LABELS, destinationLabel } from '../../lib/labels';
+import { DESTINATION_SIGNAL, FACT_LABELS, RELATION_LABELS, STATE_LABELS, TYPE_DESCRIPTIONS, TYPE_LABELS, destinationLabel } from '../../lib/labels';
 
 export function getStaticPaths() {
   return loadAll().map((craft) => ({ params: { id: craft.id }, props: { craft } }));
@@ -90,6 +90,19 @@ const threads = [...threadMap.values()];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
+// スタッツ（最大4つ）。値を出せないものは並べない。
+const YEAR_MS = 365.25 * 24 * 3600 * 1000;
+const dateOf = (key: string) => (craft.facts[key]?.value ? new Date(String(craft.facts[key].value)).getTime() : undefined);
+const launchAt = dateOf('launch_date');
+const arrivalAt = dateOf('arrival_date');
+const ended = Boolean(craft.facts.end_date?.value);
+const firstDestination = ((craft.facts.destination?.value as string[] | undefined) ?? [])[0];
+const signal = firstDestination ? DESTINATION_SIGNAL[firstDestination] : undefined;
+const stats: { value: string; unit: string; label: string }[] = [];
+if (years !== undefined) stats.push({ value: String(years), unit: '年', label: ended ? '活動した年数' : '打ち上げから' });
+if (ended && launchAt) stats.push({ value: String(Math.floor((Date.now() - launchAt) / YEAR_MS)), unit: '年前', label: '打ち上げ' });
+if (launchAt && arrivalAt) stats.push({ value: ((arrivalAt - launchAt) / YEAR_MS).toFixed(1), unit: '年', label: `${destinationLabel(firstDestination)}までの旅` });
+if (signal) stats.push({ value: signal.value, unit: signal.unit, label: '電波が地球に届くまで' });
 
 function factText(key: string, value: unknown): string {
   if (value === null || value === undefined) return key === 'end_date' ? '運用中' : '—';
@@ -161,8 +174,15 @@ const media = [
             </div>
           </dd>
         </dl>
-        <div class="stats">
-          {years !== undefined && <div class="stat"><b>{years}<small>年</small></b><span>{craft.facts.end_date?.value ? '活動した年数' : '打ち上げから'}</span></div>}
+        <div class={`intro-lower ${sizeH && sizeW ? 'with-size' : ''}`}>
+          {sizeH && sizeW && (
+            <SizeCompare name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
+          )}
+          <div class="stats">
+            {stats.map((stat) => (
+              <div class="stat"><b>{stat.value}<small>{stat.unit}</small></b><span>{stat.label}</span></div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -379,14 +399,6 @@ const media = [
           </ul>
         </div>
       </section>
-        {sizeH && sizeW && (
-          <section class="block">
-            <h2>大きさくらべ</h2>
-            <div class="panel">
-              <SizeCompare name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
-            </div>
-          </section>
-        )}
         <section class="block">
           <h2>基本データ</h2>
           <div class="panel">

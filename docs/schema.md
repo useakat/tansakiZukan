@@ -39,6 +39,7 @@ facts:
   destination:      { value: [ryugu], source: s1 }     # 下の「目的地」の ID
   end_date:         { value: null, source: s1 }        # 運用中は null
   mass_kg:          { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }
+  arrival_date:   { value: 2004-07-01, source: s2, note: 土星を回る軌道に入った日 }   # 任意。最初の目的地に着いた日。スタッツ「〇〇までの旅」の計算に使う
   height_m:       { value: 6.7, source: s2, note: オービター本体の寸法 }   # 任意。高さ（m）。width_m とそろったとき「大きさくらべ」の図を出す。どこを測った値かを note に書く
   width_m:        { value: 4, source: s2 }                             # 任意。幅（m）。基本データの表には出さない
   cospar_id:        { value: 2014-076A, source: s2 }
@@ -248,6 +249,9 @@ excluded_links:                  # 手で外したリンク。再収集しても
 
 | スタッツ | 求め方 |
 |---|---|
-| 運用年数 | `end_date`（運用中は今日）− `launch_date` |
+| 活動した年数（運用中は「打ち上げから」） | `end_date`（運用中は今日）− `launch_date` |
+| 打ち上げは何年前か（運用終了の機体のみ） | 今日 − `launch_date` |
+| 目的地までの旅 | `arrival_date` − `launch_date`（`arrival_date` がある機体のみ） |
+| 電波が地球に届くまで | 最初の目的地ごとの値（`site/src/lib/labels.ts` の `DESTINATION_SIGNAL`。公式で確認できた目的地のみ） |
 | 遠さ | `destination` ごとの代表距離 |
 | 後継の数 | この機体を `inherits` に挙げている機体の数 |

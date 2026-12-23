@@ -16,6 +16,7 @@ facts:
   launch_vehicle: { id: titan-ivb-centaur, value: Titan IVB/Centaur, source: s2 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地 40番発射施設, source: s2, note: 発射施設の番号は s3 による }
   destination:    { value: [saturn], source: s1 }
+  arrival_date:   { value: 2004-07-01, source: s2, note: 土星を回る軌道に入った日（世界時） }
   end_date:       { value: 2017-09-15, source: s1, note: 土星の大気に突入した日 }
   height_m:       { value: 6.7, source: s2, note: オービター本体の寸法 }
   width_m:        { value: 4, source: s2 }

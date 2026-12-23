@@ -82,9 +82,19 @@ export const FACT_LABELS: Record<string, string> = {
   launch_vehicle: 'ロケット',
   launch_site: '打ち上げ場所',
   destination: '目的地',
+  arrival_date: '到着日',
   end_date: '運用終了日',
   mass_kg: '重さ',
   cospar_id: '国際標識番号',
+};
+
+/**
+ * 目的地から地球まで、電波が片道で届くのにかかる時間。スタッツに出す。
+ * 公式ページで確認できた目的地だけ書く。
+ * saturn: NASA Cassini Quick Facts「One-way speed-of-light time from Saturn to Earth during orbital tour: Varied between 67 and 85 minutes」
+ */
+export const DESTINATION_SIGNAL: Record<string, { value: string; unit: string }> = {
+  saturn: { value: '67〜85', unit: '分' },
 };
 
 export function destinationLabel(id: string): string {
