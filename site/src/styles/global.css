@@ -253,6 +253,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .baton-step li .who a { color: inherit; }
 .baton-step li.unsolved::before { content: '？'; color: var(--gold); }
 .baton-step li small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
+.baton-step li.unsolved small { font-size: 0.92rem; color: var(--text); margin-top: 2px; }
 .baton-step li small .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
 .baton-step li small .tag.first { margin-left: 0; }
 /* 段の間の矢印。進化系統の矢印（➜）と同じ形を下向きにして、中央に置く */
