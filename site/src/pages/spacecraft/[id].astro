@@ -151,7 +151,7 @@ const media = [
             data-model={model ? withBase(`/models/${model.file}`) : undefined}
             data-name={craft.name.ja}
             data-camera={model?.camera}
-            data-parts={model?.parts ? JSON.stringify(model.parts.map((part) => ({ ...part, no: sourceNo(part.source) }))) : undefined}
+            data-parts={model?.parts ? JSON.stringify(model.parts.map(({ region, ...part }) => ({ ...part, no: sourceNo(part.source) }))) : undefined}
           >
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
@@ -522,6 +522,27 @@ const media = [
       // 部品の目印。丸を押すと、枠の上の欄に名前と説明が出る。もう一度押すと消える。
       const parts: Part[] = stage.dataset.parts ? JSON.parse(stage.dataset.parts) : [];
       const spots: HTMLButtonElement[] = [];
+      // 押した部品を淡い赤にする。モデルの面は、部品ごとに「part<番号>:…」という名前の素材に分けてある。
+      const original = new Map<any, { base: number[]; emissive: number[]; metallic: number }>();
+      const tint = async (index: number) => {
+        for (const material of (viewer as any).model?.materials ?? []) {
+          if (!material.name.startsWith('part')) continue;
+          await material.ensureLoaded();
+          const pbr = material.pbrMetallicRoughness;
+          if (!original.has(material)) original.set(material, { base: [...pbr.baseColorFactor], emissive: [...material.emissiveFactor], metallic: pbr.metallicFactor });
+          const saved = original.get(material)!;
+          const on = material.name.startsWith(`part${index}:`);
+          pbr.setBaseColorFactor(on ? [1, 0.5, 0.5, saved.base[3]] : saved.base);
+          pbr.setMetallicFactor(on ? 0.1 : saved.metallic);
+          material.setEmissiveFactor(on ? [0.55, 0.12, 0.12] : saved.emissive);
+        }
+      };
+      partsToggle?.addEventListener('click', () => {
+        if (!stage.classList.contains('hide-parts')) return;
+        for (const spot of spots) spot.setAttribute('aria-expanded', 'false');
+        info.hidden = true;
+        tint(-1);
+      });
       const info = document.createElement('div');
       info.className = 'part-info';
       info.hidden = true;
@@ -541,6 +562,7 @@ const media = [
           for (const other of spots) other.setAttribute('aria-expanded', 'false');
           spot.setAttribute('aria-expanded', String(!open));
           info.hidden = open;
+          tint(open ? -1 : index);
           if (open) return;
           // 説明は、枠の上に固定した欄に出す（目印のそばに出すと、枠の端で切れるため）
           info.replaceChildren();

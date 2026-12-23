@@ -131,7 +131,7 @@ image:
     focus: "45% 50%"            # 切り抜くときの中心（左からの%、上からの%）。省略時は中央
   gallery: []
   model:                        # 任意。3Dモデル（site/public/models/ に置いた .glb）。あると、写真の枠に「3Dで見る」ボタンが出る
-    file: cassini.glb
+    file: cassini_v2.glb        # region を変えたら、面を分け直したモデルを作り直す（素材名「part<番号>:…」で色を変えるため）
     credit: NASA VTAD
     license: NASA Media Usage Guidelines
     source_url: https://science.nasa.gov/resource/cassini-3d-model/
@@ -142,6 +142,9 @@ image:
         position: "1.3 2.33 1.3"   # モデルの座標（x y z）。scripts/make_silhouette.py --info で部品の範囲を調べて決める
         normal: "0.4 0.8 0.4"      # 目印の向き。裏側に回ったとき薄くするのに使う
         source: s5
+        region:                    # 任意。目印を押したとき淡い赤にする範囲。箱（x0, x1, y0, y1, z0, z1）を並べる。nodes を書くと、その名前の部品の面だけが対象
+          - { box: [-2.1, 2.1, 1.445, 3.4, -2.1, 2.1] }
+          - { box: [0.98, 1.85, -2.45, 0.2, -1.35, 1.35], nodes: [foil_gold_h, huygens_strip] }
   silhouette:                   # 任意。大きさ比べのシルエット（site/src/silhouettes/<id>.svg）の出どころ。写真や公式の図・3Dモデルから輪郭を取ったときに書く
     credit: NASA VTAD
     license: NASA Media Usage Guidelines
