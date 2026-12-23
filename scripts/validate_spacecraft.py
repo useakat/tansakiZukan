@@ -182,6 +182,27 @@ def check_lineage(data: dict, source_keys: set, known_ids: set, rep: Report):
         if edge.get("confirmed") and not edge.get("source"):
             rep.warn(f"{where} は確定済みだが出典がない")
 
+    # まだ図鑑にない後継（lineage.passes_to）。相手が図鑑に入ったら、相手の inherits に移す。
+    for i, edge in enumerate((data.get("lineage") or {}).get("passes_to") or []):
+        where = f"lineage.passes_to[{i}]"
+        target = edge.get("to")
+        if not target or not ID_PATTERN.match(str(target)):
+            rep.error(f"{where} の to が不正: {target}")
+        elif target == data.get("id"):
+            rep.error(f"{where} が自分自身を指している")
+        elif target in known_ids:
+            rep.warn(f"{where} の {target} は図鑑に登録済み。相手の inherits に移して、ここから消す")
+        if not edge.get("name"):
+            rep.error(f"{where} に name（表示名）がない")
+        if edge.get("relation") not in RELATIONS - {"sibling", "carried"}:
+            rep.error(f"{where} の relation が不正: {edge.get('relation')}")
+        if "confirmed" not in edge:
+            rep.error(f"{where} に confirmed がない")
+        if not edge.get("source"):
+            rep.error(f"{where} に出典がない")
+        elif edge["source"] not in source_keys:
+            rep.error(f"{where} の出典が sources にない")
+
 
 def check_science(data: dict, source_keys: set, known_ids: set, rep: Report):
     """探査のバトン（science.follows）と、まだ解かれていない謎（science.open）。
