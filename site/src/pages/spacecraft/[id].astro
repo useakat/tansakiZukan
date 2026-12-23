@@ -89,7 +89,6 @@ const threads = [...threadMap.values()];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
 const years = operatingYears(craft);
-const mass = craft.facts.mass_kg?.value as number | undefined;
 
 function factText(key: string, value: unknown): string {
   if (value === null || value === undefined) return key === 'end_date' ? '運用中' : '—';
@@ -159,7 +158,6 @@ const media = [
         </dl>
         <div class="stats">
           {years !== undefined && <div class="stat"><b>{years}<small>年</small></b><span>{craft.facts.end_date?.value ? '活動した年数' : '打ち上げから'}</span></div>}
-          {mass !== undefined && <div class="stat"><b>{Number(mass).toLocaleString('ja-JP')}<small>kg</small></b><span>重さ</span></div>}
         </div>
       </div>
     </div>

@@ -247,6 +247,5 @@ excluded_links:                  # 手で外したリンク。再収集しても
 | スタッツ | 求め方 |
 |---|---|
 | 運用年数 | `end_date`（運用中は今日）− `launch_date` |
-| 重さ | `mass_kg` |
 | 遠さ | `destination` ごとの代表距離 |
 | 後継の数 | この機体を `inherits` に挙げている機体の数 |
