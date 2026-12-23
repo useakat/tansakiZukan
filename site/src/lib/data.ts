@@ -56,6 +56,8 @@ export interface OpenQuestion {
   /** この機体が見つけたこと。前の機体から受けついだのではなく、この機体から始まった話題のときに書く。 */
   found?: string;
   found_year?: string;
+  /** この謎を受けつぐ予定の、まだ打ち上げられていない機体。打ち上げ後は相手の follows に移す。 */
+  planned?: { name: string; when?: string };
   question: string;
   background?: string;
   source: string;

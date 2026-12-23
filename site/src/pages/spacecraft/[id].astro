@@ -53,7 +53,7 @@ interface BatonThread {
   topic: string;
   known: { text: string; year?: string; no: number; craft?: Spacecraft; name: string; confirmed: boolean }[];
   found: { text: string; year?: string; no: number; confirmed: boolean }[];
-  unsolved: { text: string; no: number; next: Spacecraft[]; confirmed: boolean }[];
+  unsolved: { text: string; no: number; next: Spacecraft[]; planned?: { name: string; when?: string }; confirmed: boolean }[];
 }
 const threadMap = new Map<string, BatonThread>();
 const threadOf = (topic?: string) => {
@@ -81,7 +81,7 @@ for (const { craft: next, link } of passed) {
 for (const item of openQuestions) {
   const thread = threadOf(item.topic);
   if (item.found) thread.found.push({ text: item.found, year: item.found_year, no: sourceNo(item.source), confirmed: item.confirmed });
-  thread.unsolved.push({ text: item.question, no: sourceNo(item.source), next: [], confirmed: item.confirmed });
+  thread.unsolved.push({ text: item.question, no: sourceNo(item.source), next: [], planned: item.planned, confirmed: item.confirmed });
 }
 const threads = [...threadMap.values()];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
@@ -320,10 +320,11 @@ const media = [
                 {unsolved.map((item) => (
                   <li class="unsolved">
                     {item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
-                    {(item.next.length > 0 || !item.confirmed) && (
+                    {(item.next.length > 0 || item.planned || !item.confirmed) && (
                       <small>
                         {item.next.length > 0 && <>➜ {item.next.map((next, i) => <>{i > 0 && '、'}<a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a></>)}が受けつぎました</>}
-                        {!item.confirmed && <span class={`tag ${item.next.length > 0 ? '' : 'first'}`}>候補</span>}
+                        {item.planned && <>➜ {item.planned.name}が受けつぐ予定{item.planned.when && `（${item.planned.when}）`}</>}
+                        {!item.confirmed && <span class={`tag ${item.next.length > 0 || item.planned ? '' : 'first'}`}>候補</span>}
                       </small>
                     )}
                   </li>

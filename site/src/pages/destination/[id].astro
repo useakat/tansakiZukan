@@ -81,6 +81,7 @@ const openQuestions = crafts.flatMap((craft) =>
             </p>
             <p class="baton-q">{item.question}</p>
             {item.background && <p class="baton-bg">{item.background}</p>}
+            {item.planned && <p class="baton-bg">➜ {item.planned.name}が受けつぐ予定{item.planned.when && `（${item.planned.when}）`}</p>}
           </div>
         ))}
       </div>

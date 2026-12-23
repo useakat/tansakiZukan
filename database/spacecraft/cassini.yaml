@@ -149,6 +149,9 @@ science:
     - destination: saturn
       topic: タイタン
       question: タイタンで、生命が生まれる前の段階の化学反応は、どこまで進んでいるのか。
+      planned:
+        name: ドラゴンフライ
+        when: 打ち上げは早くて2028年7月、到着は2034年の後半
       note: s1 はタイタンを「生命が生まれる前の段階の化学（pre-biotic chemistry）が興味深い」天体と書く。NASA の次のタイタン探査機ドラゴンフライ（未打ち上げ）の公式ページ（s7）は、目的を「その化学がどこまで進んだかを調べる」としている。ドラゴンフライを図鑑に追加するときは、この問いを相手の follows に移す。
       source: s7
       confirmed: false
