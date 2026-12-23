@@ -180,7 +180,7 @@ const media = [
             ))}
           </div>
           {sizeH && sizeW && (
-            <SizeCompare name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
+            <SizeCompare id={craft.id} name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
           )}
         </div>
       </div>

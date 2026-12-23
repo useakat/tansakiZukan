@@ -3,13 +3,22 @@
 // 枠は公式の寸法（facts.height_m / facts.width_m）から自動で描く。機体の形ではない。
 // 寸法の出典は、基本データの表の「高さ」「幅」の行に出る。
 interface Props {
+  /** 機体の id。site/src/silhouettes/<id>.svg があれば、枠の代わりにシルエットを描く。 */
+  id: string;
   name: string;
   height: number;
   width: number;
   note?: string;
   sourceNo: number;
 }
-const { name, height, width, note, sourceNo } = Astro.props;
+const { id, name, height, width, note, sourceNo } = Astro.props;
+
+// 自作のシルエット。SVG の viewBox は、公式の幅×高さ（cm）に合わせて描く。
+const files = import.meta.glob('../silhouettes/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const raw = files[`../silhouettes/${id}.svg`];
+const silhouette = raw
+  ? { viewBox: raw.match(/viewBox="([^"]+)"/)?.[1] ?? `0 0 ${width * 100} ${height * 100}`, inner: raw.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<!--[\s\S]*?-->/g, '') }
+  : undefined;
 
 const HUMAN = 1.7;
 const tallest = Math.max(height, HUMAN);
@@ -39,7 +48,9 @@ const fmt = (value: number) => `${value}m`;
       <rect x={hx - m(0.19)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
       <rect x={hx + m(0.02)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
     </g>
-    <rect class="craft" x={boxX} y={ground - boxH} width={boxW} height={boxH} rx="4" />
+    {silhouette
+      ? <svg class="silhouette" x={boxX} y={ground - boxH} width={boxW} height={boxH} viewBox={silhouette.viewBox} preserveAspectRatio="none" set:html={silhouette.inner} />
+      : <rect class="craft" x={boxX} y={ground - boxH} width={boxW} height={boxH} rx="4" />}
     <line class="dim" x1={boxX + boxW + 8} x2={boxX + boxW + 8} y1={ground - boxH} y2={ground} />
     <text class="dim-label" x={boxX + boxW + 14} y={ground - boxH / 2} dominant-baseline="middle">高さ {fmt(height)}</text>
     <text class="dim-label" x={boxX + boxW / 2} y={ground + 15} text-anchor="middle">幅 {fmt(width)}</text>

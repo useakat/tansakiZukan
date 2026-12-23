@@ -265,6 +265,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .size-compare .ground { stroke: var(--line); stroke-width: 1.5; }
 .size-compare .human { fill: var(--text); }
 .size-compare .craft { fill: color-mix(in srgb, var(--type) 18%, transparent); stroke: var(--type); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.size-compare .silhouette { fill: var(--type); }
 .size-compare .dim { stroke: var(--muted); stroke-width: 1; }
 .size-compare .dim-label { fill: var(--muted); font-size: 10px; }
 .size-compare figcaption { margin-bottom: 4px; font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
