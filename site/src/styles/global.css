@@ -112,9 +112,23 @@ figure { margin: 0; }
 .trait-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
 
 .intro-lower { margin-top: 18px; }
-.intro-lower.with-size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.intro-lower.with-size .size-compare { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
-.intro-lower.with-size .stats { grid-template-columns: 1fr 1fr; }
+.intro-lower.with-size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.intro-lower.with-size .size-compare { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
+.intro-lower.with-size .size-compare svg { flex: 1; min-height: 0; max-height: none; height: 100%; }
+.intro-lower.with-size .size-compare figcaption { margin-top: 2px; font-size: 0.66rem; line-height: 1.4; text-align: center; }
+.intro-lower.with-size .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+.intro-lower.with-size .stat { padding: 4px 6px; }
+.intro-lower.with-size .stat b { font-size: 1.3rem; }
+/* PC 幅では、画像と右の列の高さをそろえ、スタッツと大きさくらべを画像の高さの中に収める */
+@media (min-width: 761px) {
+  .entry { align-items: stretch; }
+  .photo { display: flex; flex-direction: column; }
+  .photo img { flex: 1; min-height: 0; }
+  .intro { display: flex; flex-direction: column; }
+  .intro-lower { flex: 1 1 0; min-height: 0; }
+  .intro-lower.with-size { min-height: 168px; }
+  .intro-lower:not(.with-size) .stats { height: 100%; max-height: 90px; }
+}
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
 @media (max-width: 480px) { .intro-lower.with-size { grid-template-columns: 1fr; } }
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
@@ -247,11 +261,10 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 /* 大きさくらべ（人と機体の枠を同じ縮尺で並べる） */
 .size-compare { margin: 0; }
 .size-compare svg { display: block; width: 100%; max-width: 420px; max-height: 220px; margin: 0 auto; }
-.size-compare .ground { stroke: var(--line); stroke-width: 2; }
+.size-compare .ground { stroke: var(--line); stroke-width: 1.5; }
 .size-compare .human { fill: var(--text); }
-.size-compare .craft { fill: color-mix(in srgb, var(--type) 18%, transparent); stroke: var(--type); stroke-width: 2; stroke-dasharray: 6 4; }
-.size-compare .craft-name { fill: var(--text); font-size: 13px; font-weight: 800; }
+.size-compare .craft { fill: color-mix(in srgb, var(--type) 18%, transparent); stroke: var(--type); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .size-compare .dim { stroke: var(--muted); stroke-width: 1; }
-.size-compare .dim-label { fill: var(--muted); font-size: 11px; }
+.size-compare .dim-label { fill: var(--muted); font-size: 10px; }
 .size-compare figcaption { margin-top: 8px; font-size: 0.76rem; color: var(--muted); line-height: 1.6; }
 .size-compare figcaption small { display: block; }

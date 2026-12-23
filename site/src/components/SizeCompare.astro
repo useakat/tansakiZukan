@@ -12,11 +12,11 @@ const { name, height, width, note, sourceNo } = Astro.props;
 
 const HUMAN = 1.7;
 const tallest = Math.max(height, HUMAN);
-const drawH = 200; // いちばん高いものを描く高さ（px）
+const drawH = 96; // いちばん高いものを描く高さ（px）。小さな枠でも文字が読めるよう、図は小さめの座標で描く
 const s = drawH / tallest; // 1m あたりの px
-const pad = { top: 16, bottom: 34, left: 16, right: 84 };
+const pad = { top: 8, bottom: 20, left: 34, right: 74 };
 const humanW = 0.62 * s;
-const gap = Math.max(18, 0.5 * s);
+const gap = Math.max(14, 0.5 * s);
 const boxX = pad.left + humanW + gap;
 const boxW = width * s;
 const boxH = height * s;
@@ -27,7 +27,7 @@ const hx = pad.left + humanW / 2; // 人の中心
 const m = (value: number) => value * s;
 const fmt = (value: number) => `${value}m`;
 ---
-<figure class="size-compare">
+<figure class="size-compare" title={note}>
   <svg viewBox={`0 0 ${viewW} ${viewH}`} role="img" aria-label={`${name}（高さ${height}m、幅${width}m）と、身長170cmの人の大きさくらべ`}>
     <line class="ground" x1="0" x2={viewW} y1={ground} y2={ground} />
     <g class="human">
@@ -38,15 +38,13 @@ const fmt = (value: number) => `${value}m`;
       <rect x={hx - m(0.19)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
       <rect x={hx + m(0.02)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
     </g>
-    <rect class="craft" x={boxX} y={ground - boxH} width={boxW} height={boxH} rx="6" />
-    <text class="craft-name" x={boxX + boxW / 2} y={ground - boxH / 2} text-anchor="middle" dominant-baseline="middle">{name}</text>
-    <line class="dim" x1={boxX + boxW + 12} x2={boxX + boxW + 12} y1={ground - boxH} y2={ground} />
-    <text class="dim-label" x={boxX + boxW + 20} y={ground - boxH / 2} dominant-baseline="middle">高さ {fmt(height)}</text>
-    <text class="dim-label" x={boxX + boxW / 2} y={ground + 20} text-anchor="middle">幅 {fmt(width)}</text>
-    <text class="dim-label" x={hx} y={ground + 20} text-anchor="middle">人 1.7m</text>
+    <rect class="craft" x={boxX} y={ground - boxH} width={boxW} height={boxH} rx="4" />
+    <line class="dim" x1={boxX + boxW + 8} x2={boxX + boxW + 8} y1={ground - boxH} y2={ground} />
+    <text class="dim-label" x={boxX + boxW + 14} y={ground - boxH / 2} dominant-baseline="middle">高さ {fmt(height)}</text>
+    <text class="dim-label" x={boxX + boxW / 2} y={ground + 15} text-anchor="middle">幅 {fmt(width)}</text>
+    <text class="dim-label" x={hx} y={ground + 15} text-anchor="middle">人 1.7m</text>
   </svg>
   <figcaption>
-    枠は公式の高さと幅を描いたもの（機体の形ではありません）<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
-    {note && <small>{note}</small>}
+    枠は{name}の公式の高さと幅（形ではありません）<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
   </figcaption>
 </figure>

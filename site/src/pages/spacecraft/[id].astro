@@ -175,14 +175,14 @@ const media = [
           </dd>
         </dl>
         <div class={`intro-lower ${sizeH && sizeW ? 'with-size' : ''}`}>
-          {sizeH && sizeW && (
-            <SizeCompare name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
-          )}
           <div class="stats">
             {stats.map((stat) => (
               <div class="stat"><b>{stat.value}<small>{stat.unit}</small></b><span>{stat.label}</span></div>
             ))}
           </div>
+          {sizeH && sizeW && (
+            <SizeCompare name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
+          )}
         </div>
       </div>
     </div>
