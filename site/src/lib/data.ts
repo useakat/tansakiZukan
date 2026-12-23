@@ -110,7 +110,7 @@ export interface Spacecraft {
   };
   lineage?: { inherits?: LineageEdge[]; passes_to?: PendingSuccessor[] };
   science?: { follows?: ScienceLink[]; open?: OpenQuestion[] };
-  image?: { main?: Picture | null; gallery?: Picture[] };
+  image?: { main?: Picture | null; gallery?: Picture[]; silhouette?: { credit: string; license: string; source_url: string; note?: string } };
   links?: Record<'note' | 'articles' | 'books' | 'movies', LinkItem[] | undefined>;
 }
 

@@ -49,7 +49,7 @@ const fmt = (value: number) => `${value}m`;
       <rect x={hx + m(0.02)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
     </g>
     {silhouette
-      ? <svg class="silhouette" x={boxX} y={ground - boxH} width={boxW} height={boxH} viewBox={silhouette.viewBox} preserveAspectRatio="none" set:html={silhouette.inner} />
+      ? <svg class="silhouette" x={boxX} y={ground - boxH} width={boxW} height={boxH} viewBox={silhouette.viewBox} preserveAspectRatio="xMidYMax meet" set:html={silhouette.inner} />
       : <rect class="craft" x={boxX} y={ground - boxH} width={boxW} height={boxH} rx="4" />}
     <line class="dim" x1={boxX + boxW + 8} x2={boxX + boxW + 8} y1={ground - boxH} y2={ground} />
     <text class="dim-label" x={boxX + boxW + 14} y={ground - boxH / 2} dominant-baseline="middle">高さ {fmt(height)}</text>
