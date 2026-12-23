@@ -84,6 +84,8 @@ export const FACT_LABELS: Record<string, string> = {
   destination: '目的地',
   arrival_date: '到着日',
   end_date: '運用終了日',
+  height_m: '高さ',
+  width_m: '幅',
   mass_kg: '重さ',
   cospar_id: '国際標識番号',
 };

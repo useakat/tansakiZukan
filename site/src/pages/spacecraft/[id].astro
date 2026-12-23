@@ -108,14 +108,13 @@ function factText(key: string, value: unknown): string {
   if (value === null || value === undefined) return key === 'end_date' ? '運用中' : '—';
   if (key.endsWith('_date')) return formatDate(value);
   if (key === 'destination') return /* リンクは下の destinationLinks で出す */ (value as string[]).map(destinationLabel).join('、');
+  if (key === 'height_m' || key === 'width_m') return `${value} m`;
   if (key === 'mass_kg') return `${Number(value).toLocaleString('ja-JP')} kg`;
   return String(value);
 }
-// 高さと幅は「大きさくらべ」の図で見せるので、基本データの表には出さない。
-const SIZE_KEYS = ['height_m', 'width_m'];
 const sizeH = craft.facts.height_m;
 const sizeW = craft.facts.width_m;
-const factRows = Object.entries(craft.facts).filter(([key]) => !SIZE_KEYS.includes(key)).map(([key, fact]) => ({
+const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
   label: FACT_LABELS[key] ?? key,
   text: factText(key, fact.value),
   note: fact.note,
