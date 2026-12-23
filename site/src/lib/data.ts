@@ -30,6 +30,16 @@ export interface LineageEdge {
   source?: string;
   confirmed: boolean;
 }
+/** まだ図鑑にない後継。相手が図鑑に入ったら、相手の inherits に移す。 */
+export interface PendingSuccessor {
+  to: string;
+  name: string;
+  relation: string;
+  what?: string;
+  note?: string;
+  source?: string;
+  confirmed: boolean;
+}
 /** 探査のバトン：前の機体が残した問いを、この機体がどう深めた・解いたか。答えた側のファイルに書く。 */
 export interface ScienceLink {
   from: string;
@@ -98,7 +108,7 @@ export interface Spacecraft {
     onepoint: string;
     achievements: { text: string; source: string; image?: Picture }[];
   };
-  lineage?: { inherits?: LineageEdge[] };
+  lineage?: { inherits?: LineageEdge[]; passes_to?: PendingSuccessor[] };
   science?: { follows?: ScienceLink[]; open?: OpenQuestion[] };
   image?: { main?: Picture | null; gallery?: Picture[] };
   links?: Record<'note' | 'articles' | 'books' | 'movies', LinkItem[] | undefined>;
@@ -161,6 +171,12 @@ export function successorsOf(id: string): Successor[] {
     }
   }
   return found;
+}
+
+/** まだ図鑑にない後継（lineage.passes_to）。相手が図鑑に入り、相手の inherits にこの機体が書かれたら出さない。 */
+export function pendingSuccessorsOf(craft: Spacecraft): PendingSuccessor[] {
+  const registered = new Set(successorsOf(craft.id).map((item) => item.craft.id));
+  return (craft.lineage?.passes_to ?? []).filter((edge) => (PREVIEW || edge.confirmed) && !registered.has(edge.to));
 }
 
 export function visibleEdges(craft: Spacecraft): LineageEdge[] {

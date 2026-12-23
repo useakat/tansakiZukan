@@ -146,6 +146,8 @@ a.node:hover { border-color: var(--type); }
 .node .nm { font-weight: 800; line-height: 1.4; }
 .node .what { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
 .node .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
+.node .tag.unlisted { color: var(--muted); }
+div.node .nm { color: var(--muted); }
 .empty { color: var(--muted); font-size: 0.8rem; text-align: center; }
 /* 列の見出し（0.75rem × 行高1.8）と間隔10pxのぶん下げて、矢印を見出しの下の枠の中央に合わせる */
 .arrow { color: var(--type); font-size: 1.4rem; line-height: 1; margin-top: calc(1.35rem + 10px); }

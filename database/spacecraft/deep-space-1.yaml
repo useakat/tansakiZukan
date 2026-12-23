@@ -78,6 +78,49 @@ copy:
 
 lineage:
   inherits: []
+  passes_to:
+    - to: dawn
+      name: ドーン
+      relation: tech
+      what: イオンエンジンで長く飛び続ける方法
+      note: s3 に「DS1 はドーンとサイキの技術面での先がけ」とある。
+      source: s3
+      confirmed: false
+    - to: psyche
+      name: サイキ
+      relation: tech
+      what: イオンエンジンで長く飛び続ける方法
+      note: s3 に「DS1 はドーンとサイキの技術面での先がけ」とある。
+      source: s3
+      confirmed: false
+    - to: stardust
+      name: スターダスト
+      relation: tech
+      what: 撮った写真から自分の位置を割り出すソフト「オートナビ」の一部
+      note: s3 に「ボレリー彗星のフライバイで使ったオートナビの一部が、スターダストとディープ・インパクトに組み込まれた」とある。
+      source: s3
+      confirmed: false
+    - to: deep-impact
+      name: ディープ・インパクト
+      relation: tech
+      what: 撮った写真から自分の位置を割り出すソフト「オートナビ」の一部
+      note: s3 に「ボレリー彗星のフライバイで使ったオートナビの一部が、スターダストとディープ・インパクトに組み込まれた」とある。
+      source: s3
+      confirmed: false
+    - to: spirit
+      name: スピリット
+      relation: tech
+      what: 探査機が自分で計画を立てるソフト「リモートエージェント」の一部
+      note: s3 に「リモートエージェントの構成要素が、スピリットとオポチュニティ、フェニックス、キュリオシティの一部に着想を与えた、または直接支えた」とある。
+      source: s3
+      confirmed: false
+    - to: curiosity
+      name: キュリオシティ
+      relation: tech
+      what: 探査機が自分で計画を立てるソフト「リモートエージェント」の一部
+      note: s3 に「リモートエージェントの構成要素が、スピリットとオポチュニティ、フェニックス、キュリオシティの一部に着想を与えた、または直接支えた」とある。
+      source: s3
+      confirmed: false
 
 image:
   main:

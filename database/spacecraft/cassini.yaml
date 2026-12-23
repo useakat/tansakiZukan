@@ -129,6 +129,14 @@ lineage:
       note: 出力は s8 による（ボイジャーの MHW-RTG は1基158W、ガリレオやカッシーニの GPHS-RTG は1基292W。どちらも打ち上げ時）。s3 に「3基の RTG は、ユリシーズ、ガリレオ、ニュー・ホライズンズに積まれたものと同じ設計」とある。s4 にも主任技術者の発言として「カッシーニの大部分はボイジャーとガリレオの遺産にもとづく」とある。
       source: s3
       confirmed: false
+  passes_to:
+    - to: europa-clipper
+      name: エウロパ・クリッパー
+      relation: tech
+      what: 衛星のそばを何度も通りながら調べる軌道の組み方
+      note: s1 に「エウロパ・クリッパーは、カッシーニが土星を探査した方法をもとにした軌道ツアーの設計を使う」「カッシーニの教訓が計画に生かされている」とある。
+      source: s1
+      confirmed: false
 
 science:
   follows:
