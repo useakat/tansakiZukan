@@ -105,6 +105,15 @@ dl.facts dd a:hover { color: var(--type); }
 .photo-stage.show-3d img { visibility: hidden; }
 .view3d { position: absolute; right: 10px; bottom: 10px; z-index: 2; font: inherit; font-size: 0.8rem; font-weight: 800; color: #05070f; background: var(--type); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .view3d:hover { filter: brightness(1.1); }
+.parts-toggle { position: absolute; left: 10px; bottom: 10px; z-index: 2; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+/* 3Dモデルの部品の目印。丸を押すと、枠の上の欄に名前と説明が出る */
+.hotspot { position: relative; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--type); box-shadow: 0 0 0 3px rgba(5, 7, 15, 0.5); cursor: pointer; transition: opacity 0.2s; }
+.hotspot:not([data-visible]) { opacity: 0.15; pointer-events: none; }
+.hide-parts .hotspot { display: none; }
+.hotspot[aria-expanded="true"] { background: var(--gold); transform: scale(1.25); }
+.part-info { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 2; padding: 8px 12px; border-radius: 12px; background: rgba(16, 23, 48, 0.92); border: 1px solid var(--line); font-size: 0.8rem; line-height: 1.55; color: var(--text); }
+.part-info b { display: block; font-size: 0.9rem; color: var(--gold); }
+.photo-stage:not(.show-3d) .part-info, .hide-parts .part-info { display: none; }
 .photo figcaption { font-size: 0.72rem; color: var(--muted); padding: 6px 12px; background: var(--panel); }
 figure { margin: 0; }
 .intro .no { font-size: 1.05rem; }

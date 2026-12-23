@@ -189,6 +189,38 @@ image:
     credit: NASA VTAD
     license: NASA Media Usage Guidelines
     source_url: https://science.nasa.gov/resource/cassini-3d-model/
+    camera: "30deg 72deg 55%"
+    parts:
+      - name: 高利得アンテナ
+        text: 直径4mの皿形アンテナ。地球との通信のほか、電波やレーダーを使う観測にも使った。
+        position: "1.3 2.33 1.3"
+        normal: "0.4 0.8 0.4"
+        source: s5
+      - name: 着陸機ホイヘンス
+        text: 衛星タイタンに降りたヨーロッパの着陸機。カッシーニの横に取り付けられて土星まで運ばれた。
+        position: "1.82 -1.0 0"
+        normal: "1 0 0"
+        source: s3
+      - name: 原子力電池（RTG）
+        text: プルトニウムが出す熱を電気に変える装置。3基で機体の電力をまかなった。
+        position: "0 -2.3 2.05"
+        normal: "0 0 1"
+        source: s5
+      - name: メインエンジン
+        text: 土星を回る軌道に入るときなどに噴射した。運用中の噴射は183回。
+        position: "0 -3.25 0.3"
+        normal: "0 -1 0"
+        source: s2
+      - name: 磁力計のブーム
+        text: 磁場を測る装置（磁力計）を載せた長い棒。打ち上げのあとに伸ばした。
+        position: "0 1.45 -5.4"
+        normal: "0 1 0"
+        source: s5
+      - name: プラズマ波アンテナ
+        text: 長さ10mの棒が3本、Y字形にのびる。電波とプラズマの波をとらえる。
+        position: "4.0 1.6 -2.1"
+        normal: "0 1 0"
+        source: s5
   silhouette:
     credit: NASA VTAD
     license: NASA Media Usage Guidelines

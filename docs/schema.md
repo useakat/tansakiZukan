@@ -135,6 +135,13 @@ image:
     credit: NASA VTAD
     license: NASA Media Usage Guidelines
     source_url: https://science.nasa.gov/resource/cassini-3d-model/
+    camera: "30deg 72deg 55%"   # 任意。最初の見る位置（model-viewer の camera-orbit）。長いアンテナで本体が小さくなる機体は寄せる
+    parts:                      # 任意。部品の目印。丸を押すと名前と説明が出る。名前・説明は公式ページの記述にもとづき、出典を付ける
+      - name: 高利得アンテナ
+        text: 直径4mの皿形アンテナ。…（1〜2文）
+        position: "1.3 2.33 1.3"   # モデルの座標（x y z）。scripts/make_silhouette.py --info で部品の範囲を調べて決める
+        normal: "0.4 0.8 0.4"      # 目印の向き。裏側に回ったとき薄くするのに使う
+        source: s5
   silhouette:                   # 任意。大きさ比べのシルエット（site/src/silhouettes/<id>.svg）の出どころ。写真や公式の図・3Dモデルから輪郭を取ったときに書く
     credit: NASA VTAD
     license: NASA Media Usage Guidelines

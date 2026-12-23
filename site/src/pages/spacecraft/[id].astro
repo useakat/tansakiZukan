@@ -146,8 +146,15 @@ const media = [
     <div class="entry">
       {picture && (
         <figure class="photo">
-          <div class="photo-stage" data-model={model ? withBase(`/models/${model.file}`) : undefined} data-name={craft.name.ja}>
+          <div
+            class="photo-stage"
+            data-model={model ? withBase(`/models/${model.file}`) : undefined}
+            data-name={craft.name.ja}
+            data-camera={model?.camera}
+            data-parts={model?.parts ? JSON.stringify(model.parts.map((part) => ({ ...part, no: sourceNo(part.source) }))) : undefined}
+          >
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
+            {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
             {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
           </div>
           <figcaption>
@@ -480,14 +487,24 @@ const media = [
 
 <script>
   // 「3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
+  interface Part { name: string; text?: string; position: string; normal?: string; no: number }
   for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
     const button = stage.querySelector<HTMLButtonElement>('.view3d');
+    const partsToggle = stage.querySelector<HTMLButtonElement>('.parts-toggle');
     if (!button) continue;
     let viewer: HTMLElement | undefined;
+
+    partsToggle?.addEventListener('click', () => {
+      const hidden = stage.classList.toggle('hide-parts');
+      partsToggle.setAttribute('aria-pressed', String(!hidden));
+      partsToggle.textContent = hidden ? '部品の名前を出す' : '部品の名前を隠す';
+    });
+
     button.addEventListener('click', async () => {
       const showing = stage.classList.toggle('show-3d');
       button.setAttribute('aria-pressed', String(showing));
       button.textContent = showing ? '写真にもどる' : '3Dで見る';
+      if (partsToggle) partsToggle.hidden = !showing;
       if (!showing || viewer) return;
       await import('@google/model-viewer');
       viewer = document.createElement('model-viewer');
@@ -498,10 +515,57 @@ const media = [
       viewer.setAttribute('touch-action', 'pan-y');
       viewer.setAttribute('shadow-intensity', '0');
       viewer.setAttribute('exposure', '1.1');
-      // 長いアンテナまで入れると本体が小さくなるので、少し寄った位置から始める（指やホイールで拡大・縮小できる）
-      viewer.setAttribute('camera-orbit', '30deg 72deg 55%');
+      // 長いアンテナまで入れると本体が小さくなる機体は、少し寄った位置から始める（指やホイールで拡大・縮小できる）
+      if (stage.dataset.camera) viewer.setAttribute('camera-orbit', stage.dataset.camera);
       viewer.setAttribute('min-camera-orbit', 'auto auto 20%');
-      stage.insertBefore(viewer, button);
+
+      // 部品の目印。丸を押すと、枠の上の欄に名前と説明が出る。もう一度押すと消える。
+      const parts: Part[] = stage.dataset.parts ? JSON.parse(stage.dataset.parts) : [];
+      const spots: HTMLButtonElement[] = [];
+      const info = document.createElement('div');
+      info.className = 'part-info';
+      info.hidden = true;
+      info.setAttribute('aria-live', 'polite');
+      parts.forEach((part, index) => {
+        const spot = document.createElement('button');
+        spot.type = 'button';
+        spot.className = 'hotspot';
+        spot.slot = `hotspot-${index}`;
+        spot.dataset.position = part.position;
+        if (part.normal) spot.dataset.normal = part.normal;
+        spot.dataset.visibilityAttribute = 'visible';
+        spot.setAttribute('aria-expanded', 'false');
+        spot.setAttribute('aria-label', part.name);
+        spot.addEventListener('click', () => {
+          const open = spot.getAttribute('aria-expanded') === 'true';
+          for (const other of spots) other.setAttribute('aria-expanded', 'false');
+          spot.setAttribute('aria-expanded', String(!open));
+          info.hidden = open;
+          if (open) return;
+          // 説明は、枠の上に固定した欄に出す（目印のそばに出すと、枠の端で切れるため）
+          info.replaceChildren();
+          const name = document.createElement('b');
+          name.textContent = part.name;
+          info.append(name);
+          if (part.text) {
+            const text = document.createElement('span');
+            text.textContent = part.text;
+            if (part.no > 0) {
+              const sup = document.createElement('sup');
+              const link = document.createElement('a');
+              link.href = `#src-${part.no}`;
+              link.textContent = `[${part.no}]`;
+              sup.append(link);
+              text.append(sup);
+            }
+            info.append(text);
+          }
+        });
+        spots.push(spot);
+        viewer!.append(spot);
+      });
+      stage.insertBefore(viewer, stage.querySelector('.parts-toggle, .view3d'));
+      if (parts.length > 0) stage.insertBefore(info, stage.querySelector('.parts-toggle, .view3d'));
     });
   }
 </script>
