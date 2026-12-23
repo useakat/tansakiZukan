@@ -184,6 +184,11 @@ image:
     source_url: https://images.nasa.gov/details/PIA03883
     alt: 土星の環の上でエンジンを噴射するカッシーニの想像図。金色の機体に白い大きなアンテナが付いている
     focus: "48% 45%"
+  model:
+    file: cassini.glb
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/cassini-3d-model/
   silhouette:
     credit: NASA VTAD
     license: NASA Media Usage Guidelines

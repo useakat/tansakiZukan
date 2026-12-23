@@ -31,6 +31,7 @@ const { craft } = Astro.props;
 const all = loadAll();
 const byId = new Map(all.map((item) => [item.id, item]));
 const picture = craft.image?.main;
+const model = craft.image?.model;
 
 const sourceKeys = Object.keys(craft.sources);
 const sourceNo = (key?: string) => (key ? sourceKeys.indexOf(key) + 1 : 0);
@@ -145,10 +146,14 @@ const media = [
     <div class="entry">
       {picture && (
         <figure class="photo">
-          <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
+          <div class="photo-stage" data-model={model ? withBase(`/models/${model.file}`) : undefined} data-name={craft.name.ja}>
+            <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
+            {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
+          </div>
           <figcaption>
             画像：<a href={picture.source_url} target="_blank" rel="noopener">{picture.credit}</a>
-            {craft.image?.silhouette && <>　シルエット：<a href={craft.image.silhouette.source_url} target="_blank" rel="noopener">{craft.image.silhouette.credit}</a> の3Dモデルから作成</>}
+            {model && <>　3Dモデル：<a href={model.source_url} target="_blank" rel="noopener">{model.credit}</a></>}
+            {!model && craft.image?.silhouette && <>　シルエット：<a href={craft.image.silhouette.source_url} target="_blank" rel="noopener">{craft.image.silhouette.credit}</a> の3Dモデルから作成</>}
           </figcaption>
         </figure>
       )}
@@ -472,3 +477,31 @@ const media = [
     </section>
   </div>
 </Base>
+
+<script>
+  // 「3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
+  for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
+    const button = stage.querySelector<HTMLButtonElement>('.view3d');
+    if (!button) continue;
+    let viewer: HTMLElement | undefined;
+    button.addEventListener('click', async () => {
+      const showing = stage.classList.toggle('show-3d');
+      button.setAttribute('aria-pressed', String(showing));
+      button.textContent = showing ? '写真にもどる' : '3Dで見る';
+      if (!showing || viewer) return;
+      await import('@google/model-viewer');
+      viewer = document.createElement('model-viewer');
+      viewer.setAttribute('src', stage.dataset.model!);
+      viewer.setAttribute('alt', `${stage.dataset.name}の3Dモデル`);
+      viewer.setAttribute('camera-controls', '');
+      viewer.setAttribute('auto-rotate', '');
+      viewer.setAttribute('touch-action', 'pan-y');
+      viewer.setAttribute('shadow-intensity', '0');
+      viewer.setAttribute('exposure', '1.1');
+      // 長いアンテナまで入れると本体が小さくなるので、少し寄った位置から始める（指やホイールで拡大・縮小できる）
+      viewer.setAttribute('camera-orbit', '30deg 72deg 55%');
+      viewer.setAttribute('min-camera-orbit', 'auto auto 20%');
+      stage.insertBefore(viewer, button);
+    });
+  }
+</script>

@@ -258,3 +258,11 @@ title: 変更ログ
 - カッシーニのシルエットを、図形を組み合わせた自作のものから、NASA が公開している3Dモデル（Cassini 3D Model、NASA VTAD）を真横から平行投影して輪郭を取ったものに差し替えた（よーんの指示：写真や既存の図をなぞるほうが望ましい）。磁力計ブームと電波アンテナは公式の幅4m の外にのびるので除いた。モデルの単位は m で、皿形アンテナの直径が 4.0 と公式の幅に一致する。高さはモデルでは約6.5m（公式は6.7m）。
 - シルエットの出どころを `image.silhouette`（credit・license・source_url・note）に記録し、主画像のクレジットの横に「シルエット：NASA VTAD の3Dモデルから作成」と出す。
 - 変換は一時スクリプト（scratchpad）で行った。`scripts/` には入れていない。
+
+## 2026-12-24 シルエットの変換スクリプトと、3Dビューワー（カッシーニで試作）
+
+- `scripts/make_silhouette.py` を追加（よーんの承認済み）。3Dモデル（.glb）を真横から平行投影し、輪郭を `site/src/silhouettes/<id>.svg` に書き出す。`--view`（見る向き）、`--box`（残す範囲。はみ出す部品を除く）、`--skip`（除く部品名）、`--scale`、`--preview`、`--info`。標準ライブラリと numpy・Pillow だけを使う。カッシーニで、一時スクリプトと同じ輪郭になることを確認した。
+  - カッシーニの例：`python3 scripts/make_silhouette.py <Cassini.glb> cassini --view z+ --box=-2.05,2.05,-3.35,3.45 --skip _root`
+- 3Dビューワーを試作。`image.model` に .glb を登録した機体では、写真の右下に「3Dで見る」ボタンが出て、押すと同じ枠の中で3Dモデルに切り替わる（ドラッグで回転、ホイール・ピンチで拡大縮小、自動でゆっくり回る）。「写真にもどる」で戻る。
+  - 表示には `@google/model-viewer` を使う（`site/` に npm で追加。外部の CDN は使わず、サイトに同梱）。部品（約1MB）とモデルは、ボタンを押したときに初めて読み込む。
+  - モデルは `site/public/models/<id>.glb` に置く。カッシーニは NASA VTAD の Cassini 3D Model（5.9MB）。クレジットは写真のクレジットの横に「3Dモデル：NASA VTAD」と出す。

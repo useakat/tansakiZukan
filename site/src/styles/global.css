@@ -97,7 +97,14 @@ dl.facts dd a:hover { color: var(--type); }
 .back { display: inline-block; margin: 18px 0 10px; font-size: 0.9rem; text-decoration: none; }
 .entry { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .photo { border-radius: var(--radius); overflow: hidden; border: 2px solid var(--type); background: #000; }
-.photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+/* 写真と3Dモデルを同じ枠の中で切り替える */
+.photo-stage { position: relative; }
+.photo-stage model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 40%, #1a2350, #05070f 75%); --progress-bar-color: var(--type); }
+.photo-stage:not(.show-3d) model-viewer { display: none; }
+.photo-stage.show-3d img { visibility: hidden; }
+.view3d { position: absolute; right: 10px; bottom: 10px; z-index: 2; font: inherit; font-size: 0.8rem; font-weight: 800; color: #05070f; background: var(--type); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.view3d:hover { filter: brightness(1.1); }
 .photo figcaption { font-size: 0.72rem; color: var(--muted); padding: 6px 12px; background: var(--panel); }
 figure { margin: 0; }
 .intro .no { font-size: 1.05rem; }
@@ -122,6 +129,7 @@ figure { margin: 0; }
 @media (min-width: 761px) {
   .entry { align-items: stretch; }
   .photo { display: flex; flex-direction: column; }
+  .photo-stage { flex: 1; min-height: 0; display: flex; }
   .photo img { flex: 1; min-height: 0; }
   .intro { display: flex; flex-direction: column; }
   .intro-lower { flex: 1 1 0; min-height: 0; }

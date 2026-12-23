@@ -130,6 +130,11 @@ image:
     alt: 小惑星に接近するはやぶさ2の想像図
     focus: "45% 50%"            # 切り抜くときの中心（左からの%、上からの%）。省略時は中央
   gallery: []
+  model:                        # 任意。3Dモデル（site/public/models/ に置いた .glb）。あると、写真の枠に「3Dで見る」ボタンが出る
+    file: cassini.glb
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/cassini-3d-model/
   silhouette:                   # 任意。大きさ比べのシルエット（site/src/silhouettes/<id>.svg）の出どころ。写真や公式の図・3Dモデルから輪郭を取ったときに書く
     credit: NASA VTAD
     license: NASA Media Usage Guidelines
