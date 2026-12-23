@@ -255,7 +255,8 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .baton-step li small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
 .baton-step li small .tag { font-size: 0.66rem; color: var(--gold); margin-left: 6px; }
 .baton-step li small .tag.first { margin-left: 0; }
-.baton-step + .baton-step::before { content: '↓'; display: block; color: var(--type); font-size: 1.1rem; line-height: 1; margin: 0 0 12px 0.1em; }
+/* 段の間の矢印。進化系統の矢印（➜）と同じ形を下向きにして、中央に置く */
+.baton-step + .baton-step::before { content: '➜'; display: block; width: 1.4rem; margin: 0 auto 12px; text-align: center; color: var(--type); font-size: 1.4rem; line-height: 1; transform: rotate(90deg); }
 
 /* 大きさくらべ（人と機体の枠を同じ縮尺で並べる） */
 .size-compare { margin: 0; }
