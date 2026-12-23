@@ -39,6 +39,8 @@ facts:
   destination:      { value: [ryugu], source: s1 }     # 下の「目的地」の ID
   end_date:         { value: null, source: s1 }        # 運用中は null
   mass_kg:          { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }
+  height_m:       { value: 6.7, source: s2, note: オービター本体の寸法 }   # 任意。高さ（m）。width_m とそろったとき「大きさくらべ」の図を出す。どこを測った値かを note に書く
+  width_m:        { value: 4, source: s2 }                             # 任意。幅（m）。基本データの表には出さない
   cospar_id:        { value: 2014-076A, source: s2 }
 
 events:                    # 主要な出来事。到着・着陸・フライバイ・最後の交信など

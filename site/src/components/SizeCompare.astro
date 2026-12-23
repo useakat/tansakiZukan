@@ -1,0 +1,52 @@
+---
+// 大きさくらべ：身長170cmの人と、機体の高さ・幅で描いた枠を同じ縮尺で並べる。
+// 枠は公式の寸法（facts.height_m / facts.width_m）から自動で描く。機体の形ではない。
+interface Props {
+  name: string;
+  height: number;
+  width: number;
+  note?: string;
+  sourceNo: number;
+}
+const { name, height, width, note, sourceNo } = Astro.props;
+
+const HUMAN = 1.7;
+const tallest = Math.max(height, HUMAN);
+const drawH = 200; // いちばん高いものを描く高さ（px）
+const s = drawH / tallest; // 1m あたりの px
+const pad = { top: 16, bottom: 34, left: 16, right: 84 };
+const humanW = 0.62 * s;
+const gap = Math.max(18, 0.5 * s);
+const boxX = pad.left + humanW + gap;
+const boxW = width * s;
+const boxH = height * s;
+const ground = pad.top + drawH;
+const viewW = boxX + boxW + pad.right;
+const viewH = ground + pad.bottom;
+const hx = pad.left + humanW / 2; // 人の中心
+const m = (value: number) => value * s;
+const fmt = (value: number) => `${value}m`;
+---
+<figure class="size-compare">
+  <svg viewBox={`0 0 ${viewW} ${viewH}`} role="img" aria-label={`${name}（高さ${height}m、幅${width}m）と、身長170cmの人の大きさくらべ`}>
+    <line class="ground" x1="0" x2={viewW} y1={ground} y2={ground} />
+    <g class="human">
+      <circle cx={hx} cy={ground - m(1.58)} r={m(0.12)} />
+      <rect x={hx - m(0.2)} y={ground - m(1.42)} width={m(0.4)} height={m(0.6)} rx={m(0.08)} />
+      <rect x={hx - m(0.31)} y={ground - m(1.4)} width={m(0.09)} height={m(0.62)} rx={m(0.04)} />
+      <rect x={hx + m(0.22)} y={ground - m(1.4)} width={m(0.09)} height={m(0.62)} rx={m(0.04)} />
+      <rect x={hx - m(0.19)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
+      <rect x={hx + m(0.02)} y={ground - m(0.86)} width={m(0.17)} height={m(0.86)} rx={m(0.05)} />
+    </g>
+    <rect class="craft" x={boxX} y={ground - boxH} width={boxW} height={boxH} rx="6" />
+    <text class="craft-name" x={boxX + boxW / 2} y={ground - boxH / 2} text-anchor="middle" dominant-baseline="middle">{name}</text>
+    <line class="dim" x1={boxX + boxW + 12} x2={boxX + boxW + 12} y1={ground - boxH} y2={ground} />
+    <text class="dim-label" x={boxX + boxW + 20} y={ground - boxH / 2} dominant-baseline="middle">高さ {fmt(height)}</text>
+    <text class="dim-label" x={boxX + boxW / 2} y={ground + 20} text-anchor="middle">幅 {fmt(width)}</text>
+    <text class="dim-label" x={hx} y={ground + 20} text-anchor="middle">人 1.7m</text>
+  </svg>
+  <figcaption>
+    四角い枠は、公式の高さと幅をそのまま描いたものです（機体の形ではありません）。<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
+    {note && <small>{note}</small>}
+  </figcaption>
+</figure>

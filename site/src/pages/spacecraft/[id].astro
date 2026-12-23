@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import SizeCompare from '../../components/SizeCompare.astro';
 import {
   type LineageEdge,
   type Spacecraft,
@@ -97,7 +98,11 @@ function factText(key: string, value: unknown): string {
   if (key === 'mass_kg') return `${Number(value).toLocaleString('ja-JP')} kg`;
   return String(value);
 }
-const factRows = Object.entries(craft.facts).map(([key, fact]) => ({
+// 高さと幅は「大きさくらべ」の図で見せるので、基本データの表には出さない。
+const SIZE_KEYS = ['height_m', 'width_m'];
+const sizeH = craft.facts.height_m;
+const sizeW = craft.facts.width_m;
+const factRows = Object.entries(craft.facts).filter(([key]) => !SIZE_KEYS.includes(key)).map(([key, fact]) => ({
   label: FACT_LABELS[key] ?? key,
   text: factText(key, fact.value),
   note: fact.note,
@@ -374,6 +379,14 @@ const media = [
           </ul>
         </div>
       </section>
+        {sizeH && sizeW && (
+          <section class="block">
+            <h2>大きさくらべ</h2>
+            <div class="panel">
+              <SizeCompare name={craft.name.ja} height={Number(sizeH.value)} width={Number(sizeW.value)} note={sizeH.note ?? sizeW.note} sourceNo={sourceNo(sizeH.source)} />
+            </div>
+          </section>
+        )}
         <section class="block">
           <h2>基本データ</h2>
           <div class="panel">
