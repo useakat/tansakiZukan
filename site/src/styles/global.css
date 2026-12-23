@@ -115,7 +115,6 @@ figure { margin: 0; }
 .intro-lower.with-size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
 .intro-lower.with-size .size-compare { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
 .intro-lower.with-size .size-compare svg { flex: 1; min-height: 0; max-height: none; height: 100%; }
-.intro-lower.with-size .size-compare figcaption { margin-top: 2px; font-size: 0.66rem; line-height: 1.4; text-align: center; }
 .intro-lower.with-size .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
 .intro-lower.with-size .stat { padding: 4px 6px; }
 .intro-lower.with-size .stat b { font-size: 1.3rem; }
@@ -266,5 +265,5 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .size-compare .craft { fill: color-mix(in srgb, var(--type) 18%, transparent); stroke: var(--type); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .size-compare .dim { stroke: var(--muted); stroke-width: 1; }
 .size-compare .dim-label { fill: var(--muted); font-size: 10px; }
-.size-compare figcaption { margin-top: 8px; font-size: 0.76rem; color: var(--muted); line-height: 1.6; }
+.size-compare figcaption { margin-bottom: 4px; font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
 .size-compare figcaption small { display: block; }

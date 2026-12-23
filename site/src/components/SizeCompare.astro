@@ -1,6 +1,7 @@
 ---
 // 大きさくらべ：身長170cmの人と、機体の高さ・幅で描いた枠を同じ縮尺で並べる。
 // 枠は公式の寸法（facts.height_m / facts.width_m）から自動で描く。機体の形ではない。
+// 見出し「大きさ比べ」の横に、寸法の出典番号を付ける（高さと幅は基本データの表に出さないため）。
 interface Props {
   name: string;
   height: number;
@@ -28,6 +29,7 @@ const m = (value: number) => value * s;
 const fmt = (value: number) => `${value}m`;
 ---
 <figure class="size-compare" title={note}>
+  <figcaption>大きさ比べ<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></figcaption>
   <svg viewBox={`0 0 ${viewW} ${viewH}`} role="img" aria-label={`${name}（高さ${height}m、幅${width}m）と、身長170cmの人の大きさくらべ`}>
     <line class="ground" x1="0" x2={viewW} y1={ground} y2={ground} />
     <g class="human">
@@ -44,7 +46,4 @@ const fmt = (value: number) => `${value}m`;
     <text class="dim-label" x={boxX + boxW / 2} y={ground + 15} text-anchor="middle">幅 {fmt(width)}</text>
     <text class="dim-label" x={hx} y={ground + 15} text-anchor="middle">人 1.7m</text>
   </svg>
-  <figcaption>
-    枠は{name}の公式の高さと幅（形ではありません）<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
-  </figcaption>
 </figure>
