@@ -1,6 +1,6 @@
 id: hayabusa2
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 
 name:
   ja: はやぶさ2
@@ -15,7 +15,7 @@ facts:
   launch_date:    { value: 2014-12-03, source: s1, note: 13時22分04秒（日本標準時） }
   launch_vehicle: { id: h-iia, value: H-IIAロケット 26号機, source: s1 }
   launch_site:    { id: tanegashima, value: 種子島宇宙センター, source: s1 }
-  destination:    { value: [ryugu, torifune, 1998-ky26], source: s1 }
+  destination:    { value: [ryugu, torifune], source: s1, note: 次の目標だった小惑星 1998 KY26 は、イオンエンジンの故障で到達を断念した（s3）。2028年4月に小惑星 2015 BM510 をフライバイする計画（訪れたら追加する） }
   arrival_date:   { value: 2018-06-27, source: s1, note: 小惑星リュウグウに到着した日 }
   end_date:       { value: null, source: s1 }
   width_m:        { value: 6.0, source: s2, note: 太陽電池パドルの端から端まで。本体は 1.0m×1.6m×1.4m（どの辺が高さかは公式ページに書かれていない） }
@@ -43,6 +43,12 @@ sources:
     publisher: JAXA
     official: true
     accessed: 2026-12-24
+  s3:
+    url: https://www.hayabusa2.jaxa.jp/news/status/
+    title: 運用状況報告（2026/6/24-2026/12/8）
+    publisher: JAXA はやぶさ２プロジェクト
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 玉手箱を届けて、また次の星へ。
@@ -66,8 +72,9 @@ copy:
     地下の物質も手に入れています。2020年12月、砂の入ったカプセルが地球に届きました。
     中からは、アミノ酸を含む多くの種類の有機物と、液体の水が見つかっています。
 
-    カプセルを届けたあとも、本体は飛び続けています。2026年7月には小惑星トリフネのそばを通過し、
-    2031年には小惑星 1998 KY26 への到着を目指しています。
+    カプセルを届けたあとも、本体は飛び続けています。2026年7月には小惑星トリフネのそばを通過しました。
+    次に目指していた小惑星 1998 KY26 への到着は、イオンエンジンの故障で断念しました。
+    いまは、2028年4月に小惑星 2015 BM510 のそばを通過する計画です。
   achievements:
     - text: C型小惑星リュウグウの表面物質を地球に持ち帰った。
       source: s1
