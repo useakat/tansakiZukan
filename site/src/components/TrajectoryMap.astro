@@ -44,7 +44,6 @@ const payload = data && {
         <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
         <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
         <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
-        <button type="button" class="trajectory-lines" aria-pressed="true">線</button>
       </div>
     </div>
     <div class="trajectory-controls">
@@ -87,7 +86,6 @@ const payload = data && {
     let speed = 1; // 再生の速さ（倍率）。スライダーで ×0.25〜×8
     let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
     let previous = 0;
-    let lines = true; // 軌道の線（惑星の輪と探査機の道すじ）を描くか
     const elapsedLabel = root.querySelector<HTMLElement>('.trajectory-elapsed')!;
     // 打ち上げからの経過を「◯年◯日」で返す（年は打ち上げと同じ月日が来るごとに1つ増える）
     const elapsedText = (day: Date) => {
@@ -142,36 +140,27 @@ const payload = data && {
       };
       ctx.clearRect(0, 0, w, h);
 
-      // 惑星の軌道の輪
+      // 惑星の軌道の輪（点線）
       ctx.lineWidth = 1 * ratio;
-      for (const planet of lines ? data.planets : []) {
-        ctx.strokeStyle = planet.color + '55';
+      ctx.setLineDash([3 * ratio, 4 * ratio]);
+      for (const planet of data.planets) {
+        ctx.strokeStyle = planet.color + '77';
         ctx.beginPath();
         planet.orbit.forEach((p, i) => { const [x, y] = px(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
         ctx.closePath();
         ctx.stroke();
       }
+      ctx.setLineDash([]);
       // 太陽
       ctx.fillStyle = '#ffd866';
       ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 14 * ratio;
       ctx.beginPath(); ctx.arc(cx, cy, 5 * ratio, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
 
-      // 探査機の道すじ：これから進む分はうすく、進んだ分は明るく
+      // 探査機の道すじ：進んだ分だけ描く（これから進む線は見せない）
       ctx.lineJoin = 'round';
-      if (lines) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2 * ratio; line(data.craft);
-        ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; line(data.craft, at);
-      }
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; line(data.craft, at);
 
-      // できごとの印
-      for (const event of data.events) {
-        const [x, y] = px(lerp(data.craft, Math.min(event.at, last)));
-        const passed = event.at <= at;
-        ctx.strokeStyle = passed ? '#ffd866' : 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 1.5 * ratio;
-        ctx.beginPath(); ctx.arc(x, y, 5 * ratio, 0, Math.PI * 2); ctx.stroke();
-      }
       // 止まっているできごとの場所を、広がる輪で示す
       if (holdEvent) {
         const [x, y] = px(lerp(data.craft, holdEvent.at));
@@ -256,8 +245,6 @@ const payload = data && {
     });
     seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
-    const linesButton = root.querySelector<HTMLButtonElement>('.trajectory-lines')!;
-    linesButton.addEventListener('click', () => { lines = !lines; linesButton.setAttribute('aria-pressed', String(lines)); draw(); });
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
         const kind = button.dataset.zoom;
