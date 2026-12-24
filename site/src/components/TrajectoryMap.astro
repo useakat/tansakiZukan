@@ -35,6 +35,12 @@ const payload = data && {
       <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
       <p class="trajectory-date" aria-live="off"></p>
       <p class="trajectory-event"></p>
+      <p class="trajectory-banner" hidden><small></small><b></b></p>
+      <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
+        <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
+        <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
+        <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
+      </div>
     </div>
     <div class="trajectory-controls">
       <button type="button" class="trajectory-play" aria-label="再生">▶</button>
@@ -76,6 +82,14 @@ const payload = data && {
     let speed = 1; // 再生の速さ（倍率）。スライダーで ×0.25〜×8
     let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
     let previous = 0;
+    let manualView: number | undefined; // 自分で縮尺を決めたときの半径。undefined なら自動
+    let holdUntil = 0; // できごとの所で止まっている間の、再開する時刻
+    let holdEvent: Payload['events'][number] | undefined;
+    const banner = root.querySelector<HTMLElement>('.trajectory-banner')!;
+    const zoomAuto = root.querySelector<HTMLButtonElement>('[data-zoom="auto"]')!;
+    const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
+    const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
+    const endHold = () => { holdUntil = 0; holdEvent = undefined; banner.hidden = true; };
 
     const lerp = (path: number[][], f: number) => {
       const i = Math.max(0, Math.min(Math.floor(f), path.length - 2));
@@ -85,7 +99,9 @@ const payload = data && {
     // その時点までに探査機が行った、いちばん遠い距離。これで縮尺を決める（内側へ戻っても図は縮めない）
     const reach: number[] = [];
     data.craft.reduce((max, p) => { const m = Math.max(max, Math.hypot(p[0], p[1])); reach.push(m); return m; }, 0);
-    const wantView = (f: number) => Math.max(1.25, reach[Math.min(Math.ceil(f), last)] * 1.22);
+    const autoView = (f: number) => Math.max(1.25, reach[Math.min(Math.ceil(f), last)] * 1.22);
+    const wantView = (f: number) => manualView ?? autoView(f);
+    const MIN_VIEW = 0.4, MAX_VIEW = Math.max(2, reach[last] * 2);
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -138,6 +154,14 @@ const payload = data && {
         ctx.lineWidth = 1.5 * ratio;
         ctx.beginPath(); ctx.arc(x, y, 5 * ratio, 0, Math.PI * 2); ctx.stroke();
       }
+      // 止まっているできごとの場所を、広がる輪で示す
+      if (holdEvent) {
+        const [x, y] = px(lerp(data.craft, holdEvent.at));
+        const phase = (performance.now() / 900) % 1;
+        ctx.strokeStyle = `rgba(255, 216, 102, ${1 - phase})`;
+        ctx.lineWidth = 2 * ratio;
+        ctx.beginPath(); ctx.arc(x, y, (6 + phase * 26) * ratio, 0, Math.PI * 2); ctx.stroke();
+      }
       // 惑星
       ctx.font = `${11 * ratio}px sans-serif`;
       ctx.textBaseline = 'middle';
@@ -173,9 +197,21 @@ const payload = data && {
       // クリックを処理した時刻が、次の描画の時刻より後になることがある。そのとき経過時間が負にならないよう 0 で止める
       const dt = Math.max(0, Math.min((now - previous) / 1000, 0.1));
       previous = now;
-      if (playing) {
+      if (playing && holdUntil) {
+        if (now >= holdUntil) { endHold(); if (at >= last) setPlaying(false); }
+      } else if (playing) {
+        const before = at;
         at = Math.max(0, Math.min(last, at + (last / FULL_SECONDS) * speed * dt));
-        if (at >= last) setPlaying(false);
+        // できごとを通り過ぎたら、その場所で少し止まって名前を大きく出す
+        const crossed = data.events.find((event) => event.at > before && event.at <= at);
+        if (crossed) {
+          at = crossed.at;
+          holdEvent = crossed;
+          holdUntil = now + (HOLD_SECONDS * 1000) / Math.max(1, speed);
+          banner.querySelector('small')!.textContent = dateText(crossed.date);
+          banner.querySelector('b')!.textContent = crossed.label;
+          banner.hidden = false;
+        } else if (at >= last) setPlaying(false);
       }
       const want = wantView(at);
       const next = Math.abs(want - view) < 0.002 ? want : view + (want - view) * Math.min(1, dt * 3);
@@ -187,6 +223,7 @@ const payload = data && {
     const kick = () => { if (!running) { running = true; previous = performance.now(); requestAnimationFrame(frame); } };
     const setPlaying = (value: boolean) => {
       playing = value;
+      if (!value) endHold();
       play.textContent = value ? '❚❚' : '▶';
       play.setAttribute('aria-label', value ? '止める' : '再生');
       if (value) kick();
@@ -196,7 +233,17 @@ const payload = data && {
       if (!playing && at >= last) at = 0; // 最後まで行っていたら、最初から
       setPlaying(!playing);
     });
-    seek.addEventListener('input', () => { at = (Number(seek.value) / 1000) * last; show(); kick(); });
+    seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; show(); kick(); });
+    // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
+    for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button')) {
+      button.addEventListener('click', () => {
+        const kind = button.dataset.zoom;
+        if (kind === 'auto') manualView = undefined;
+        else manualView = Math.max(MIN_VIEW, Math.min(MAX_VIEW, (manualView ?? view) * (kind === 'in' ? 1 / 1.5 : 1.5)));
+        zoomAuto.setAttribute('aria-pressed', String(manualView === undefined));
+        kick();
+      });
+    }
     speedInput.addEventListener('input', () => {
       speed = 2 ** Number(speedInput.value); // つまみを1目盛り動かすと約1.4倍
       speedLabel.textContent = `×${speed >= 1 ? Number(speed.toFixed(1)) : Number(speed.toFixed(2))}`;
