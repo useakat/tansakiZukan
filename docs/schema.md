@@ -288,7 +288,7 @@ trajectory:
   start: 1997-10-16             # 図を始める日。Horizons にデータがある日（打ち上げの翌日など）から
   end: 2004-07-01               # 図を終える日（到着日など）
   step_days: 5                  # 位置を取る間隔（日）。start〜end の日数を割り切れる値にすると、最後の点が end の日になる
-  bodies: [venus, earth, jupiter, saturn]   # 一緒に描く惑星（スイングバイした惑星と目的地）
+  bodies: [venus, earth, mars, jupiter, saturn]   # 一緒に描く惑星。スイングバイした惑星と目的地に加え、その間にある惑星も入れる（できごとがなくても、位置の目安になる）
   source: s9                    # Horizons を sources に登録しておく
 ```
 

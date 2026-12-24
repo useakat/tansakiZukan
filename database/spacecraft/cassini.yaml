@@ -40,7 +40,7 @@ trajectory:
   start: 1997-10-16
   end: 2004-07-01
   step_days: 5
-  bodies: [venus, earth, jupiter, saturn]
+  bodies: [venus, earth, mars, jupiter, saturn]
   source: s9
 
 sources:
