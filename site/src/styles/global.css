@@ -367,3 +367,22 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .about-item ul { margin: 0; padding-left: 1.2em; }
 .about-item li + li { margin-top: 4px; }
 @media (max-width: 860px) { .about { grid-template-columns: 1fr; gap: 12px; } }
+
+/* ページ上部の検索バー */
+.site-header .wrap { gap: 12px; }
+.site-search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 320px; margin-right: auto; }
+.site-search input { width: 100%; font: inherit; font-size: 0.88rem; color: var(--text); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+.site-search input::placeholder { color: var(--muted); }
+.site-search input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.site-search ul { position: absolute; left: 0; top: calc(100% + 6px); width: max(100%, 260px); max-width: calc(100vw - 32px); margin: 0; padding: 6px; list-style: none; background: #0d1430; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); z-index: 20; }
+.site-search li a { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 700; }
+.site-search li a small { color: var(--muted); font-weight: 400; font-size: 0.74rem; white-space: nowrap; }
+.site-search li a:hover, .site-search li.active a { background: rgba(255, 255, 255, 0.1); }
+.site-search li.none { padding: 7px 10px; color: var(--muted); font-size: 0.85rem; }
+.logo, .preview-tag { flex: none; }
+/* せまい画面では、候補の一覧を画面の幅いっぱいに出す */
+@media (max-width: 560px) {
+  .site-header .wrap { position: relative; }
+  .site-search { position: static; }
+  .site-search ul { left: 16px; right: 16px; top: 100%; width: auto; max-width: none; }
+}
