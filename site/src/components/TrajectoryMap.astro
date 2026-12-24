@@ -34,10 +34,12 @@ const payload = data && {
 ---
 {payload && (
   <div class="trajectory">
-    <div class="trajectory-view">
-      <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
+    <div class="trajectory-clock">
       <p class="trajectory-date" aria-live="off"></p>
       <p class="trajectory-elapsed"></p>
+    </div>
+    <div class="trajectory-view">
+      <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
       <p class="trajectory-banner" hidden><small></small><b></b></p>
       <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
         <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>

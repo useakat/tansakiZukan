@@ -337,3 +337,10 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory { position: relative; }
 .trajectory-play { width: 46px; padding: 0; }
 @media (max-width: 760px) { .trajectory-events { padding: 8px 2px 0; } }
+.trajectory-date, .trajectory-elapsed { z-index: 1; pointer-events: none; }
+/* せまい画面では、日付と経過時間を図の上（枠の外）に並べる */
+@media (max-width: 760px) {
+  .trajectory-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; }
+  .trajectory-date, .trajectory-elapsed { position: static; text-shadow: none; }
+  .trajectory-banner.top { top: 46px; }
+}
