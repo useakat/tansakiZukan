@@ -328,5 +328,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-zoom button { font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; min-width: 32px; height: 30px; padding: 0 9px; cursor: pointer; }
 .trajectory-zoom button[aria-pressed="true"] { border-color: var(--type); color: var(--type); }
 .trajectory-event { right: 130px; }
-.trajectory-banner.top { bottom: auto; top: 44px; }
+.trajectory-banner.top { bottom: auto; top: 62px; }
 @media (max-width: 560px) { .trajectory-banner { padding: 5px 14px; bottom: 10px; } .trajectory-banner b { font-size: 0.95rem; } }
+.trajectory-elapsed { position: absolute; left: 14px; top: 36px; margin: 0; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); text-shadow: 0 1px 3px #05070f; }
+.trajectory-event { top: 58px; }

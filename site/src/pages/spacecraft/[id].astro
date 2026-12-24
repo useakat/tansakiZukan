@@ -419,7 +419,7 @@ const media = [
       <section class="block">
         <h2>旅の道すじ</h2>
         <div class="panel">
-          <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} />
+          <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} launchAt={launchAt} />
         </div>
       </section>
     )}

@@ -7,8 +7,10 @@ interface Props {
   name: string;
   events: { date: string; label: string }[];
   sourceNo: number;
+  /** 打ち上げ日（ミリ秒）。あれば、打ち上げからの経過時間を出す */
+  launchAt?: number;
 }
-const { id, name, events, sourceNo } = Astro.props;
+const { id, name, events, sourceNo, launchAt } = Astro.props;
 const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 const data = files[`../trajectories/${id}.json`];
 const DAY = 24 * 3600 * 1000;
@@ -19,6 +21,7 @@ const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', e
 const payload = data && {
   name,
   start: data.start,
+  launch: launchAt ? new Date(launchAt).toISOString().slice(0, 10) : null,
   step: data.step_days,
   craft: data.craft,
   planets: data.planets.map((planet: any) => ({ name: NAMES[planet.id] ?? planet.id, color: COLORS[planet.id] ?? '#cccccc', path: planet.path, orbit: planet.orbit })),
@@ -34,12 +37,14 @@ const payload = data && {
     <div class="trajectory-view">
       <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
       <p class="trajectory-date" aria-live="off"></p>
+      <p class="trajectory-elapsed"></p>
       <p class="trajectory-event"></p>
       <p class="trajectory-banner" hidden><small></small><b></b></p>
       <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
         <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
         <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
         <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
+        <button type="button" class="trajectory-lines" aria-pressed="true">線</button>
       </div>
     </div>
     <div class="trajectory-controls">
@@ -59,7 +64,7 @@ const payload = data && {
 
 <script>
   interface Body { name: string; color: string; path: number[][]; orbit: number[][] }
-  interface Payload { name: string; start: string; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[] }
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[] }
 
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
     const data: Payload = JSON.parse(root.querySelector('script[type="application/json"]')!.textContent!);
@@ -82,6 +87,17 @@ const payload = data && {
     let speed = 1; // 再生の速さ（倍率）。スライダーで ×0.25〜×8
     let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
     let previous = 0;
+    let lines = true; // 軌道の線（惑星の輪と探査機の道すじ）を描くか
+    const elapsedLabel = root.querySelector<HTMLElement>('.trajectory-elapsed')!;
+    // 打ち上げからの経過を「◯年◯日」で返す（年は打ち上げと同じ月日が来るごとに1つ増える）
+    const elapsedText = (day: Date) => {
+      if (!data.launch) return '';
+      const [y, m, d] = data.launch.split('-').map(Number);
+      let years = day.getUTCFullYear() - y;
+      if (Date.UTC(y + years, m - 1, d) > day.getTime()) years--;
+      const days = Math.floor((day.getTime() - Date.UTC(y + years, m - 1, d)) / 86400000);
+      return `打ち上げから ${years > 0 ? `${years}年` : ''}${days}日`;
+    };
     let manualView: number | undefined; // 自分で縮尺を決めたときの半径。undefined なら自動
     let holdUntil = 0; // できごとの所で止まっている間の、再開する時刻
     let holdEvent: Payload['events'][number] | undefined;
@@ -128,7 +144,7 @@ const payload = data && {
 
       // 惑星の軌道の輪
       ctx.lineWidth = 1 * ratio;
-      for (const planet of data.planets) {
+      for (const planet of lines ? data.planets : []) {
         ctx.strokeStyle = planet.color + '55';
         ctx.beginPath();
         planet.orbit.forEach((p, i) => { const [x, y] = px(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
@@ -143,8 +159,10 @@ const payload = data && {
 
       // 探査機の道すじ：これから進む分はうすく、進んだ分は明るく
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2 * ratio; line(data.craft);
-      ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; line(data.craft, at);
+      if (lines) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2 * ratio; line(data.craft);
+        ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; line(data.craft, at);
+      }
 
       // できごとの印
       for (const event of data.events) {
@@ -185,6 +203,7 @@ const payload = data && {
     const show = () => {
       const day = new Date(startAt + at * data.step * 24 * 3600 * 1000);
       dateLabel.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
+      elapsedLabel.textContent = elapsedText(day);
       const passed = data.events.filter((event) => event.at <= at);
       const latest = passed[passed.length - 1];
       eventLabel.textContent = latest ? latest.label : '';
@@ -237,7 +256,9 @@ const payload = data && {
     });
     seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
-    for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button')) {
+    const linesButton = root.querySelector<HTMLButtonElement>('.trajectory-lines')!;
+    linesButton.addEventListener('click', () => { lines = !lines; linesButton.setAttribute('aria-pressed', String(lines)); draw(); });
+    for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
         const kind = button.dataset.zoom;
         if (kind === 'auto') manualView = undefined;
