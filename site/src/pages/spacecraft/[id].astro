@@ -162,6 +162,7 @@ const media = [
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
             {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
+            {craft.trajectory && <button type="button" class:list={['trajectory-open', { 'with-3d': model }]}>旅の道すじを見る</button>}
             {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
           </div>
           <figcaption>
@@ -188,6 +189,15 @@ const media = [
           </table>
           {model.parts && <p>丸い目印を押すと、その部品の名前と説明が出て、部品が赤くなります。もう一度押すと元に戻ります。</p>}
         </dialog>
+      )}
+      {picture && craft.trajectory && (
+        <section class="entry-trajectory panel" hidden>
+          <div class="entry-trajectory-head">
+            <h2>旅の道すじ</h2>
+            <button type="button" class="trajectory-close">✕ 写真にもどる</button>
+          </div>
+          <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} launchAt={launchAt} />
+        </section>
       )}
       <div class="intro">
         <p class="no">No.{zukanNo(craft)}</p>
@@ -415,7 +425,7 @@ const media = [
       </section>
     )}
 
-    {craft.trajectory && (
+    {craft.trajectory && !picture && (
       <section class="block">
         <h2>旅の道すじ</h2>
         <div class="panel">
@@ -520,6 +530,19 @@ const media = [
 </Base>
 
 <script>
+  // 「旅の道すじを見る」：写真の段を、動く軌道図に切り替える（PC 幅では段の全幅を使う）
+  for (const entry of document.querySelectorAll<HTMLElement>('.entry')) {
+    const open = entry.querySelector<HTMLButtonElement>('.trajectory-open');
+    const block = entry.querySelector<HTMLElement>('.entry-trajectory');
+    if (!open || !block) continue;
+    const show = (value: boolean) => {
+      block.hidden = !value;
+      entry.classList.toggle('show-trajectory', value);
+      if (value) block.scrollIntoView({ block: 'nearest' });
+    };
+    open.addEventListener('click', () => show(true));
+    block.querySelector('.trajectory-close')!.addEventListener('click', () => show(false));
+  }
   // 「3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
   interface Part { name: string; text?: string; position: string; normal?: string; no: number; boxes: number[][] }
   for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
