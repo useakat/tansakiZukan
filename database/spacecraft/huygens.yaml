@@ -15,7 +15,7 @@ facts:
   launch_date:    { value: 1997-10-15, source: s2, note: "08:43（世界時）。カッシーニに取り付けられて打ち上げ" }
   launch_vehicle: { id: titan-ivb-centaur, value: Titan-IVB/Centaur, source: s2 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地, source: s3 }
-  destination:    { value: [saturn], source: s2, note: 土星の衛星タイタン }
+  destination:    { value: [saturn, titan], source: s2, note: カッシーニとともに土星を回る軌道に入り、そのあと衛星タイタンに着陸した }
   arrival_date:   { value: 2004-07-01, source: s3, note: カッシーニとともに、土星を回る軌道に入った日 }
   end_date:       { value: 2005-01-14, source: s2, note: タイタンに着陸した日。電池が切れるまで動いた }
   width_m:        { value: 2.7, source: s10, note: 機体のさしわたし。高さは公式ページで確認できていない }

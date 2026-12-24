@@ -263,7 +263,11 @@ excluded_links:                  # 手で外したリンク。再収集しても
 
 ### 目的地（`facts.destination`）
 
-`sun`, `mercury`, `venus`, `earth-orbit`, `moon`, `mars`, `asteroid-belt`, `jupiter`, `saturn`, `uranus`, `neptune`, `pluto-kuiper`, `comet`, `interstellar`, `lagrange-l1`, `lagrange-l2`, `heliocentric`。個別の小天体は名前の ID（例：`ryugu`, `bennu`）を追加してよい。
+`sun`, `mercury`, `venus`, `earth-orbit`, `moon`, `mars`, `asteroid-belt`, `jupiter`, `saturn`, `uranus`, `neptune`, `pluto-kuiper`, `comet`, `interstellar`, `lagrange-l1`, `lagrange-l2`, `heliocentric`。個別の小天体と衛星は名前の ID（例：`ryugu`, `bennu`, `titan`）を追加してよい（表示名は `site/src/lib/labels.ts` の `DESTINATION_LABELS` に足す）。
+
+- **訪れた天体はすべて書く**：周回・着陸した天体だけでなく、途中でフライバイした惑星・衛星・小天体も入れる。公式の出典で確認できたものだけ（`events` に書いた通過など）。地球のスイングバイは入れない。
+- **先頭は主な目的地**：スタッツ「〇〇までの旅」「電波が地球に届くまで」は先頭の天体を使う。
+- 目的地が2つ以上の機体は、`science` の各項目に `destination` を書く（書かないと、天体ページの「残っている謎」に出ない）。
 
 ## 統一スタッツ（ビルド時に計算）
 

@@ -42,7 +42,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
         <form class="site-search" role="search" autocomplete="off">
           <input type="search" placeholder="探査機をさがす" aria-label="探査機を、名前・行き先・機関でさがす" aria-controls="site-search-list" aria-expanded="false" />
           <ul id="site-search-list" role="listbox" hidden></ul>
-          <script type="application/json" set:html={JSON.stringify(searchItems)}></script>
+          <script type="application/json" data-index={withBase('/search-index.json')} set:html={JSON.stringify(searchItems)}></script>
         </form>
         {PREVIEW && <span class="preview-tag">プレビュー版</span>}
       </div>
@@ -57,7 +57,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
       </div>
     </footer>
     <script>
-      // 検索バー：名前・英語名・行き先・機関のどれかに、入力した文字が含まれる機体を候補に出す
+      // 検索バー：名前・英語名・行き先・機関のどれかに、入力した文字が含まれる機体を候補に出す。その下に、本文に出てくるページを並べる
       interface Item { ja: string; en: string; places: { label: string; words: string[] }[]; agencies: string[]; href: string }
       const form = document.querySelector<HTMLFormElement>('.site-search');
       if (form) {
@@ -78,9 +78,43 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
           if (agency) return { rank: 3, why: `機関：${agency}` };
           return undefined;
         };
+        // 全文検索：文字を入れたときに初めて、全ページの文章を読み込む
+        interface Page { ja: string; href: string; texts: [string, string][] }
+        const indexUrl = form.querySelector<HTMLElement>('script')!.dataset.index!;
+        let pages: Page[] | undefined;
+        let loading: Promise<void> | undefined;
+        const loadPages = () => (loading ??= fetch(indexUrl).then((res) => res.json()).then((data) => { pages = data; update(); }).catch(() => { loading = undefined; }));
+        // 文章の中で、入力した文字に当たる場所をさがす。表記のゆれを無視してくらべつつ、元の文章での位置を返す
+        const locate = (text: string, query: string): [number, number] | undefined => {
+          let flat = '';
+          const at: number[] = []; // flat の各文字が、元の文章の何文字目から来たか
+          for (let i = 0; i < text.length; i++) for (const c of norm(text[i])) { flat += c; at.push(i); }
+          const found = flat.indexOf(query);
+          return found < 0 ? undefined : [at[found], at[found + query.length - 1] + 1];
+        };
+        const MAX_PER_PAGE = 3, MAX_TEXT_HITS = 30, AROUND = 18;
+        const textHits = (query: string) => {
+          const out: { page: Page; where: string; before: string; hit: string; after: string }[] = [];
+          for (const page of pages ?? []) {
+            let count = 0;
+            for (const [where, text] of page.texts) {
+              const range = locate(text, query);
+              if (!range) continue;
+              const from = Math.max(0, range[0] - AROUND), to = Math.min(text.length, range[1] + AROUND * 2);
+              out.push({ page, where, before: (from > 0 ? '…' : '') + text.slice(from, range[0]), hit: text.slice(range[0], range[1]), after: text.slice(range[1], to) + (to < text.length ? '…' : '') });
+              if (++count >= MAX_PER_PAGE || out.length >= MAX_TEXT_HITS) break;
+            }
+            if (out.length >= MAX_TEXT_HITS) break;
+          }
+          return out;
+        };
         let active = -1;
         const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
-        const mark = () => [...list.children].forEach((li, i) => li.classList.toggle('active', i === active));
+        const mark = () => {
+          const links = [...list.querySelectorAll('a')];
+          links.forEach((link, i) => link.parentElement!.classList.toggle('active', i === active));
+          links[active]?.scrollIntoView({ block: 'nearest' });
+        };
         const update = () => {
           const query = norm(input.value);
           if (!query) return close();
@@ -88,19 +122,44 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
             .map((item) => ({ item, hit: find(item, query) }))
             .filter((entry): entry is { item: Item; hit: { rank: number; why: string } } => Boolean(entry.hit))
             .sort((a, b) => a.hit.rank - b.hit.rank);
-          list.replaceChildren(...(hits.length
-            ? hits.map(({ item, hit }) => {
-                const li = document.createElement('li');
-                li.setAttribute('role', 'option');
-                const link = document.createElement('a');
-                link.href = item.href;
-                const en = document.createElement('small');
-                en.textContent = hit.why; // 名前で当たったら英語名、行き先・機関で当たったらその名前
-                link.append(item.ja, en);
-                li.append(link);
-                return li;
-              })
-            : [Object.assign(document.createElement('li'), { className: 'none', textContent: '見つかりません' })]));
+          // 本文の検索は2文字から（1文字だと当たりすぎる）
+          const inText = query.length >= 2 ? textHits(query) : [];
+          if (query.length >= 2 && !pages) loadPages();
+          const rows: HTMLElement[] = hits.map(({ item, hit }) => {
+            const li = document.createElement('li');
+            li.setAttribute('role', 'option');
+            const link = document.createElement('a');
+            link.href = item.href;
+            const en = document.createElement('small');
+            en.textContent = hit.why; // 名前で当たったら英語名、行き先・機関で当たったらその名前
+            link.append(item.ja, en);
+            li.append(link);
+            return li;
+          });
+          if (inText.length) {
+            rows.push(Object.assign(document.createElement('li'), { className: 'head', textContent: '本文に出てくるページ' }));
+            for (const found of inText) {
+              const li = document.createElement('li');
+              li.setAttribute('role', 'option');
+              li.className = 'text';
+              const link = document.createElement('a');
+              link.href = found.page.href;
+              const title = document.createElement('span');
+              const where = document.createElement('small');
+              where.textContent = found.where;
+              title.append(found.page.ja, where);
+              const snippet = document.createElement('span');
+              snippet.className = 'snippet';
+              const mark = document.createElement('mark');
+              mark.textContent = found.hit;
+              snippet.append(found.before, mark, found.after);
+              link.append(title, snippet);
+              li.append(link);
+              rows.push(li);
+            }
+          }
+          if (!rows.length) rows.push(Object.assign(document.createElement('li'), { className: 'none', textContent: query.length >= 2 && !pages ? 'さがしています…' : '見つかりません' }));
+          list.replaceChildren(...rows);
           active = -1;
           list.hidden = false;
           input.setAttribute('aria-expanded', 'true');

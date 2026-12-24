@@ -31,6 +31,7 @@ description: 機体名を指定して図鑑データを1機分つくる。公式
   - `height_m`・`width_m`：機体の寸法。何の寸法か（本体のみ、太陽電池パネルを広げた幅など）を `note` に書く。
   - 電波が地球に届くまでの時間：行き先が `site/src/lib/labels.ts` の `DESTINATION_SIGNAL` にまだ無く、公式ページに値があれば1行足す（根拠の文をコメントに書く）。
 - `launch_vehicle` と `launch_site` には `id` を付ける。`database/rockets.yaml` と `database/launch_sites.yaml` に該当が無ければ、系列・射場の単位で1行追加する（`docs/schema.md` の「ロケットと打ち上げ場所」参照）。
+- `destination` には、訪れた天体をすべて書く（途中でフライバイした惑星・衛星・小天体も。地球のスイングバイは除く）。先頭は主な目的地にする。`docs/schema.md` の「目的地」参照。
 
 ### 4. `copy` を下書きする
 - `style/copy.md`（文章の書き方）を読んで従う。

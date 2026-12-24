@@ -15,7 +15,7 @@ facts:
   launch_date:    { value: 1977-09-05, source: s1, note: "12:56:01（世界時）" }
   launch_vehicle: { id: titan-iiie-centaur, value: Titan IIIE-Centaur, source: s1 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル 41番発射施設, source: s1 }
-  destination:    { value: [jupiter, saturn, interstellar], source: s1 }
+  destination:    { value: [jupiter, saturn, titan, interstellar], source: s1, note: 土星への最接近のとき、衛星タイタンのそばも通過した }
   arrival_date:   { value: 1979-03-05, source: s1, note: 木星に最接近した日（世界時 12:05） }
   interstellar_date: { value: 2012-08-25, source: s1, note: 太陽圏を出て、星間空間に入った日 }
   end_date:       { value: null, source: s1 }

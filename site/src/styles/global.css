@@ -386,3 +386,10 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
   .site-search { position: static; }
   .site-search ul { left: 16px; right: 16px; top: 100%; width: auto; max-width: none; }
 }
+@media (min-width: 561px) { .site-search ul { width: max(100%, 380px); } }
+.site-search li.head { margin-top: 6px; padding: 8px 10px 4px; border-top: 1px solid var(--line); color: var(--gold); font-size: 0.74rem; font-weight: 700; }
+.site-search li.head:first-child { margin-top: 0; border-top: 0; }
+.site-search li.text a { display: block; }
+.site-search li.text a > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.site-search .snippet { display: block; margin-top: 2px; font-size: 0.78rem; font-weight: 400; line-height: 1.55; color: var(--muted); }
+.site-search mark { background: none; color: var(--gold); font-weight: 700; }
