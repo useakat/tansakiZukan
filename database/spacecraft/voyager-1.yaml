@@ -17,6 +17,7 @@ facts:
   launch_site:    { id: cape-canaveral, value: ケープカナベラル 41番発射施設, source: s1 }
   destination:    { value: [jupiter, saturn, interstellar], source: s1 }
   arrival_date:   { value: 1979-03-05, source: s1, note: 木星に最接近した日（世界時 12:05） }
+  interstellar_date: { value: 2012-08-25, source: s1, note: 太陽圏を出て、星間空間に入った日 }
   end_date:       { value: null, source: s1 }
   height_m:       { value: 3.8, source: s8, note: 高利得アンテナの中央にある反射器の構造のてっぺんから、本体の下の三角形の脚の先まで。公式表記は「約3.8m」 }
   width_m:        { value: 3.7, source: s8, note: 高利得アンテナの直径。ブーム類は含まない（ブームを除いた機体は、1辺約4mの立方体に収まる） }

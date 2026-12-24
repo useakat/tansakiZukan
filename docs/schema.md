@@ -40,6 +40,7 @@ facts:
   end_date:         { value: null, source: s1 }        # 運用中は null
   mass_kg:          { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }
   arrival_date:   { value: 2004-07-01, source: s2, note: 土星を回る軌道に入った日 }   # 任意。最初の目的地に着いた日。スタッツ「〇〇までの旅」の計算に使う。主な目的地が destination の先頭でないときは `at: <天体のid>` を足す（例：ニア・シューメーカーは at: eros）
+  interstellar_date: { value: 2012-08-25, source: s1 }   # 任意。星間空間に入った機体だけ。あるとスタッツは「〇〇までの旅」の代わりに「星間空間までの旅」になる
   height_m:       { value: 6.7, source: s2, note: オービター本体の寸法 }   # 任意。高さ（m）。width_m とそろったとき「大きさくらべ」の図を出す。どこを測った値かを note に書く
   width_m:        { value: 4, source: s2 }                             # 任意。幅（m）
   cospar_id:        { value: 2014-076A, source: s2 }

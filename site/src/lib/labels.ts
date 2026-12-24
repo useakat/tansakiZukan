@@ -83,6 +83,7 @@ export const FACT_LABELS: Record<string, string> = {
   launch_site: '打ち上げ場所',
   destination: '目的地',
   arrival_date: '到着日',
+  interstellar_date: '星間空間に入った日',
   end_date: '運用終了日',
   height_m: '高さ',
   width_m: '幅',
