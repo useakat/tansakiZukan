@@ -39,7 +39,10 @@ const payload = data && {
     <div class="trajectory-controls">
       <button type="button" class="trajectory-play" aria-label="再生">▶</button>
       <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
-      <button type="button" class="trajectory-speed" aria-label="再生の速さ">×1</button>
+      <label class="trajectory-speed">
+        <span>速さ <b>×1</b></span>
+        <input type="range" min="-2" max="3" step="0.5" value="0" aria-label="再生の速さ" />
+      </label>
     </div>
     <p class="trajectory-note">
       太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
@@ -60,17 +63,17 @@ const payload = data && {
     const eventLabel = root.querySelector<HTMLElement>('.trajectory-event')!;
     const play = root.querySelector<HTMLButtonElement>('.trajectory-play')!;
     const seek = root.querySelector<HTMLInputElement>('.trajectory-seek')!;
-    const speedButton = root.querySelector<HTMLButtonElement>('.trajectory-speed')!;
+    const speedInput = root.querySelector<HTMLInputElement>('.trajectory-speed input')!;
+    const speedLabel = root.querySelector<HTMLElement>('.trajectory-speed b')!;
     const css = getComputedStyle(root);
     const accent = css.getPropertyValue('--type').trim() || '#8f9bff';
     const last = data.craft.length - 1;
     const startAt = new Date(data.start).getTime();
-    const SPEEDS = [1, 2, 4];
     const FULL_SECONDS = 40; // ×1 で、最初から最後までにかける秒数
 
     let at = 0; // 今、何点目か（小数）
     let playing = false;
-    let speed = 0;
+    let speed = 1; // 再生の速さ（倍率）。スライダーで ×0.25〜×8
     let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
     let previous = 0;
 
@@ -170,7 +173,7 @@ const payload = data && {
       const dt = Math.min((now - previous) / 1000, 0.1);
       previous = now;
       if (playing) {
-        at = Math.min(last, at + (last / FULL_SECONDS) * SPEEDS[speed] * dt);
+        at = Math.min(last, at + (last / FULL_SECONDS) * speed * dt);
         if (at >= last) setPlaying(false);
       }
       const want = wantView(at);
@@ -193,7 +196,10 @@ const payload = data && {
       setPlaying(!playing);
     });
     seek.addEventListener('input', () => { at = (Number(seek.value) / 1000) * last; show(); kick(); });
-    speedButton.addEventListener('click', () => { speed = (speed + 1) % SPEEDS.length; speedButton.textContent = `×${SPEEDS[speed]}`; });
+    speedInput.addEventListener('input', () => {
+      speed = 2 ** Number(speedInput.value); // つまみを1目盛り動かすと約1.4倍
+      speedLabel.textContent = `×${speed >= 1 ? Number(speed.toFixed(1)) : Number(speed.toFixed(2))}`;
+    });
 
     view = wantView(0);
     new ResizeObserver(resize).observe(canvas);

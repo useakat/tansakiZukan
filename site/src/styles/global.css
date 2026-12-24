@@ -311,7 +311,13 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-event { position: absolute; left: 14px; top: 38px; right: 14px; margin: 0; font-size: 0.82rem; color: var(--muted); text-shadow: 0 1px 3px #05070f; transition: color 0.3s; }
 .trajectory-event.fresh { color: var(--gold); font-weight: 700; }
 .trajectory-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.trajectory-play, .trajectory-speed { font: inherit; font-weight: 800; color: #05070f; background: var(--type); border: none; border-radius: 999px; min-width: 40px; height: 34px; padding: 0 12px; cursor: pointer; }
-.trajectory-speed { color: var(--text); background: none; border: 1px solid var(--line); font-size: 0.8rem; }
+.trajectory-controls { flex-wrap: wrap; }
+.trajectory-play { font: inherit; font-weight: 800; color: #05070f; background: var(--type); border: none; border-radius: 999px; min-width: 40px; height: 34px; padding: 0 12px; cursor: pointer; }
+.trajectory-speed { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.trajectory-speed span { min-width: 5.2em; }
+.trajectory-speed b { color: var(--text); font-variant-numeric: tabular-nums; }
+.trajectory-speed input { width: 110px; accent-color: var(--type); }
+/* せまい画面では、速さのつまみを2段目に回す */
+@media (max-width: 560px) { .trajectory-controls .trajectory-seek { flex: 1 1 calc(100% - 60px); } .trajectory-speed { margin-left: auto; } }
 .trajectory-seek { flex: 1; min-width: 0; accent-color: var(--type); }
 .trajectory-note { margin: 8px 0 0; font-size: 0.74rem; color: var(--muted); }
