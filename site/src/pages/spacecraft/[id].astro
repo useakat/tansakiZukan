@@ -155,12 +155,7 @@ const media = [
           >
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
-            {model && (
-              <p class="hint3d" hidden>
-                <span class="for-mouse">ドラッグで回転 ・ 右ドラッグで移動 ・ ホイールで拡大</span>
-                <span class="for-touch">指1本で回転 ・ 指2本で移動と拡大</span>
-              </p>
-            )}
+            {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
             {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
           </div>
           <figcaption>
@@ -169,6 +164,24 @@ const media = [
             {!model && craft.image?.silhouette && <>　シルエット：<a href={craft.image.silhouette.source_url} target="_blank" rel="noopener">{craft.image.silhouette.credit}</a> の3Dモデルから作成</>}
           </figcaption>
         </figure>
+      )}
+      {picture && model && (
+        <dialog class="help3d" aria-label="3Dモデルの操作方法">
+          <div class="help3d-head">
+            <b>3Dモデルの操作方法</b>
+            <button type="button" class="help3d-close" aria-label="閉じる">✕</button>
+          </div>
+          <table>
+            <thead><tr><th></th><th>マウス</th><th>スマホ・タブレット</th></tr></thead>
+            <tbody>
+              <tr><th>回転</th><td>ドラッグ</td><td>指1本でドラッグ</td></tr>
+              <tr><th>移動</th><td>右ボタンでドラッグ<br /><small>または Shift を押しながらドラッグ</small></td><td>指2本でドラッグ</td></tr>
+              <tr><th>拡大・縮小</th><td>ホイール</td><td>指2本でつまむ・広げる</td></tr>
+              <tr><th>中心を変える</th><td>見たい所をクリック</td><td>見たい所をタップ</td></tr>
+            </tbody>
+          </table>
+          {model.parts && <p>丸い目印を押すと、その部品の名前と説明が出て、部品が赤くなります。もう一度押すと元に戻ります。</p>}
+        </dialog>
       )}
       <div class="intro">
         <p class="no">No.{zukanNo(craft)}</p>
@@ -500,6 +513,27 @@ const media = [
     if (!button) continue;
     let viewer: HTMLElement | undefined;
 
+    // 操作方法。PC では写真の枠の右に出し、せまい画面では画面の中央に出す。
+    const helpOpen = stage.querySelector<HTMLButtonElement>('.help3d-open');
+    const figure = stage.closest<HTMLElement>('.photo');
+    const help = figure?.parentElement?.querySelector<HTMLDialogElement>('.help3d');
+    helpOpen?.addEventListener('click', () => {
+      if (!help || !figure) return;
+      if (help.open) { help.close(); return; }
+      if (window.matchMedia('(min-width: 761px)').matches) {
+        help.style.left = `${figure.offsetLeft + figure.offsetWidth + 12}px`;
+        help.style.top = `${figure.offsetTop}px`;
+        help.show();
+      } else {
+        help.style.left = '';
+        help.style.top = '';
+        help.showModal();
+      }
+    });
+    help?.querySelector('.help3d-close')?.addEventListener('click', () => help.close());
+    help?.addEventListener('click', (event) => { if (event.target === help) help.close(); }); // 外側（暗い部分）を押したら閉じる
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') help?.close(); });
+
     partsToggle?.addEventListener('click', () => {
       const hidden = stage.classList.toggle('hide-parts');
       partsToggle.setAttribute('aria-pressed', String(!hidden));
@@ -511,8 +545,8 @@ const media = [
       button.setAttribute('aria-pressed', String(showing));
       button.textContent = showing ? '写真にもどる' : '3Dで見る';
       if (partsToggle) partsToggle.hidden = !showing;
-      const hint = stage.querySelector<HTMLElement>('.hint3d');
-      if (hint) hint.hidden = !showing;
+      if (helpOpen) helpOpen.hidden = !showing;
+      if (!showing) help?.close();
       if (!showing || viewer) return;
       await import('@google/model-viewer');
       viewer = document.createElement('model-viewer');

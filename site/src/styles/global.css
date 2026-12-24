@@ -110,12 +110,24 @@ dl.facts dd a:hover { color: var(--type); }
 .hotspot { position: relative; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--type); box-shadow: 0 0 0 3px rgba(5, 7, 15, 0.5); cursor: pointer; transition: opacity 0.2s; }
 /* 裏を向いた目印と、ほかの部品の後ろに隠れた目印は出さない */
 .hotspot:not([data-visible]), .hotspot.occluded { opacity: 0; pointer-events: none; }
-.hint3d { position: absolute; left: 10px; right: 10px; bottom: 46px; z-index: 2; margin: 0; text-align: center; font-size: 0.68rem; color: var(--muted, #9aa3c7); text-shadow: 0 1px 2px #05070f; pointer-events: none; }
-.hint3d .for-touch { display: none; }
-@media (hover: none) and (pointer: coarse) { .hint3d .for-mouse { display: none; } .hint3d .for-touch { display: inline; } }
+.help3d-open { position: absolute; right: 10px; top: 10px; z-index: 3; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+/* 操作方法。PC では写真の枠の右（位置はスクリプトで決める）、せまい画面では中央に出す */
+.entry { position: relative; }
+.help3d { margin: 0; width: min(340px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: #101730; color: var(--text); font-size: 0.8rem; line-height: 1.6; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); z-index: 20; }
+.help3d:modal { margin: auto; }
+.help3d::backdrop { background: rgba(5, 7, 15, 0.7); }
+.help3d-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.help3d-head b { font-size: 0.92rem; color: var(--gold); }
+.help3d-close { font: inherit; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 999px; width: 28px; height: 28px; cursor: pointer; }
+.help3d table { width: 100%; border-collapse: collapse; }
+.help3d th, .help3d td { text-align: left; vertical-align: top; padding: 6px 6px 6px 0; border-top: 1px solid var(--line); font-weight: 400; }
+.help3d thead th { border-top: none; color: var(--muted); font-size: 0.72rem; }
+.help3d tbody th { white-space: nowrap; font-weight: 700; }
+.help3d small { color: var(--muted); }
+.help3d p { margin: 10px 0 0; color: var(--muted); }
 .hide-parts .hotspot { display: none; }
 .hotspot[aria-expanded="true"] { background: var(--gold); transform: scale(1.25); }
-.part-info { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 2; padding: 8px 12px; border-radius: 12px; background: rgba(16, 23, 48, 0.92); border: 1px solid var(--line); font-size: 0.8rem; line-height: 1.55; color: var(--text); }
+.part-info { position: absolute; left: 10px; right: 96px; top: 10px; z-index: 2; padding: 8px 12px; border-radius: 12px; background: rgba(16, 23, 48, 0.92); border: 1px solid var(--line); font-size: 0.8rem; line-height: 1.55; color: var(--text); }
 .part-info b { display: block; font-size: 0.9rem; color: var(--gold); }
 .photo-stage:not(.show-3d) .part-info, .hide-parts .part-info { display: none; }
 .photo figcaption { font-size: 0.72rem; color: var(--muted); padding: 6px 12px; background: var(--panel); }
