@@ -3,7 +3,7 @@
 import { loadAll, visibleEdges, visibleOpenQuestions, visibleScience, withBase } from '../lib/data';
 
 // 文章ではない項目（ID、出典の番号、ファイル名、座標など）
-const SKIP = new Set(['source', 'known_source', 'from', 'to', 'id', 'relation', 'destination', 'confirmed', 'file', 'credit', 'source_url', 'position', 'normal', 'region', 'date', 'year', 'found_year', 'known_year', 'when', 'matched']);
+const SKIP = new Set(['alt', 'source', 'known_source', 'from', 'to', 'id', 'relation', 'destination', 'confirmed', 'file', 'credit', 'source_url', 'position', 'normal', 'region', 'date', 'year', 'found_year', 'known_year', 'when', 'matched']);
 
 /** 値の中の文章（文字列）を、項目名を問わず順に集める */
 function texts(value: unknown, out: string[] = []): string[] {
@@ -18,18 +18,29 @@ function texts(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
+/** 指定した項目だけを取り出す（画面に出していない覚え書きを検索に入れないため） */
+function pick(items: unknown[] | undefined, keys: string[]): unknown[] {
+  return (items ?? []).map((item) => keys.map((key) => (item as Record<string, unknown>)[key]));
+}
+/** 出典の番号（s1 など）は、画面ではリンクになる記号なので検索用の文からは外す */
+const clean = (text: string) => text.replace(/（?\bs\d+\b）?/g, '').replace(/\s+/g, ' ').trim();
+
 export function GET() {
   const pages = loadAll().map((craft) => ({
     ja: craft.name.ja,
     href: withBase(`/spacecraft/${craft.id}/`),
     // [どの節か, 文章]
+    // 画面に出している文章だけを入れる。進化系統・部品の note（根拠の覚え書き）は画面に出さないので入れない
     texts: [
       ...texts(craft.copy).map((text) => ['解説', text]),
-      ...texts(craft.events).map((text) => ['旅の記録', text]),
-      ...texts(visibleEdges(craft)).map((text) => ['進化系統', text]),
-      ...texts([visibleScience(craft), visibleOpenQuestions(craft)]).map((text) => ['探査のバトン', text]),
-      ...texts(craft.image?.model?.parts).map((text) => ['3Dモデルの部品', text]),
-    ],
+      ...texts(pick(craft.events, ['label', 'note'])).map((text) => ['旅の記録', text]),
+      ...texts(pick(visibleEdges(craft), ['name', 'what'])).map((text) => ['進化系統', text]),
+      ...texts([
+        pick(visibleScience(craft), ['topic', 'known', 'question', 'answer']),
+        pick(visibleOpenQuestions(craft), ['topic', 'found', 'question', 'planned']),
+      ]).map((text) => ['探査のバトン', text]),
+      ...texts(pick(craft.image?.model?.parts, ['name', 'text'])).map((text) => ['3Dモデルの部品', text]),
+    ].map(([where, text]) => [where, clean(text)]).filter(([, text]) => text),
   }));
   return new Response(JSON.stringify(pages), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 }
