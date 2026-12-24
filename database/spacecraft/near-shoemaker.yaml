@@ -30,6 +30,18 @@ events:
   - { date: 2001-02-12, label: エロスの表面に着陸, source: s1, note: "19:44（世界時）" }
   - { date: 2001-02-28, label: 最後の交信, source: s1 }
 
+trajectory:
+  horizons_id: "-93"
+  start: 1996-02-20
+  end: 2000-02-14
+  step_days: 3
+  bodies:
+    - earth
+    - mars
+    - { id: mathilde, horizons: "253;" }
+    - { id: eros, horizons: "433;" }
+  source: s6
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/near-shoemaker/
@@ -59,6 +71,12 @@ sources:
     url: https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V19-N02/19-02-Mosher.pdf
     title: Design, Development, and Flight of the NEAR Propulsion System（Johns Hopkins APL Technical Digest, Vol. 19, No. 2）
     publisher: ジョンズ・ホプキンス大学応用物理研究所（APL）
+    official: true
+    accessed: 2026-12-24
+  s6:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 

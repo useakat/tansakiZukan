@@ -10,12 +10,16 @@
       start: 1997-10-16             # 図を始める日（Horizons にデータがある日から）
       end: 2004-07-01               # 図を終える日
       step_days: 4                  # 位置を取る間隔（日）
-      bodies: [venus, earth, jupiter, saturn]   # 一緒に描く惑星
+      bodies:                       # 一緒に描く天体
+        - venus                     # 惑星は名前だけ
+        - { id: eros, horizons: "433;" }                           # 小惑星・彗星は、Horizons での指定を書く
+        - { id: comet, horizons: "DES=19P;CAP", name: ボレリー彗星 }  # name は図に出す名前（省くと id の表示名）
       source: s9
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
-- planets[].orbit は、その惑星が太陽を1周する間の位置（軌道の輪を描くため）。
+- planets[].orbit は、その天体が太陽を1周する間の位置（軌道の輪を描くため）。
+  小惑星・彗星の1周の日数は、Horizons の軌道要素（PR）から取る。
 - 取得した値は加工しない（小数4桁に丸めるだけ）。
 """
 import json
@@ -38,10 +42,10 @@ ORBIT_POINTS = 120
 INTERVAL_SEC = 1
 
 
-def horizons(command: str, start: str, stop: str, step: str) -> list[tuple[float, float]]:
-    """黄道面の (x, y) を天文単位で返す。"""
+def query(command: str, kind: str, start: str, stop: str, step: str) -> list[list[str]]:
+    """Horizons に問い合わせ、$$SOE〜$$EOE の行をカンマで分けて返す。kind は VECTORS か ELEMENTS。"""
     params = {
-        "format": "text", "COMMAND": f"'{command}'", "EPHEM_TYPE": "'VECTORS'", "CENTER": "'500@10'",
+        "format": "text", "COMMAND": f"'{command}'", "EPHEM_TYPE": f"'{kind}'", "CENTER": "'500@10'",
         "REF_PLANE": "'ECLIPTIC'", "START_TIME": f"'{start}'", "STOP_TIME": f"'{stop}'", "STEP_SIZE": f"'{step}'",
         "VEC_TABLE": "'1'", "OUT_UNITS": "'AU-D'", "CSV_FORMAT": "'YES'",
     }
@@ -51,10 +55,21 @@ def horizons(command: str, start: str, stop: str, step: str) -> list[tuple[float
     text = subprocess.run(args, capture_output=True, check=False).stdout.decode("utf-8", "replace")
     if "$$SOE" not in text:
         tail = " / ".join(line.strip() for line in text.strip().splitlines()[-4:])
-        sys.exit(f"Horizons から位置を取得できない（{command}, {start}〜{stop}）: {tail}")
+        sys.exit(f"Horizons から取得できない（{command}, {kind}, {start}〜{stop}）: {tail}")
     rows = text.split("$$SOE")[1].split("$$EOE")[0].strip().splitlines()
     time.sleep(INTERVAL_SEC)
-    return [(round(float(c[2]), 4), round(float(c[3]), 4)) for c in (row.split(",") for row in rows)]
+    return [row.split(",") for row in rows]
+
+
+def horizons(command: str, start: str, stop: str, step: str) -> list[tuple[float, float]]:
+    """黄道面の (x, y) を天文単位で返す。"""
+    return [(round(float(c[2]), 4), round(float(c[3]), 4)) for c in query(command, "VECTORS", start, stop, step)]
+
+
+def period_days(command: str, start: date) -> float:
+    """小惑星・彗星が太陽を1周する日数（軌道要素の PR。列は EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR の順）。"""
+    row = query(command, "ELEMENTS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d")[0]
+    return float(row[13])
 
 
 def main() -> int:
@@ -71,16 +86,26 @@ def main() -> int:
         sys.exit("trajectory.start / end は日付（YYYY-MM-DD）で、end が後であること")
     craft = horizons(str(conf["horizons_id"]), start.isoformat(), end.isoformat(), f"{step} d")
     planets = []
-    for body in conf.get("bodies", []):
-        if body not in BODIES:
-            sys.exit(f"bodies の {body} は未対応（対応: {', '.join(BODIES)}）")
-        number, period = BODIES[body]
+    for item in conf.get("bodies", []):
+        if isinstance(item, dict):  # 小惑星・彗星
+            body, number = item["id"], str(item["horizons"])
+            period = period_days(number, start)
+        elif item in BODIES:
+            body = item
+            number, period = BODIES[body]
+        else:
+            sys.exit(f"bodies の {item} は惑星の名前でない。小惑星・彗星は {{ id: ..., horizons: ... }} の形で書く（惑星: {', '.join(BODIES)}）")
         path = horizons(number, start.isoformat(), end.isoformat(), f"{step} d")
         if len(path) != len(craft):
             sys.exit(f"{body} の点の数が探査機と合わない（{len(path)} / {len(craft)}）")
         ring_end = start + timedelta(days=round(period))
         ring = horizons(number, start.isoformat(), ring_end.isoformat(), str(ORBIT_POINTS))
-        planets.append({"id": body, "path": path, "orbit": ring})
+        entry = {"id": body, "path": path, "orbit": ring}
+        if isinstance(item, dict):
+            entry["small"] = True
+            if item.get("name"):
+                entry["name"] = item["name"]
+        planets.append(entry)
     out = {
         "id": craft_id, "start": start.isoformat(), "end": end.isoformat(), "step_days": step,
         "source": "NASA/JPL Horizons", "craft": craft, "planets": planets,

@@ -2,6 +2,8 @@
 // 旅の軌道：太陽を中心に上から見た、動く軌道図。
 // 位置のデータは scripts/fetch_trajectory.py が NASA/JPL Horizons から取得した site/src/trajectories/<id>.json。
 
+import { destinationLabel } from '../lib/labels';
+
 interface Props {
   id: string;
   name: string;
@@ -24,7 +26,8 @@ const payload = data && {
   launch: launchAt ? new Date(launchAt).toISOString().slice(0, 10) : null,
   step: data.step_days,
   craft: data.craft,
-  planets: data.planets.map((planet: any) => ({ name: NAMES[planet.id] ?? planet.id, color: COLORS[planet.id] ?? '#cccccc', path: planet.path, orbit: planet.orbit })),
+  // 小惑星・彗星は、データに name があればそれ、なければ行き先の表示名。色は白っぽい灰色
+  planets: data.planets.map((planet: any) => ({ name: planet.name ?? NAMES[planet.id] ?? destinationLabel(planet.id), color: COLORS[planet.id] ?? '#cfd3e6', path: planet.path, orbit: planet.orbit })),
   // 図の期間に入るできごとだけ。at は「何点目か」（小数）
   events: events
     .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= endAt)

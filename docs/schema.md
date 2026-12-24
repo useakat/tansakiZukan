@@ -292,7 +292,10 @@ trajectory:
   start: 1997-10-16             # 図を始める日。Horizons にデータがある日（打ち上げの翌日など）から
   end: 2004-07-01               # 図を終える日（到着日など）
   step_days: 5                  # 位置を取る間隔（日）。start〜end の日数を割り切れる値にすると、最後の点が end の日になる
-  bodies: [venus, earth, mars, jupiter, saturn]   # 一緒に描く惑星。スイングバイした惑星と目的地に加え、その間にある惑星も入れる（できごとがなくても、位置の目安になる）
+  bodies:                       # 一緒に描く天体。スイングバイした惑星と目的地に加え、その間にある惑星も入れる
+    - earth                     # 惑星は名前だけ（mercury〜neptune）
+    - { id: eros, horizons: "433;" }                              # 小惑星・彗星は、Horizons での指定を書く（番号つき小惑星は「番号;」）
+    - { id: comet, horizons: "DES=19P;CAP", name: ボレリー彗星 }  # 彗星は「DES=符号;CAP」。name は図に出す名前（省くと id の表示名）
   source: s9                    # Horizons を sources に登録しておく
 ```
 

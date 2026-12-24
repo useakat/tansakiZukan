@@ -30,6 +30,18 @@ events:
   - { date: 2001-09-22, label: ボレリー彗星をフライバイ, source: s1, note: 核から約2171kmを通り、核の姿を撮影した }
   - { date: 2001-12-18, label: イオンエンジンを止め、運用終了, source: s1 }
 
+trajectory:
+  horizons_id: "-30"
+  start: 1998-10-26
+  end: 2001-12-15
+  step_days: 3
+  bodies:
+    - earth
+    - mars
+    - { id: braille, horizons: "9969;" }
+    - { id: comet, horizons: "DES=19P;CAP", name: ボレリー彗星 }
+  source: s5
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/deep-space-1/
@@ -52,6 +64,12 @@ sources:
   s4:
     url: https://www.jpl.nasa.gov/news/press_kits/ds1launch.pdf
     title: Deep Space 1 Launch Press Kit（打ち上げ時のプレスキット、1998年10月）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-24
+  s5:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
     publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
