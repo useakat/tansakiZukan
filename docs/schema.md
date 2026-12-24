@@ -131,7 +131,7 @@ image:
     alt: 小惑星に接近するはやぶさ2の想像図
     focus: "45% 50%"            # 切り抜くときの中心（左からの%、上からの%）。省略時は中央
   gallery: []
-  model:                        # 任意。3Dモデル（site/public/models/ に置いた .glb）。あると、写真の枠に「3Dで見る」ボタンが出る
+  model:                        # 任意。3Dモデル（site/public/models/ に置いた .glb）。あると、写真の枠に「機体を3Dで見る」ボタンが出る
     file: cassini_v2.glb        # region を変えたら、scripts/split_model_parts.py で面を分け直したモデルを作り直す（素材名「part<番号>:…」で色を変えるため）
     credit: NASA VTAD
     license: NASA Media Usage Guidelines

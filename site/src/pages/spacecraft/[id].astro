@@ -162,8 +162,12 @@ const media = [
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
             {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
-            {craft.trajectory && <button type="button" class:list={['trajectory-open', { 'with-3d': model }]}>旅の軌道を見る</button>}
-            {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
+            {(model || craft.trajectory) && (
+              <div class="stage-actions">
+                {craft.trajectory && <button type="button" class="trajectory-open">旅の軌道を見る</button>}
+                {model && <button type="button" class="view3d" aria-pressed="false">機体を3Dで見る</button>}
+              </div>
+            )}
           </div>
           <figcaption>
             画像：<a href={picture.source_url} target="_blank" rel="noopener">{picture.credit}</a>
@@ -543,7 +547,7 @@ const media = [
     open.addEventListener('click', () => show(true));
     block.querySelector('.trajectory-close')!.addEventListener('click', () => show(false));
   }
-  // 「3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
+  // 「機体を3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
   interface Part { name: string; text?: string; position: string; normal?: string; no: number; boxes: number[][] }
   for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
     const button = stage.querySelector<HTMLButtonElement>('.view3d');
@@ -581,7 +585,7 @@ const media = [
     button.addEventListener('click', async () => {
       const showing = stage.classList.toggle('show-3d');
       button.setAttribute('aria-pressed', String(showing));
-      button.textContent = showing ? '写真にもどる' : '3Dで見る';
+      button.textContent = showing ? '写真にもどる' : '機体を3Dで見る';
       if (partsToggle) partsToggle.hidden = !showing;
       if (helpOpen) helpOpen.hidden = !showing;
       if (!showing) help?.close();
@@ -696,8 +700,8 @@ const media = [
       };
       viewer.addEventListener('load', updateOccluded);
       window.setInterval(updateOccluded, 200);
-      stage.insertBefore(viewer, stage.querySelector('.parts-toggle, .view3d'));
-      if (parts.length > 0) stage.insertBefore(info, stage.querySelector('.parts-toggle, .view3d'));
+      stage.insertBefore(viewer, stage.querySelector('.parts-toggle, .stage-actions'));
+      if (parts.length > 0) stage.insertBefore(info, stage.querySelector('.parts-toggle, .stage-actions'));
     });
   }
 </script>
