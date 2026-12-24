@@ -1,77 +1,66 @@
 ---
 // 旅の軌道：太陽を中心に上から見た、動く軌道図。
-// 位置のデータは scripts/fetch_trajectory.py が NASA/JPL Horizons から取得した site/src/trajectories/<id>.json。
-
-import { destinationLabel } from '../lib/labels';
+// 位置のデータは /trajectories/<id>.json（site/src/lib/trajectory.ts が作る）。図が画面に出たときに初めて読み込む。
+import { withBase } from '../lib/data';
 
 interface Props {
   id: string;
   name: string;
-  events: { date: string; label: string }[];
   sourceNo: number;
-  /** 打ち上げ日（ミリ秒）。あれば、打ち上げからの経過時間を出す */
-  launchAt?: number;
 }
-const { id, name, events, sourceNo, launchAt } = Astro.props;
-const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 'default' }) as Record<string, any>;
-const data = files[`../trajectories/${id}.json`];
-const DAY = 24 * 3600 * 1000;
-const startAt = data ? new Date(data.start).getTime() : 0;
-const endAt = data ? new Date(data.end).getTime() : 0;
-const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
-const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', earth: '#5aa9ff', mars: '#e0694a', jupiter: '#d9a066', saturn: '#e6d08a', uranus: '#9ad8de', neptune: '#6f8dff' };
-const payload = data && {
-  name,
-  start: data.start,
-  launch: launchAt ? new Date(launchAt).toISOString().slice(0, 10) : null,
-  step: data.step_days,
-  craft: data.craft,
-  // 小惑星・彗星は、データに name があればそれ、なければ行き先の表示名。色は白っぽい灰色
-  planets: data.planets.map((planet: any) => ({ name: planet.name ?? NAMES[planet.id] ?? destinationLabel(planet.id), color: COLORS[planet.id] ?? '#cfd3e6', path: planet.path, orbit: planet.orbit })),
-  // 図の期間に入るできごとだけ。at は「何点目か」（小数）
-  events: events
-    .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= endAt)
-    // 位置は step_days おきなので、最後の点が終わりの日より少し前になる。終わりの日のできごとは最後の点に合わせる
-    .map((event) => ({ label: event.label, date: event.date, at: Math.min((new Date(event.date).getTime() - startAt) / DAY / data.step_days, data.craft.length - 1) })),
-};
+const { id, name, sourceNo } = Astro.props;
 ---
-{payload && (
-  <div class="trajectory">
-    <div class="trajectory-clock">
-      <p class="trajectory-date" aria-live="off"></p>
-      <p class="trajectory-elapsed"></p>
-    </div>
-    <div class="trajectory-view">
-      <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
-      <p class="trajectory-banner" hidden><small></small><b></b></p>
-      <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
-        <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
-        <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
-        <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
-      </div>
-    </div>
-    <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
-    <div class="trajectory-controls">
-      <button type="button" class="trajectory-play" aria-label="再生">▶</button>
-      <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
-      <label class="trajectory-speed">
-        <span>速さ <b>×1</b></span>
-        <input type="range" min="-2" max="3" step="0.5" value="0" aria-label="再生の速さ" />
-      </label>
-    </div>
-    <p class="trajectory-note">
-      太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
-    </p>
-    <script type="application/json" set:html={JSON.stringify(payload)}></script>
+<div class="trajectory" data-src={withBase(`/trajectories/${id}.json`)}>
+  <div class="trajectory-clock">
+    <p class="trajectory-date" aria-live="off"></p>
+    <p class="trajectory-elapsed"></p>
   </div>
-)}
+  <div class="trajectory-view">
+    <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
+    <p class="trajectory-status"></p>
+    <p class="trajectory-banner" hidden><small></small><b></b></p>
+    <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
+      <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
+      <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
+      <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
+    </div>
+  </div>
+  <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
+  <div class="trajectory-controls">
+    <button type="button" class="trajectory-play" aria-label="再生">▶</button>
+    <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
+    <label class="trajectory-speed">
+      <span>速さ <b>×1</b></span>
+      <input type="range" min="-2" max="3" step="0.5" value="0" aria-label="再生の速さ" />
+    </label>
+  </div>
+  <p class="trajectory-note">
+    太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
+  </p>
+</div>
 
 <script>
   interface Body { name: string; color: string; path: number[][]; orbit: number[][] }
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[] }
 
+  // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
-    const data: Payload = JSON.parse(root.querySelector('script[type="application/json"]')!.textContent!);
+    const status = root.querySelector<HTMLElement>('.trajectory-status')!;
+    let asked = false;
+    const load = () => {
+      asked = true;
+      status.textContent = '読み込み中…';
+      fetch(root.dataset.src!)
+        .then((res) => { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+        .then((data: Payload) => { status.hidden = true; start(root, data); })
+        .catch(() => { asked = false; status.textContent = '読み込めませんでした。'; const retry = Object.assign(document.createElement('button'), { type: 'button', textContent: 'もう一度' }); retry.addEventListener('click', load); status.append(' ', retry); });
+    };
+    new IntersectionObserver((entries, observer) => {
+      if (entries.some((entry) => entry.isIntersecting) && !asked) { observer.disconnect(); load(); }
+    }).observe(root);
+  }
+
+  function start(root: HTMLElement, data: Payload) {
     const canvas = root.querySelector('canvas')!;
     const ctx = canvas.getContext('2d')!;
     const dateLabel = root.querySelector<HTMLElement>('.trajectory-date')!;

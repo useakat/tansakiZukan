@@ -150,7 +150,7 @@ const media = [
     <a class="back" href={withBase('/')}>← 図鑑にもどる</a>
 
     <div class="entry">
-      {picture && (
+      {(picture || craft.trajectory) && (
         <figure class="photo">
           <div
             class="photo-stage"
@@ -159,7 +159,9 @@ const media = [
             data-camera={model?.camera}
             data-parts={model?.parts ? JSON.stringify(model.parts.map(({ region, note, ...part }) => ({ ...part, no: sourceNo(part.source), boxes: (region ?? []).map((r) => r.box) }))) : undefined}
           >
-            <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
+            {picture
+              ? <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
+              : <div class="photo-empty"><span>写真は準備中</span></div>}
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
             {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
             {(model || craft.trajectory) && (
@@ -169,11 +171,13 @@ const media = [
               </div>
             )}
           </div>
-          <figcaption>
-            画像：<a href={picture.source_url} target="_blank" rel="noopener">{picture.credit}</a>
-            {model && <>　3Dモデル：<a href={model.source_url} target="_blank" rel="noopener">{model.credit}</a></>}
-            {!model && craft.image?.silhouette && <>　シルエット：<a href={craft.image.silhouette.source_url} target="_blank" rel="noopener">{craft.image.silhouette.credit}</a> の3Dモデルから作成</>}
-          </figcaption>
+          {picture && (
+            <figcaption>
+              画像：<a href={picture.source_url} target="_blank" rel="noopener">{picture.credit}</a>
+              {model && <>　3Dモデル：<a href={model.source_url} target="_blank" rel="noopener">{model.credit}</a></>}
+              {!model && craft.image?.silhouette && <>　シルエット：<a href={craft.image.silhouette.source_url} target="_blank" rel="noopener">{craft.image.silhouette.credit}</a> の3Dモデルから作成</>}
+            </figcaption>
+          )}
         </figure>
       )}
       {picture && model && (
@@ -194,13 +198,13 @@ const media = [
           {model.parts && <p>丸い目印を押すと、その部品の名前と説明が出て、部品が赤くなります。もう一度押すと元に戻ります。</p>}
         </dialog>
       )}
-      {picture && craft.trajectory && (
+      {craft.trajectory && (
         <section class="entry-trajectory panel" hidden>
           <div class="entry-trajectory-head">
             <h2>旅の軌道</h2>
             <button type="button" class="trajectory-close">✕ 写真にもどる</button>
           </div>
-          <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} launchAt={launchAt} />
+          <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} />
         </section>
       )}
       <div class="intro">
@@ -426,15 +430,6 @@ const media = [
           )}
         </div>
         ))}
-      </section>
-    )}
-
-    {craft.trajectory && !picture && (
-      <section class="block">
-        <h2>旅の軌道</h2>
-        <div class="panel">
-          <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} launchAt={launchAt} />
-        </div>
       </section>
     )}
 
