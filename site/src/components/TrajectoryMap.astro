@@ -47,7 +47,7 @@ const payload = data && {
         <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
       </div>
     </div>
-    <ol class="trajectory-events" style={`--n: ${payload.events.length}`} aria-label="これまでのできごと"></ol>
+    <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
     <div class="trajectory-controls">
       <button type="button" class="trajectory-play" aria-label="再生">▶</button>
       <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />

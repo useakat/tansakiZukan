@@ -332,8 +332,8 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-events time { display: inline-block; min-width: 7.6em; font-variant-numeric: tabular-nums; }
 .trajectory-events li { transition: color 0.3s; }
 .trajectory-events li.fresh { color: var(--gold); font-weight: 700; }
-/* せまい画面では図に重なるので、できごとの一覧を図の下に置く（再生中に下の段が動かないよう、行数ぶんの高さを先に取る） */
-@media (max-width: 760px) { .trajectory-events { position: static; padding: 8px 14px 10px; min-height: calc(var(--n) * 1.6em); box-sizing: content-box; } }
+/* せまい画面では図に重なるので、できごとの一覧を図の下に置く。高さは出ている行数ぶんだけ */
+@media (max-width: 760px) { .trajectory-events { position: static; } .trajectory-events:empty { display: none; } }
 .trajectory { position: relative; }
 .trajectory-play { width: 46px; padding: 0; }
 @media (max-width: 760px) { .trajectory-events { padding: 8px 2px 0; } }
