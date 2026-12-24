@@ -94,6 +94,8 @@ const years = operatingYears(craft);
 // スタッツ（最大4つ）。値を出せないものは並べない。
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
 const dateOf = (key: string) => (craft.facts[key]?.value ? new Date(String(craft.facts[key].value)).getTime() : undefined);
+// 年数は小数1桁。ちょうどの値は「35.0」ではなく「35」と出す
+const yearsText = (ms: number) => String(Number((ms / YEAR_MS).toFixed(1)));
 const launchAt = dateOf('launch_date');
 const arrivalAt = dateOf('arrival_date');
 const ended = Boolean(craft.facts.end_date?.value);
@@ -104,8 +106,8 @@ if (years !== undefined) stats.push({ value: String(years), unit: '年', label: 
 if (ended && launchAt) stats.push({ value: String(Math.floor((Date.now() - launchAt) / YEAR_MS)), unit: '年前', label: '打ち上げ' });
 // 星間空間に出た機体は、最初の目的地までではなく、星間空間までの年数を出す
 const interstellarAt = dateOf('interstellar_date');
-if (launchAt && interstellarAt) stats.push({ value: ((interstellarAt - launchAt) / YEAR_MS).toFixed(1), unit: '年', label: `${destinationLabel('interstellar')}までの旅` });
-else if (launchAt && arrivalAt) stats.push({ value: ((arrivalAt - launchAt) / YEAR_MS).toFixed(1), unit: '年', label: `${destinationLabel((craft.facts.arrival_date?.at as string | undefined) ?? firstDestination)}までの旅` });
+if (launchAt && interstellarAt) stats.push({ value: yearsText(interstellarAt - launchAt), unit: '年', label: `${destinationLabel('interstellar')}までの旅` });
+else if (launchAt && arrivalAt) stats.push({ value: yearsText(arrivalAt - launchAt), unit: '年', label: `${destinationLabel((craft.facts.arrival_date?.at as string | undefined) ?? firstDestination)}までの旅` });
 if (signal) stats.push({ value: signal.value, unit: signal.unit, label: '電波が地球に届くまで' });
 
 function factText(key: string, value: unknown): string {
