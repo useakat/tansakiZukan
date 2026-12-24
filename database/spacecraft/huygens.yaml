@@ -27,6 +27,20 @@ events:
   - { date: 2005-01-14, label: タイタンの大気に突入し、パラシュートで降下, source: s4, note: 高度1270kmから、2時間27分かけて降りた }
   - { date: 2005-01-14, label: 衛星タイタンの表面に着陸, source: s2, note: 世界時の11時30分ごろ。着陸後も1時間10分、データを送り続けた }
 
+trajectory:
+  horizons_id: "-82"
+  start: 1997-10-17
+  end: 2005-01-14
+  step_days: 6
+  bodies:
+    - venus
+    - earth
+    - mars
+    - jupiter
+    - saturn
+  source: s11
+  note: ホイヘンス単独の位置のデータは切り離し後の20日間しかないため、全期間をカッシーニ（-82）の位置で描く。切り離し後の両者の差は 0.0005 天文単位より小さく（2005-01-14 の Horizons の値で確認）、図では見分けられない
+
 sources:
   s1:
     url: https://sci.esa.int/web/cassini-huygens/-/47052-huygens
@@ -86,6 +100,12 @@ sources:
     url: https://www.esa.int/Science_Exploration/Space_Science/Cassini-Huygens/Huygens_spacecraft
     title: Huygens spacecraft
     publisher: ESA
+    official: true
+    accessed: 2026-12-24
+  s11:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 

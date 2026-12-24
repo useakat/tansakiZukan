@@ -103,7 +103,7 @@ export interface Spacecraft {
   facts: Record<string, Fact>;
   events?: { date: string; label: string; source: string; note?: string }[];
   /** 動く軌道図。位置のデータは scripts/fetch_trajectory.py が site/src/trajectories/<id>.json に作る */
-  trajectory?: { horizons_id: string; start: string; end: string; step_days?: number; bodies?: (string | { id: string; horizons: string; name?: string })[]; source: string };
+  trajectory?: { horizons_id: string; start: string; end: string; step_days?: number; bodies?: (string | { id: string; horizons: string; name?: string })[]; source: string; note?: string };
   sources: Record<string, Source>;
   copy: {
     catchcopy: string;

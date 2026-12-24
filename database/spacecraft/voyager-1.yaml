@@ -36,6 +36,21 @@ events:
   - { date: 2026-10-20, label: 2日間とだえていた通信が自然に回復, source: s5 }
   - { date: 2026-11-18, label: 地球から1光日の距離に到達, source: s5 }
 
+trajectory:
+  horizons_id: "-31"
+  start: 1977-09-08
+  end: 2012-08-25
+  step_days: 10
+  bodies:
+    - earth
+    - mars
+    - jupiter
+    - saturn
+    - uranus
+    - neptune
+  source: s9
+  note: 終わりは星間空間に入った日。天王星と海王星は訪れていないが、遠さの目安として軌道を描く
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/voyager/voyager-1/
@@ -83,6 +98,12 @@ sources:
     url: https://science.nasa.gov/mission/voyager/frequently-asked-questions/
     title: "Voyager: Frequently Asked Questions"
     publisher: NASA
+    official: true
+    accessed: 2026-12-24
+  s9:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 

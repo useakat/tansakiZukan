@@ -27,6 +27,16 @@ events:
   - { date: 2018-06-10, label: 最後の交信, source: s1 }
   - { date: 2019-02-13, label: 運用終了を宣言, source: s1 }
 
+trajectory:
+  horizons_id: "-253"
+  start: 2003-07-10
+  end: 2004-01-24
+  step_days: 1
+  bodies:
+    - earth
+    - mars
+  source: s5
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/mer-opportunity/
@@ -50,6 +60,12 @@ sources:
     url: https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2003-032A
     title: Mars Exploration Rover B (Opportunity)
     publisher: NASA NSSDCA
+    official: true
+    accessed: 2026-12-24
+  s5:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 

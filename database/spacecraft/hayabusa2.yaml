@@ -30,6 +30,19 @@ events:
   - { date: 2020-12-06, label: 地球帰還（カプセル着地）, source: s1 }
   - { date: 2026-07-05, label: 小惑星トリフネをフライバイ, source: s1 }
 
+trajectory:
+  horizons_id: "-37"
+  start: 2014-12-05
+  end: 2026-07-05
+  step_days: 5
+  bodies:
+    - earth
+    - mars
+    - { id: ryugu, horizons: "162173;" }
+    - { id: torifune, horizons: "98943;" }
+  source: s4
+  note: 終わりは小惑星トリフネをフライバイした日
+
 sources:
   s1:
     url: https://www.isas.jaxa.jp/missions/spacecraft/current/hayabusa2.html
@@ -47,6 +60,12 @@ sources:
     url: https://www.hayabusa2.jaxa.jp/news/status/
     title: 運用状況報告（2026/6/24-2026/12/8）
     publisher: JAXA はやぶさ２プロジェクト
+    official: true
+    accessed: 2026-12-24
+  s4:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 

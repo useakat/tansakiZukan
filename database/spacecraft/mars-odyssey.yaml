@@ -28,6 +28,16 @@ events:
   - { date: 2004-08, label: 主任務を完了, source: s1, note: その後も22年あまり、延長して運用を続けた }
   - { date: 2026-12-07, label: 終了のコマンドを送り、運用を終える, source: s1, note: 打ち上げから四半世紀、10万周回を超えていた }
 
+trajectory:
+  horizons_id: "-53"
+  start: 2001-04-09
+  end: 2001-10-24
+  step_days: 1
+  bodies:
+    - earth
+    - mars
+  source: s5
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/odyssey/
@@ -51,6 +61,12 @@ sources:
     url: https://pds.nasa.gov/data/pds3/releases/latest/2026/202607-naif/ODY-M-SPICE-6-V1.0/zzold/insthost.cat
     title: 2001 Mars Odyssey Instrument Host Overview（NASA Planetary Data System）
     publisher: NASA PDS
+    official: true
+    accessed: 2026-12-24
+  s5:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 

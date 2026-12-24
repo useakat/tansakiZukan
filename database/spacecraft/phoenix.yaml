@@ -32,6 +32,16 @@ events:
   - { date: 2008-09-12, label: 新しい土の試料を、水に溶かして調べる装置に投入, source: s1 }
   - { date: 2008-11-02, label: 最後の信号, source: s1, note: 夏が終わって太陽光が弱まり、電力が尽きた }
 
+trajectory:
+  horizons_id: "-84"
+  start: 2007-08-05
+  end: 2008-05-25
+  step_days: 1
+  bodies:
+    - earth
+    - mars
+  source: s6
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/mars-phoenix/
@@ -61,6 +71,12 @@ sources:
     url: https://www.jpl.nasa.gov/news/press_kits/phoenix-landing.pdf
     title: Phoenix Landing Press Kit
     publisher: NASA
+    official: true
+    accessed: 2026-12-24
+  s6:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と天体の位置のデータ）
+    publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
 
