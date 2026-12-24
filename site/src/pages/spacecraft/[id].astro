@@ -102,7 +102,7 @@ const signal = firstDestination ? DESTINATION_SIGNAL[firstDestination] : undefin
 const stats: { value: string; unit: string; label: string }[] = [];
 if (years !== undefined) stats.push({ value: String(years), unit: '年', label: ended ? '活動した年数' : '打ち上げから' });
 if (ended && launchAt) stats.push({ value: String(Math.floor((Date.now() - launchAt) / YEAR_MS)), unit: '年前', label: '打ち上げ' });
-if (launchAt && arrivalAt) stats.push({ value: ((arrivalAt - launchAt) / YEAR_MS).toFixed(1), unit: '年', label: `${destinationLabel(firstDestination)}までの旅` });
+if (launchAt && arrivalAt) stats.push({ value: ((arrivalAt - launchAt) / YEAR_MS).toFixed(1), unit: '年', label: `${destinationLabel((craft.facts.arrival_date?.at as string | undefined) ?? firstDestination)}までの旅` });
 if (signal) stats.push({ value: signal.value, unit: signal.unit, label: '電波が地球に届くまで' });
 
 function factText(key: string, value: unknown): string {
@@ -151,7 +151,7 @@ const media = [
             data-model={model ? withBase(`/models/${model.file}`) : undefined}
             data-name={craft.name.ja}
             data-camera={model?.camera}
-            data-parts={model?.parts ? JSON.stringify(model.parts.map(({ region, ...part }) => ({ ...part, no: sourceNo(part.source) }))) : undefined}
+            data-parts={model?.parts ? JSON.stringify(model.parts.map(({ region, note, ...part }) => ({ ...part, no: sourceNo(part.source) }))) : undefined}
           >
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}

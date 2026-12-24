@@ -6,6 +6,7 @@
 
 - robots.txt で禁止されたパスは取得しない。
 - 複数 URL を渡したときは 3 秒ずつ間隔を空ける。
+- PDF は pdftotext で本文に直す。
 - 保存するのは本文テキストだけ。事実（日付・数値・名称）の確認に使い、文章は転載しない。
 """
 import html
@@ -81,9 +82,24 @@ def to_text(page: str) -> str:
 
 
 def out_path(url: str) -> Path:
+    """保存先。?id=… のような問い合わせ部分も名前に入れる（NSSDCA のように、
+    同じパスで ?id= だけが違うページが、同じ名前で上書きされるのを防ぐ）。"""
     parts = urlparse(url)
     slug = re.sub(r"[^A-Za-z0-9._-]+", "_", parts.path.strip("/")) or "index"
-    return OUT_DIR / f"{parts.netloc}__{slug[:120]}.txt"
+    query = re.sub(r"[^A-Za-z0-9._-]+", "_", parts.query).strip("_")
+    name = slug[:120] + (f"__{query[:60]}" if query else "")
+    return OUT_DIR / f"{parts.netloc}__{name}.txt"
+
+
+def pdf_to_text(body: bytes) -> str | None:
+    """PDF を本文テキストにする。pdftotext（poppler-utils）が無ければ None。"""
+    try:
+        result = subprocess.run(["pdftotext", "-layout", "-", "-"], input=body, capture_output=True, check=False)
+    except FileNotFoundError:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("utf-8", errors="replace").strip()
 
 
 def fetch(url: str) -> Path | None:
@@ -95,7 +111,13 @@ def fetch(url: str) -> Path | None:
         reason = f"HTTP {status}" if status else "接続できない・時間切れ"
         print(f"FAIL  {url} ({reason})")
         return None
-    text = to_text(decode(body))
+    if body[:5] == b"%PDF-":
+        text = pdf_to_text(body)
+        if text is None:
+            print(f"FAIL  {url} (PDF を本文に直せない。pdftotext が必要)")
+            return None
+    else:
+        text = to_text(decode(body))
     if len(text) < MIN_TEXT_CHARS:
         print(f"FAIL  {url} (本文が {len(text)}字しかない。URL が違うか、ページが移動した可能性)")
         return None

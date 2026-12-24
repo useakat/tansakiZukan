@@ -39,7 +39,7 @@ facts:
   destination:      { value: [ryugu], source: s1 }     # 下の「目的地」の ID
   end_date:         { value: null, source: s1 }        # 運用中は null
   mass_kg:          { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }
-  arrival_date:   { value: 2004-07-01, source: s2, note: 土星を回る軌道に入った日 }   # 任意。最初の目的地に着いた日。スタッツ「〇〇までの旅」の計算に使う
+  arrival_date:   { value: 2004-07-01, source: s2, note: 土星を回る軌道に入った日 }   # 任意。最初の目的地に着いた日。スタッツ「〇〇までの旅」の計算に使う。主な目的地が destination の先頭でないときは `at: <天体のid>` を足す（例：ニア・シューメーカーは at: eros）
   height_m:       { value: 6.7, source: s2, note: オービター本体の寸法 }   # 任意。高さ（m）。width_m とそろったとき「大きさくらべ」の図を出す。どこを測った値かを note に書く
   width_m:        { value: 4, source: s2 }                             # 任意。幅（m）
   cospar_id:        { value: 2014-076A, source: s2 }
@@ -142,6 +142,7 @@ image:
         position: "1.3 2.33 1.3"   # モデルの座標（x y z）。scripts/make_silhouette.py --info で部品の範囲を調べて決める
         normal: "0.4 0.8 0.4"      # 目印の向き。裏側に回ったとき薄くするのに使う
         source: s5
+        note: …                    # 任意。位置の根拠など。画面には出ない
         region:                    # 任意。目印を押したとき淡い赤にする範囲。箱（x0, x1, y0, y1, z0, z1）を並べる。nodes を書くと、その名前の部品の面だけが対象
           - { box: [-2.1, 2.1, 1.445, 3.4, -2.1, 2.1] }
           - { box: [0.98, 1.85, -2.45, 0.2, -1.35, 1.35], nodes: [foil_gold_h, huygens_strip] }

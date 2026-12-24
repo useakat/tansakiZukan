@@ -47,6 +47,12 @@ sources:
     publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
+  s4:
+    url: https://pds.nasa.gov/data/pds3/releases/latest/2026/202607-naif/ODY-M-SPICE-6-V1.0/zzold/insthost.cat
+    title: 2001 Mars Odyssey Instrument Host Overview（NASA Planetary Data System）
+    publisher: NASA PDS
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 25年、火星の上から水を探しつづけた。
@@ -140,6 +146,7 @@ image:
         position: "0.2 0 -1.04"
         normal: "0 0 -1"
         source: s3
+        note: 位置の根拠は s4。機体の Z 軸はメインエンジンの推力の向きで、原点はロケットとの切り離し面。科学デッキは +Z 側に描かれている。したがってエンジンは科学デッキの反対側、切り離し用のリングの中にある。
         region:
           - { box: [-0.1, 0.5, -0.3, 0.3, -1.06, -0.8] }
   silhouette:

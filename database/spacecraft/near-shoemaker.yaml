@@ -18,7 +18,7 @@ facts:
   destination:    { value: [mathilde, eros], source: s1 }
   end_date:       { value: 2001-02-28, source: s1, note: 最後の交信の日。2002年12月10日の再交信の試みは成功しなかった }
   mass_kg:        { value: 805, source: s1, note: 公式表記は「Spacecraft Mass 805 kilograms」。燃料を含むかは書かれていない }
-  arrival_date:   { value: 1997-06-27, source: s1, note: 最初の目的地、小惑星マチルドのそばを通過（フライバイ）した日。エロスを回る軌道に入ったのは2000年2月14日 }
+  arrival_date:   { value: 2000-02-14, at: eros, source: s1, note: 主な目的地、小惑星エロスを回る軌道に入った日。途中の1997年6月27日に小惑星マチルドのそばを通過した }
 
 events:
   - { date: 1997-06-27, label: 小惑星マチルドをフライバイ, source: s1, note: 約1200kmまで近づき、表面の60%を撮影した }
@@ -53,6 +53,12 @@ sources:
     url: https://nssdc.gsfc.nasa.gov/nmc/experiment/display.action?id=1996-008A-01
     title: NEAR Multispectral Imager (MSI)（NSSDCA Master Catalog）
     publisher: NASA NSSDCA
+    official: true
+    accessed: 2026-12-24
+  s5:
+    url: https://secwww.jhuapl.edu/techdigest/Content/techdigest/pdf/V19-N02/19-02-Mosher.pdf
+    title: Design, Development, and Flight of the NEAR Propulsion System（Johns Hopkins APL Technical Digest, Vol. 19, No. 2）
+    publisher: ジョンズ・ホプキンス大学応用物理研究所（APL）
     official: true
     accessed: 2026-12-24
 
@@ -138,6 +144,7 @@ image:
         position: "0.7 -0.21 -0.7"
         normal: "1 0 -1"
         source: s2
+        note: 位置の根拠は s5。「メインスラスター（LVA）と遮熱板は、側面パネルの中央から突き出している」とあり、図1にも側面に描かれている。
         region:
           - { box: [0.2, 0.85, -0.5, 0.05, -0.85, -0.2], nodes: [tex_01] }
       - name: 機体の本体

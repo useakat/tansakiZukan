@@ -13,6 +13,8 @@ export interface Fact {
   value: unknown;
   source: string;
   note?: string;
+  /** arrival_date 用。着いた天体が destination の先頭でないときに書く */
+  at?: string;
 }
 export interface Source {
   url: string;
@@ -110,7 +112,7 @@ export interface Spacecraft {
   };
   lineage?: { inherits?: LineageEdge[]; passes_to?: PendingSuccessor[] };
   science?: { follows?: ScienceLink[]; open?: OpenQuestion[] };
-  image?: { main?: Picture | null; gallery?: Picture[]; silhouette?: { credit: string; license: string; source_url: string; note?: string }; model?: { file: string; credit: string; license: string; source_url: string; camera?: string; parts?: { name: string; text?: string; position: string; normal?: string; source?: string; region?: { box: number[]; nodes?: string[] }[] }[] } };
+  image?: { main?: Picture | null; gallery?: Picture[]; silhouette?: { credit: string; license: string; source_url: string; note?: string }; model?: { file: string; credit: string; license: string; source_url: string; camera?: string; parts?: { name: string; text?: string; position: string; normal?: string; source?: string; note?: string; region?: { box: number[]; nodes?: string[] }[] }[] } };
   links?: Record<'note' | 'articles' | 'books' | 'movies', LinkItem[] | undefined>;
 }
 
