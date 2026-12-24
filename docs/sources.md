@@ -26,6 +26,7 @@ title: 公式出典と画像利用規約
 
 - 許可なしで使うのは、NASA、JPL、ISAS、ESA、ISRO の画像。ESA は CC 明示の画像を優先する。
 - **商用利用に申請や許可が必要そうな画像は使わず、自作のイラストで代用する（2026-12-19 決定）。** 図鑑から有料の note 記事へリンクしているため、商用利用が認められた画像だけを使う。対象は JAXA（ISAS 以外）、ESA の CC 明示なしの画像、CNSA、Roscosmos など。
+- **ESA の3Dモデルは使わない（2026-12-24 確認）。** ESA は機体の3Dモデルを SCIFLEET（https://scifleet.esa.int/ ）と SPICE のファイル置き場（https://spiftp.esac.esa.int/cosmographia/missions/ ）で配っているが、利用条件は ESA の一般規約（https://www.esa.int/Services/Terms_and_conditions ）で、個人の非商用利用に限られ、再配布と派生物の作成は書面の許可なしではできない。図鑑はモデルを加工して配信するので当てはまらない。使うなら ESA の書面の許可が要る。
 - ロゴ、エンブレム、ミッションパッチは全機関で別扱い（NASA・JPL・ESA・JAXA は事前許可が必要または使用不可）。サイトでは使わない。
 - 人物が写った画像は使わない。
 - 著作権者として第三者の名前が出ている画像は使わない。
