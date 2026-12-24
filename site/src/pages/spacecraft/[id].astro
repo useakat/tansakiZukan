@@ -151,10 +151,16 @@ const media = [
             data-model={model ? withBase(`/models/${model.file}`) : undefined}
             data-name={craft.name.ja}
             data-camera={model?.camera}
-            data-parts={model?.parts ? JSON.stringify(model.parts.map(({ region, note, ...part }) => ({ ...part, no: sourceNo(part.source) }))) : undefined}
+            data-parts={model?.parts ? JSON.stringify(model.parts.map(({ region, note, ...part }) => ({ ...part, no: sourceNo(part.source), boxes: (region ?? []).map((r) => r.box) }))) : undefined}
           >
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
+            {model && (
+              <p class="hint3d" hidden>
+                <span class="for-mouse">ドラッグで回転 ・ 右ドラッグで移動 ・ ホイールで拡大</span>
+                <span class="for-touch">指1本で回転 ・ 指2本で移動と拡大</span>
+              </p>
+            )}
             {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
           </div>
           <figcaption>
@@ -487,7 +493,7 @@ const media = [
 
 <script>
   // 「3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
-  interface Part { name: string; text?: string; position: string; normal?: string; no: number }
+  interface Part { name: string; text?: string; position: string; normal?: string; no: number; boxes: number[][] }
   for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
     const button = stage.querySelector<HTMLButtonElement>('.view3d');
     const partsToggle = stage.querySelector<HTMLButtonElement>('.parts-toggle');
@@ -505,6 +511,8 @@ const media = [
       button.setAttribute('aria-pressed', String(showing));
       button.textContent = showing ? '写真にもどる' : '3Dで見る';
       if (partsToggle) partsToggle.hidden = !showing;
+      const hint = stage.querySelector<HTMLElement>('.hint3d');
+      if (hint) hint.hidden = !showing;
       if (!showing || viewer) return;
       await import('@google/model-viewer');
       viewer = document.createElement('model-viewer');
@@ -586,6 +594,36 @@ const media = [
         spots.push(spot);
         viewer!.append(spot);
       });
+      // ほかの部品の後ろに隠れた目印は出さない。目印の位置へ視線をのばし、手前で別の部品に当たるかを調べる。
+      // （model-viewer が自分でやるのは「面が裏を向いたか」の判定だけで、手前の部品に隠れたかは見ない）
+      const positions = parts.map((part) => part.position.split(/\s+/).map(Number));
+      const updateOccluded = () => {
+        const v = viewer as any;
+        if (!v.loaded || !stage.classList.contains('show-3d') || stage.classList.contains('hide-parts')) return;
+        const orbit = v.getCameraOrbit();
+        const target = v.getCameraTarget();
+        const theta = orbit.theta - (v.turntableRotation ?? 0); // 自動回転でモデルが回った分を引いて、モデルから見たカメラの向きにする
+        const cam = [
+          target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(theta),
+          target.y + orbit.radius * Math.cos(orbit.phi),
+          target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(theta),
+        ];
+        const far = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        spots.forEach((spot, index) => {
+          const rect = spot.getBoundingClientRect();
+          const hit = v.positionAndNormalFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          let occluded = false;
+          if (hit) {
+            const at = [hit.position.x, hit.position.y, hit.position.z];
+            // 当たったのがその部品自身（色を付ける範囲の中）なら、隠れていない
+            const own = parts[index].boxes.some((b) => at[0] >= b[0] - 0.05 && at[0] <= b[1] + 0.05 && at[1] >= b[2] - 0.05 && at[1] <= b[3] + 0.05 && at[2] >= b[4] - 0.05 && at[2] <= b[5] + 0.05);
+            occluded = !own && far(cam, at) < far(cam, positions[index]) - 0.05;
+          }
+          spot.classList.toggle('occluded', occluded);
+        });
+      };
+      viewer.addEventListener('load', updateOccluded);
+      window.setInterval(updateOccluded, 200);
       stage.insertBefore(viewer, stage.querySelector('.parts-toggle, .view3d'));
       if (parts.length > 0) stage.insertBefore(info, stage.querySelector('.parts-toggle, .view3d'));
     });

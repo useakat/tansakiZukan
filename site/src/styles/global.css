@@ -108,7 +108,11 @@ dl.facts dd a:hover { color: var(--type); }
 .parts-toggle { position: absolute; left: 10px; bottom: 10px; z-index: 2; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 /* 3Dモデルの部品の目印。丸を押すと、枠の上の欄に名前と説明が出る */
 .hotspot { position: relative; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--type); box-shadow: 0 0 0 3px rgba(5, 7, 15, 0.5); cursor: pointer; transition: opacity 0.2s; }
-.hotspot:not([data-visible]) { opacity: 0.15; pointer-events: none; }
+/* 裏を向いた目印と、ほかの部品の後ろに隠れた目印は出さない */
+.hotspot:not([data-visible]), .hotspot.occluded { opacity: 0; pointer-events: none; }
+.hint3d { position: absolute; left: 10px; right: 10px; bottom: 46px; z-index: 2; margin: 0; text-align: center; font-size: 0.68rem; color: var(--muted, #9aa3c7); text-shadow: 0 1px 2px #05070f; pointer-events: none; }
+.hint3d .for-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .hint3d .for-mouse { display: none; } .hint3d .for-touch { display: inline; } }
 .hide-parts .hotspot { display: none; }
 .hotspot[aria-expanded="true"] { background: var(--gold); transform: scale(1.25); }
 .part-info { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 2; padding: 8px 12px; border-radius: 12px; background: rgba(16, 23, 48, 0.92); border: 1px solid var(--line); font-size: 0.8rem; line-height: 1.55; color: var(--text); }
