@@ -308,8 +308,6 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-view { position: relative; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #141c40, #05070f 80%); }
 .trajectory canvas { display: block; width: 100%; height: min(62vw, 460px); }
 .trajectory-date { position: absolute; left: 14px; top: 10px; margin: 0; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); text-shadow: 0 1px 3px #05070f; }
-.trajectory-event { position: absolute; left: 14px; top: 38px; right: 14px; margin: 0; font-size: 0.82rem; color: var(--muted); text-shadow: 0 1px 3px #05070f; transition: color 0.3s; }
-.trajectory-event.fresh { color: var(--gold); font-weight: 700; }
 .trajectory-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .trajectory-controls { flex-wrap: wrap; }
 .trajectory-play { font: inherit; font-weight: 800; color: #05070f; background: var(--type); border: none; border-radius: 999px; min-width: 40px; height: 34px; padding: 0 12px; cursor: pointer; }
@@ -327,8 +325,15 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-zoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
 .trajectory-zoom button { font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; min-width: 32px; height: 30px; padding: 0 9px; cursor: pointer; }
 .trajectory-zoom button[aria-pressed="true"] { border-color: var(--type); color: var(--type); }
-.trajectory-event { right: 130px; }
 .trajectory-banner.top { bottom: auto; top: 62px; }
 @media (max-width: 560px) { .trajectory-banner { padding: 5px 14px; bottom: 10px; } .trajectory-banner b { font-size: 0.95rem; } }
 .trajectory-elapsed { position: absolute; left: 14px; top: 36px; margin: 0; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); text-shadow: 0 1px 3px #05070f; }
-.trajectory-event { top: 58px; }
+.trajectory-events { position: absolute; left: 14px; top: 60px; margin: 0; padding: 0; list-style: none; font-size: 0.78rem; line-height: 1.6; color: var(--muted); text-shadow: 0 1px 3px #05070f; pointer-events: none; }
+.trajectory-events time { display: inline-block; min-width: 7.6em; font-variant-numeric: tabular-nums; }
+.trajectory-events li { transition: color 0.3s; }
+.trajectory-events li.fresh { color: var(--gold); font-weight: 700; }
+/* せまい画面では図に重なるので、できごとの一覧を図の下に置く（再生中に下の段が動かないよう、行数ぶんの高さを先に取る） */
+@media (max-width: 760px) { .trajectory-events { position: static; padding: 8px 14px 10px; min-height: calc(var(--n) * 1.6em); box-sizing: content-box; } }
+.trajectory { position: relative; }
+.trajectory-play { width: 46px; padding: 0; }
+@media (max-width: 760px) { .trajectory-events { padding: 8px 2px 0; } }
