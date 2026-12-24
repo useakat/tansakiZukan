@@ -321,10 +321,12 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 @media (max-width: 560px) { .trajectory-controls .trajectory-seek { flex: 1 1 calc(100% - 60px); } .trajectory-speed { margin-left: auto; } }
 .trajectory-seek { flex: 1; min-width: 0; accent-color: var(--type); }
 .trajectory-note { margin: 8px 0 0; font-size: 0.74rem; color: var(--muted); }
-.trajectory-banner { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); margin: 0; max-width: calc(100% - 28px); padding: 8px 18px; border-radius: 14px; background: rgba(16, 23, 48, 0.9); border: 1px solid var(--gold); text-align: center; line-height: 1.4; pointer-events: none; }
+.trajectory-banner { position: absolute; left: 14px; right: 14px; bottom: 16px; width: fit-content; margin: 0 auto; padding: 8px 18px; border-radius: 14px; background: rgba(16, 23, 48, 0.9); border: 1px solid var(--gold); text-align: center; line-height: 1.4; pointer-events: none; }
 .trajectory-banner small { display: block; font-size: 0.74rem; color: var(--muted); }
 .trajectory-banner b { font-size: 1.1rem; color: var(--gold); }
 .trajectory-zoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
 .trajectory-zoom button { font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; min-width: 32px; height: 30px; padding: 0 9px; cursor: pointer; }
 .trajectory-zoom button[aria-pressed="true"] { border-color: var(--type); color: var(--type); }
 .trajectory-event { right: 130px; }
+.trajectory-banner.top { bottom: auto; top: 44px; }
+@media (max-width: 560px) { .trajectory-banner { padding: 5px 14px; bottom: 10px; } .trajectory-banner b { font-size: 0.95rem; } }

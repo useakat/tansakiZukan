@@ -190,6 +190,8 @@ const payload = data && {
       eventLabel.textContent = latest ? latest.label : '';
       eventLabel.classList.toggle('fresh', Boolean(latest) && at - latest.at < 30 / data.step); // できごとから30日間は強調
       seek.value = String(Math.round((at / last) * 1000));
+      // できごとの名前は、探査機に重ならない側に出す（探査機が図の下半分にいれば上、上半分にいれば下）
+      if (holdEvent) banner.classList.toggle('top', lerp(data.craft, holdEvent.at)[1] < 0);
       draw();
     };
 
