@@ -356,3 +356,14 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-close { font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .entry.show-trajectory .photo { display: none; }
 @media (min-width: 761px) { .entry.show-trajectory .intro { display: none; } }
+
+/* トップページの「このサイトについて」 */
+.about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
+.about-item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.about-item h2 { margin: 0 0 8px; font-size: 1rem; color: var(--gold); }
+.about-item p, .about-item li { font-size: 0.88rem; line-height: 1.75; color: var(--text); }
+.about-item p { margin: 0; }
+.about-item p + p { margin-top: 6px; }
+.about-item ul { margin: 0; padding-left: 1.2em; }
+.about-item li + li { margin-top: 4px; }
+@media (max-width: 860px) { .about { grid-template-columns: 1fr; gap: 12px; } }

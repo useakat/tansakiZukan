@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Card from '../components/Card.astro';
-import { loadAll } from '../lib/data';
+import { loadAll, PREVIEW } from '../lib/data';
 
 const crafts = loadAll();
 ---
@@ -10,6 +10,28 @@ const crafts = loadAll();
     <h1>宇宙へ旅立った探査機たちの図鑑</h1>
     <p>得意技と進化系統で、探査機をたどる。</p>
     <p class="count">とうろく数：{String(crafts.length).padStart(3, '0')}機</p>
+  </section>
+  <section class="about" aria-label="このサイトについて">
+    <div class="about-item">
+      <h2>このサイトは？</h2>
+      <p>宇宙へ旅立った探査機と主な衛星を、1機ずつ同じ形式でまとめた図鑑です。</p>
+      <p>基本情報は、NASA や JAXA など、その機体を運用する機関の公式ページをもとにしています。出典は各ページの下に載せています。</p>
+      {PREVIEW && <p>いまはプレビュー版です。「下書き」の印がある機体は、内容の確認が済んでいません。</p>}
+    </div>
+    <div class="about-item">
+      <h2>作った理由</h2>
+      <p>探査機は、1機だけで生まれたものではありません。前の機体の技術や経験が、次の機体に受け継がれています。</p>
+      <p>そのつながりを、図鑑をめくるように楽しくたどれる場所がほしくて作りました。</p>
+    </div>
+    <div class="about-item">
+      <h2>使い方</h2>
+      <ul>
+        <li>下のカードを押すと、その機体のページが開きます。</li>
+        <li>「進化系統」で、先代や技術を受け継いだ機体へ進めます。</li>
+        <li>「機体を3Dで見る」がある機体は、回して眺められます。丸い目印を押すと、部品の説明が出ます。</li>
+        <li>「旅の軌道を見る」がある機体は、目的地までの道のりを動く図で見られます。</li>
+      </ul>
+    </div>
   </section>
   <div class="grid">
     {crafts.map((craft) => <Card craft={craft} />)}
