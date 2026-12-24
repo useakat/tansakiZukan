@@ -303,3 +303,15 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .size-compare .dim-label { fill: var(--muted); font-size: 10px; }
 .size-compare figcaption { margin-bottom: 4px; font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
 .size-compare figcaption small { display: block; }
+
+/* 旅の道すじ（動く軌道図） */
+.trajectory-view { position: relative; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #141c40, #05070f 80%); }
+.trajectory canvas { display: block; width: 100%; height: min(62vw, 460px); }
+.trajectory-date { position: absolute; left: 14px; top: 10px; margin: 0; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); text-shadow: 0 1px 3px #05070f; }
+.trajectory-event { position: absolute; left: 14px; top: 38px; right: 14px; margin: 0; font-size: 0.82rem; color: var(--muted); text-shadow: 0 1px 3px #05070f; transition: color 0.3s; }
+.trajectory-event.fresh { color: var(--gold); font-weight: 700; }
+.trajectory-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.trajectory-play, .trajectory-speed { font: inherit; font-weight: 800; color: #05070f; background: var(--type); border: none; border-radius: 999px; min-width: 40px; height: 34px; padding: 0 12px; cursor: pointer; }
+.trajectory-speed { color: var(--text); background: none; border: 1px solid var(--line); font-size: 0.8rem; }
+.trajectory-seek { flex: 1; min-width: 0; accent-color: var(--type); }
+.trajectory-note { margin: 8px 0 0; font-size: 0.74rem; color: var(--muted); }

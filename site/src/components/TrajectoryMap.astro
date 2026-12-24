@@ -1,0 +1,202 @@
+---
+// 旅の道すじ：太陽を中心に上から見た、動く軌道図。
+// 位置のデータは scripts/fetch_trajectory.py が NASA/JPL Horizons から取得した site/src/trajectories/<id>.json。
+
+interface Props {
+  id: string;
+  name: string;
+  events: { date: string; label: string }[];
+  sourceNo: number;
+}
+const { id, name, events, sourceNo } = Astro.props;
+const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 'default' }) as Record<string, any>;
+const data = files[`../trajectories/${id}.json`];
+const DAY = 24 * 3600 * 1000;
+const startAt = data ? new Date(data.start).getTime() : 0;
+const endAt = data ? new Date(data.end).getTime() : 0;
+const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
+const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', earth: '#5aa9ff', mars: '#e0694a', jupiter: '#d9a066', saturn: '#e6d08a', uranus: '#9ad8de', neptune: '#6f8dff' };
+const payload = data && {
+  name,
+  start: data.start,
+  step: data.step_days,
+  craft: data.craft,
+  planets: data.planets.map((planet: any) => ({ name: NAMES[planet.id] ?? planet.id, color: COLORS[planet.id] ?? '#cccccc', path: planet.path, orbit: planet.orbit })),
+  // 図の期間に入るできごとだけ。at は「何点目か」（小数）
+  events: events
+    .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= endAt)
+    // 位置は step_days おきなので、最後の点が終わりの日より少し前になる。終わりの日のできごとは最後の点に合わせる
+    .map((event) => ({ label: event.label, date: event.date, at: Math.min((new Date(event.date).getTime() - startAt) / DAY / data.step_days, data.craft.length - 1) })),
+};
+---
+{payload && (
+  <div class="trajectory">
+    <div class="trajectory-view">
+      <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
+      <p class="trajectory-date" aria-live="off"></p>
+      <p class="trajectory-event"></p>
+    </div>
+    <div class="trajectory-controls">
+      <button type="button" class="trajectory-play" aria-label="再生">▶</button>
+      <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
+      <button type="button" class="trajectory-speed" aria-label="再生の速さ">×1</button>
+    </div>
+    <p class="trajectory-note">
+      太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
+    </p>
+    <script type="application/json" set:html={JSON.stringify(payload)}></script>
+  </div>
+)}
+
+<script>
+  interface Body { name: string; color: string; path: number[][]; orbit: number[][] }
+  interface Payload { name: string; start: string; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[] }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
+    const data: Payload = JSON.parse(root.querySelector('script[type="application/json"]')!.textContent!);
+    const canvas = root.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const dateLabel = root.querySelector<HTMLElement>('.trajectory-date')!;
+    const eventLabel = root.querySelector<HTMLElement>('.trajectory-event')!;
+    const play = root.querySelector<HTMLButtonElement>('.trajectory-play')!;
+    const seek = root.querySelector<HTMLInputElement>('.trajectory-seek')!;
+    const speedButton = root.querySelector<HTMLButtonElement>('.trajectory-speed')!;
+    const css = getComputedStyle(root);
+    const accent = css.getPropertyValue('--type').trim() || '#8f9bff';
+    const last = data.craft.length - 1;
+    const startAt = new Date(data.start).getTime();
+    const SPEEDS = [1, 2, 4];
+    const FULL_SECONDS = 40; // ×1 で、最初から最後までにかける秒数
+
+    let at = 0; // 今、何点目か（小数）
+    let playing = false;
+    let speed = 0;
+    let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
+    let previous = 0;
+
+    const lerp = (path: number[][], f: number) => {
+      const i = Math.min(Math.floor(f), path.length - 2);
+      const t = f - i;
+      return [path[i][0] + (path[i + 1][0] - path[i][0]) * t, path[i][1] + (path[i + 1][1] - path[i][1]) * t];
+    };
+    // その時点までに探査機が行った、いちばん遠い距離。これで縮尺を決める（内側へ戻っても図は縮めない）
+    const reach: number[] = [];
+    data.craft.reduce((max, p) => { const m = Math.max(max, Math.hypot(p[0], p[1])); reach.push(m); return m; }, 0);
+    const wantView = (f: number) => Math.max(1.25, reach[Math.min(Math.ceil(f), last)] * 1.22);
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(canvas.clientWidth * ratio);
+      canvas.height = Math.round(canvas.clientHeight * ratio);
+      draw();
+    };
+
+    const draw = () => {
+      const w = canvas.width, h = canvas.height;
+      if (!w || !h) return;
+      const ratio = w / canvas.clientWidth;
+      const scale = (Math.min(w, h) / 2) / view; // 1天文単位あたりの px
+      const cx = w / 2, cy = h / 2;
+      const px = (p: number[]) => [cx + p[0] * scale, cy - p[1] * scale];
+      const line = (path: number[][], until?: number) => {
+        ctx.beginPath();
+        const n = until === undefined ? path.length - 1 : Math.floor(until);
+        for (let i = 0; i <= n; i++) { const [x, y] = px(path[i]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        if (until !== undefined && until < path.length - 1) { const [x, y] = px(lerp(path, until)); ctx.lineTo(x, y); }
+        ctx.stroke();
+      };
+      ctx.clearRect(0, 0, w, h);
+
+      // 惑星の軌道の輪
+      ctx.lineWidth = 1 * ratio;
+      for (const planet of data.planets) {
+        ctx.strokeStyle = planet.color + '55';
+        ctx.beginPath();
+        planet.orbit.forEach((p, i) => { const [x, y] = px(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+        ctx.closePath();
+        ctx.stroke();
+      }
+      // 太陽
+      ctx.fillStyle = '#ffd866';
+      ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 14 * ratio;
+      ctx.beginPath(); ctx.arc(cx, cy, 5 * ratio, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // 探査機の道すじ：これから進む分はうすく、進んだ分は明るく
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2 * ratio; line(data.craft);
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; line(data.craft, at);
+
+      // できごとの印
+      for (const event of data.events) {
+        const [x, y] = px(lerp(data.craft, Math.min(event.at, last)));
+        const passed = event.at <= at;
+        ctx.strokeStyle = passed ? '#ffd866' : 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.5 * ratio;
+        ctx.beginPath(); ctx.arc(x, y, 5 * ratio, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 惑星
+      ctx.font = `${11 * ratio}px sans-serif`;
+      ctx.textBaseline = 'middle';
+      for (const planet of data.planets) {
+        const [x, y] = px(lerp(planet.path, at));
+        ctx.fillStyle = planet.color;
+        ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillText(planet.name, x + 8 * ratio, y);
+      }
+      // 探査機
+      const [sx, sy] = px(lerp(data.craft, at));
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = accent; ctx.shadowBlur = 12 * ratio;
+      ctx.beginPath(); ctx.arc(sx, sy, 4 * ratio, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = `bold ${12 * ratio}px sans-serif`;
+      ctx.fillText(data.name, sx + 9 * ratio, sy - 10 * ratio);
+    };
+
+    const show = () => {
+      const day = new Date(startAt + at * data.step * 24 * 3600 * 1000);
+      dateLabel.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
+      const passed = data.events.filter((event) => event.at <= at);
+      const latest = passed[passed.length - 1];
+      eventLabel.textContent = latest ? latest.label : '';
+      eventLabel.classList.toggle('fresh', Boolean(latest) && at - latest.at < 30 / data.step); // できごとから30日間は強調
+      seek.value = String(Math.round((at / last) * 1000));
+      draw();
+    };
+
+    const frame = (now: number) => {
+      const dt = Math.min((now - previous) / 1000, 0.1);
+      previous = now;
+      if (playing) {
+        at = Math.min(last, at + (last / FULL_SECONDS) * SPEEDS[speed] * dt);
+        if (at >= last) setPlaying(false);
+      }
+      const want = wantView(at);
+      const next = Math.abs(want - view) < 0.002 ? want : view + (want - view) * Math.min(1, dt * 3);
+      if (playing || next !== view) { view = next; show(); }
+      if (playing || view !== want) requestAnimationFrame(frame);
+      else running = false;
+    };
+    let running = false;
+    const kick = () => { if (!running) { running = true; previous = performance.now(); requestAnimationFrame(frame); } };
+    const setPlaying = (value: boolean) => {
+      playing = value;
+      play.textContent = value ? '❚❚' : '▶';
+      play.setAttribute('aria-label', value ? '止める' : '再生');
+      if (value) kick();
+    };
+
+    play.addEventListener('click', () => {
+      if (!playing && at >= last) at = 0; // 最後まで行っていたら、最初から
+      setPlaying(!playing);
+    });
+    seek.addEventListener('input', () => { at = (Number(seek.value) / 1000) * last; show(); kick(); });
+    speedButton.addEventListener('click', () => { speed = (speed + 1) % SPEEDS.length; speedButton.textContent = `×${SPEEDS[speed]}`; });
+
+    view = wantView(0);
+    new ResizeObserver(resize).observe(canvas);
+    show();
+  }
+</script>

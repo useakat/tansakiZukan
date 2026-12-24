@@ -277,3 +277,20 @@ excluded_links:                  # 手で外したリンク。再収集しても
 | 電波が地球に届くまで | 最初の目的地ごとの値（`site/src/lib/labels.ts` の `DESTINATION_SIGNAL`。公式で確認できた目的地のみ） |
 | 遠さ | `destination` ごとの代表距離 |
 | 後継の数 | この機体を `inherits` に挙げている機体の数 |
+
+## 旅の道すじ（`trajectory`）
+
+任意。書くと、詳細ページに動く軌道図（太陽を中心に上から見た2Dの図）が出る。
+
+```yaml
+trajectory:
+  horizons_id: "-82"            # NASA/JPL Horizons での探査機の番号
+  start: 1997-10-16             # 図を始める日。Horizons にデータがある日（打ち上げの翌日など）から
+  end: 2004-07-01               # 図を終える日（到着日など）
+  step_days: 5                  # 位置を取る間隔（日）。start〜end の日数を割り切れる値にすると、最後の点が end の日になる
+  bodies: [venus, earth, jupiter, saturn]   # 一緒に描く惑星（スイングバイした惑星と目的地）
+  source: s9                    # Horizons を sources に登録しておく
+```
+
+- 位置のデータは `python3 scripts/fetch_trajectory.py <id>` で取得し、`site/src/trajectories/<id>.json` に保存する（太陽中心・黄道面の x, y、天文単位）。閲覧時に NASA へは問い合わせない。
+- 図の上の印と説明は、`events` のうち start〜end に入る、日まで分かるものを使う。

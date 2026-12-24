@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import SizeCompare from '../../components/SizeCompare.astro';
+import TrajectoryMap from '../../components/TrajectoryMap.astro';
 import {
   type LineageEdge,
   type Spacecraft,
@@ -411,6 +412,15 @@ const media = [
           )}
         </div>
         ))}
+      </section>
+    )}
+
+    {craft.trajectory && (
+      <section class="block">
+        <h2>旅の道すじ</h2>
+        <div class="panel">
+          <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} />
+        </div>
       </section>
     )}
 

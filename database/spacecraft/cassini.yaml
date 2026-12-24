@@ -35,6 +35,14 @@ events:
   - { date: 2017-04-26, label: 最終段階「グランドフィナーレ」で、土星と環のすきまへ最初の突入, source: s3 }
   - { date: 2017-09-15, label: 土星の大気に突入し、運用終了, source: s1, note: 衛星を汚さないよう、燃料が尽きる前にわざと突入させた }
 
+trajectory:
+  horizons_id: "-82"
+  start: 1997-10-16
+  end: 2004-07-01
+  step_days: 5
+  bodies: [venus, earth, jupiter, saturn]
+  source: s9
+
 sources:
   s1:
     url: https://science.nasa.gov/mission/cassini/
@@ -84,6 +92,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-22
+  s9:
+    url: https://ssd.jpl.nasa.gov/horizons/
+    title: JPL Horizons System（探査機と惑星の位置のデータ）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。

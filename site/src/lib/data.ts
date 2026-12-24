@@ -102,6 +102,8 @@ export interface Spacecraft {
   state: string;
   facts: Record<string, Fact>;
   events?: { date: string; label: string; source: string; note?: string }[];
+  /** 動く軌道図。位置のデータは scripts/fetch_trajectory.py が site/src/trajectories/<id>.json に作る */
+  trajectory?: { horizons_id: string; start: string; end: string; step_days?: number; bodies?: string[]; source: string };
   sources: Record<string, Source>;
   copy: {
     catchcopy: string;
