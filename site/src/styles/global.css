@@ -374,7 +374,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .site-search input { width: 100%; font: inherit; font-size: 0.88rem; color: var(--text); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
 .site-search input::placeholder { color: var(--muted); }
 .site-search input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
-.site-search ul { position: absolute; left: 0; top: calc(100% + 6px); width: max(100%, 260px); max-width: calc(100vw - 32px); margin: 0; padding: 6px; list-style: none; background: #0d1430; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); z-index: 20; }
+.site-search ul { max-height: min(70vh, 420px); overflow-y: auto; position: absolute; left: 0; top: calc(100% + 6px); width: max(100%, 260px); max-width: calc(100vw - 32px); margin: 0; padding: 6px; list-style: none; background: #0d1430; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); z-index: 20; }
 .site-search li a { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 700; }
 .site-search li a small { color: var(--muted); font-weight: 400; font-size: 0.74rem; white-space: nowrap; }
 .site-search li a:hover, .site-search li.active a { background: rgba(255, 255, 255, 0.1); }

@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-import { PREVIEW, loadAll, withBase } from '../lib/data';
+import { PREVIEW, destinationsOf, loadAll, withBase } from '../lib/data';
+import { destinationLabel } from '../lib/labels';
 
 interface Props {
   title: string;
@@ -8,11 +9,12 @@ interface Props {
   image?: string;
 }
 const { title, description, image } = Astro.props;
-// 検索バー用：機体の名前と別名、ページの場所
+// 検索バー用：機体の名前（別名は入れない）、行き先、機関、ページの場所
 const searchItems = loadAll().map((craft) => ({
   ja: craft.name.ja,
   en: craft.name.en,
-  words: [craft.name.ja, craft.name.en, ...(craft.name.aliases ?? [])],
+  places: destinationsOf(craft).map((id) => ({ label: destinationLabel(id), words: [destinationLabel(id), id] })),
+  agencies: craft.agencies,
   href: withBase(`/spacecraft/${craft.id}/`),
 }));
 const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機ずかん`;
@@ -38,7 +40,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
       <div class="wrap">
         <a class="logo" href={withBase('/')}>探査機<span>ずかん</span></a>
         <form class="site-search" role="search" autocomplete="off">
-          <input type="search" placeholder="探査機をさがす" aria-label="探査機の名前でさがす" aria-controls="site-search-list" aria-expanded="false" />
+          <input type="search" placeholder="探査機をさがす" aria-label="探査機を、名前・行き先・機関でさがす" aria-controls="site-search-list" aria-expanded="false" />
           <ul id="site-search-list" role="listbox" hidden></ul>
           <script type="application/json" set:html={JSON.stringify(searchItems)}></script>
         </form>
@@ -55,8 +57,8 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
       </div>
     </footer>
     <script>
-      // 検索バー：名前・英語名・別名のどれかに、入力した文字が含まれる機体を候補に出す
-      interface Item { ja: string; en: string; words: string[]; href: string }
+      // 検索バー：名前・英語名・行き先・機関のどれかに、入力した文字が含まれる機体を候補に出す
+      interface Item { ja: string; en: string; places: { label: string; words: string[] }[]; agencies: string[]; href: string }
       const form = document.querySelector<HTMLFormElement>('.site-search');
       if (form) {
         const input = form.querySelector('input')!;
@@ -65,27 +67,35 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
         // 全角・半角、大文字・小文字、ひらがな・カタカナ、空白や「・」「-」の違いを無視してくらべる
         const norm = (text: string) =>
           text.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・\-‐－ー]/g, '');
-        const keys = items.map((item) => item.words.map(norm));
+        // 入力した文字が、その機体のどこに当たったかを調べる。順位：0 名前の先頭、1 名前の途中、2 行き先、3 機関
+        const find = (item: Item, query: string): { rank: number; why: string } | undefined => {
+          const names = [norm(item.ja), norm(item.en)];
+          if (names.some((name) => name.startsWith(query))) return { rank: 0, why: item.en };
+          if (names.some((name) => name.includes(query))) return { rank: 1, why: item.en };
+          const place = item.places.find((p) => p.words.some((word) => norm(word).includes(query)));
+          if (place) return { rank: 2, why: `行き先：${place.label}` };
+          const agency = item.agencies.find((name) => norm(name).includes(query));
+          if (agency) return { rank: 3, why: `機関：${agency}` };
+          return undefined;
+        };
         let active = -1;
         const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
         const mark = () => [...list.children].forEach((li, i) => li.classList.toggle('active', i === active));
         const update = () => {
           const query = norm(input.value);
           if (!query) return close();
-          // 名前の先頭が合うものを先に並べる
           const hits = items
-            .map((item, i) => ({ item, rank: keys[i].some((k) => k.startsWith(query)) ? 0 : keys[i].some((k) => k.includes(query)) ? 1 : 2 }))
-            .filter((hit) => hit.rank < 2)
-            .sort((a, b) => a.rank - b.rank)
-            .slice(0, 8);
+            .map((item) => ({ item, hit: find(item, query) }))
+            .filter((entry): entry is { item: Item; hit: { rank: number; why: string } } => Boolean(entry.hit))
+            .sort((a, b) => a.hit.rank - b.hit.rank);
           list.replaceChildren(...(hits.length
-            ? hits.map(({ item }) => {
+            ? hits.map(({ item, hit }) => {
                 const li = document.createElement('li');
                 li.setAttribute('role', 'option');
                 const link = document.createElement('a');
                 link.href = item.href;
                 const en = document.createElement('small');
-                en.textContent = item.en;
+                en.textContent = hit.why; // 名前で当たったら英語名、行き先・機関で当たったらその名前
                 link.append(item.ja, en);
                 li.append(link);
                 return li;
