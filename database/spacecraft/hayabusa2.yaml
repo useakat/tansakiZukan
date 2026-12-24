@@ -16,7 +16,9 @@ facts:
   launch_vehicle: { id: h-iia, value: H-IIAロケット 26号機, source: s1 }
   launch_site:    { id: tanegashima, value: 種子島宇宙センター, source: s1 }
   destination:    { value: [ryugu, torifune, 1998-ky26], source: s1 }
+  arrival_date:   { value: 2018-06-27, source: s1, note: 小惑星リュウグウに到着した日 }
   end_date:       { value: null, source: s1 }
+  width_m:        { value: 6.0, source: s2, note: 太陽電池パドルの端から端まで。本体は 1.0m×1.6m×1.4m（どの辺が高さかは公式ページに書かれていない） }
   mass_kg:        { value: 609, source: s1, note: 公式表記は「質量 約609kg」 }
 
 events:
@@ -35,6 +37,12 @@ sources:
     publisher: ISAS/JAXA
     official: true
     accessed: 2026-12-14
+  s2:
+    url: https://global.jaxa.jp/projects/sas/hayabusa2/
+    title: Asteroid Explorer "Hayabusa2"
+    publisher: JAXA
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 玉手箱を届けて、また次の星へ。

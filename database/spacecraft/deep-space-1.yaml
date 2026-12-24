@@ -1,6 +1,6 @@
 id: deep-space-1
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 
 name:
   ja: ディープ・スペース1
@@ -16,7 +16,10 @@ facts:
   launch_vehicle: { id: delta-ii, value: Delta 7326-9.5, source: s1, note: 公式表記は「Delta 7326-9.5 (no. D261)」 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル 17A発射施設, source: s1 }
   destination:    { value: [braille, comet], source: s1, note: 小惑星ブライユと、ボレリー彗星 }
+  arrival_date:   { value: 1999-07-29, source: s1, note: 最初の目的地、小惑星ブライユのそばを通過した日（世界時） }
   end_date:       { value: 2001-12-18, source: s1, note: イオンエンジンを止めた日。受信機は入れたまま残され、2002年3月の交信の試みは成功しなかった }
+  height_m:       { value: 2.5, source: s4, note: 装置と断熱材をすべて付けた機体の高さ }
+  width_m:        { value: 11.8, source: s4, note: 太陽電池パネルを広げたときの端から端まで。パネルをたたんだ機体だけの幅は1.7m }
   mass_kg:        { value: 486, source: s1, note: 公式表記は「Spacecraft Mass 486 kilograms」。燃料を含むかは書かれていない }
 
 events:
@@ -46,6 +49,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-22
+  s4:
+    url: https://www.jpl.nasa.gov/news/press_kits/ds1launch.pdf
+    title: Deep Space 1 Launch Press Kit（打ち上げ時のプレスキット、1998年10月）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 未来の探査機の技術を、先に宇宙で試してきた。
@@ -130,6 +139,76 @@ image:
     source_url: https://images.nasa.gov/details/PIA04604
     alt: ボレリー彗星を背に、青いイオンエンジンの光を出して飛ぶディープ・スペース1の想像図。金色の機体から2枚の太陽電池パネルが伸びている
     focus: "60% 50%"
+  model:
+    file: deep-space-1.glb
+    credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/3d-resources/deep-space-1/
+    camera: "30deg 75deg 45%"
+    parts:
+      - name: イオンエンジン
+        text: キセノンというガスに電気を帯びさせ、電気の力で後ろへ噴き出して進むエンジン。直径は30cm。
+        position: "0 -1.04 -0.06"
+        normal: "0 -1 0"
+        source: s4
+        region:
+          - { box: [-0.18, 0.18, -1.045, -0.975, -0.25, 0.13], nodes: [tex_01] }
+      - name: 太陽電池パネル
+        text: 2枚の翼を広げると、端から端まで11.8m。720個のレンズで太陽の光を集め、3600個の太陽電池に当てる。
+        position: "2.9 0.05 -0.05"
+        normal: "0 0 1"
+        source: s4
+        region:
+          - { box: [0.55, 6, -0.7, 0.8, -0.14, -0.04], nodes: [shiny_panel, tex_01] }
+          - { box: [-6, -0.55, -0.7, 0.8, -0.14, -0.04], nodes: [shiny_panel, tex_01] }
+      - name: 高利得アンテナ
+        text: 地球との通信に使う皿形のアンテナ。火星探査機マーズ・パスファインダーの予備として用意され、使われなかったものを載せた。
+        position: "0 0.54 0.54"
+        normal: "0 0 1"
+        source: s4
+        region:
+          - { box: [-0.09, 0.09, 0.44, 0.64, 0.49, 0.54], nodes: [tex_01] }
+      - name: カメラと分光器（MICAS）
+        text: カメラと、紫外線・赤外線の分光器を1つにまとめた重さ12kgの装置。撮った画像は、機体が自分の位置を割り出すのにも使う。
+        position: "0.02 0.36 -0.9"
+        normal: "0 0 -1"
+        source: s4
+        region:
+          - { box: [-0.13, 0.17, 0.16, 0.56, -0.91, -0.61], nodes: [foil_silver] }
+      - name: プラズマ観測装置（PEPE）
+        text: 太陽から流れてくる、電気を帯びた粒子を調べる重さ6kgの装置。イオンエンジンがまわりの宇宙空間に与える影響も確かめる。
+        position: "-0.4 0.47 0.65"
+        normal: "0 0 1"
+        source: s4
+        region:
+          - { box: [-0.5, -0.24, 0.38, 0.56, 0.47, 0.65], nodes: [foil_gold, tex_01] }
+      - name: スタートラッカー
+        text: 見えている星から、機体の向きを知る装置。飛行中に故障し、そのあとはカメラが代わりをつとめた。
+        position: "0.43 0.46 -0.66"
+        normal: "0.3 0.4 -0.85"
+        source: s2
+        region:
+          - { box: [0.27, 0.52, 0.17, 0.51, -0.74, -0.49], nodes: [tex_01] }
+      - name: 作業用のブーム
+        text: 打ち上げ前、ロケットの先端のカバーに収めたあとでも、電池のプラグや燃料の管に作業員の手が届くように付けた腕。
+        position: "0 -0.55 0.95"
+        normal: "0 1 0"
+        source: s4
+        region:
+          - { box: [-0.2, 0.2, -0.72, -0.5, 0.52, 1.04], nodes: [foil_gold] }
+      - name: ヒドラジンスラスター
+        text: イオンエンジンとは別に積んだ小さな噴射装置。進路の小さな修正などに使う。燃料のヒドラジンは31kg。
+        position: "0.67 -0.85 -0.07"
+        normal: "1 0 0"
+        source: s4
+        region:
+          - { box: [0.47, 0.68, -0.94, -0.73, -0.27, 0.11], nodes: [foil_gold, tex_01] }
+          - { box: [-0.68, -0.47, -0.94, -0.73, -0.27, 0.11], nodes: [foil_gold, tex_01] }
+  silhouette:
+    credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/3d-resources/deep-space-1/
+    note: NASA の3Dモデルを真横から投影して輪郭を取った。太陽電池パネルを広げた全体の形
 
 links:
   note: []

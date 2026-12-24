@@ -16,7 +16,10 @@ facts:
   launch_vehicle: { id: delta-ii, value: Delta II 7925, source: s2 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地, source: s1 }
   destination:    { value: [mars], source: s1 }
+  arrival_date:   { value: 2008-05-25, source: s1, note: 火星に着陸した日（世界時） }
   end_date:       { value: 2008-11-02, source: s1, note: 最後の信号を受け取った日 }
+  height_m:       { value: 2.2, source: s5, note: 気象観測用のマストの先までの高さ。着陸時の脚の縮み方で、わずかに低くなる }
+  width_m:        { value: 5.52, source: s5, note: 広げた太陽電池パネルの端から端まで }
   cospar_id:      { value: 2007-034A, source: s2 }
 
 events:
@@ -54,6 +57,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-22
+  s5:
+    url: https://www.jpl.nasa.gov/news/press_kits/phoenix-landing.pdf
+    title: Phoenix Landing Press Kit
+    publisher: NASA
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 火星の北極で、氷を掘り当てた。

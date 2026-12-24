@@ -1,6 +1,6 @@
 id: mars-odyssey
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 
 name:
   ja: マーズ・オデッセイ
@@ -16,7 +16,10 @@ facts:
   launch_vehicle: { id: delta-ii, value: Delta II 7925, source: s1 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル空軍基地, source: s1 }
   destination:    { value: [mars], source: s1 }
+  arrival_date:   { value: 2001-10-24, source: s1, note: 火星を回る軌道に入った日 }
   end_date:       { value: 2026-12-07, source: s1, note: 終了のコマンドを送った日。NASA は運用終了とした }
+  height_m:       { value: 1.7, source: s1, note: "本体（主構造）の寸法。公式表記は「長さ2.2m、高さ1.7m、幅2.6m」。太陽電池パネルを広げた幅は5.7m（s3）" }
+  width_m:        { value: 2.6, source: s1 }
   mass_kg:        { value: 725.0, source: s1, note: 公式表記は「Total Weight 725.0 kilograms」。燃料を含むかは書かれていない }
 
 events:
@@ -38,6 +41,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-19
+  s3:
+    url: https://www.jpl.nasa.gov/news/press_kits/odysseyarrival.pdf
+    title: 2001 Mars Odyssey Arrival Press Kit（火星到着時のプレスキット、2001年10月）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 25年、火星の上から水を探しつづけた。
@@ -80,6 +89,64 @@ image:
     source_url: https://images.nasa.gov/details/PIA04244
     alt: 火星の上を飛ぶマーズ・オデッセイの想像図。金色の本体に太陽電池パネルと白いアンテナが付いている
     focus: "60% 45%"
+  model:
+    file: mars-odyssey.glb
+    credit: NASA/JPL/Eyes on the Solar System
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/3d-resources/mars-odyssey/
+    camera: "35deg 70deg 75%"
+    parts:
+      - name: 高利得アンテナ
+        text: 直径1.3mの皿形アンテナ。地球との通信に使い、命令を受けながら観測データを送ることができる。
+        position: "0.28 0.64 -2.07"
+        normal: "0 1 0"
+        source: s3
+        region:
+          - { box: [-0.3, 0.95, -0.8, 0.8, -2.8, -1.35] }
+      - name: 太陽電池パネル
+        text: 3枚のパネルからなる太陽電池で、広げた幅は5.7m。機体が使う電力のすべてをつくる。
+        position: "-1.8 1.6 -0.58"
+        normal: "0 -0.19 0.98"
+        source: s3
+        region:
+          - { box: [-2.7, 3.1, 0.8, 2.65, -0.85, -0.35] }
+          - { box: [-2.7, -1.0, 0.35, 0.8, -0.85, -0.35] }
+          - { box: [1.25, 3.1, 0.35, 0.8, -0.85, -0.35] }
+          - { box: [-1.0, -0.72, 0.7, 0.8, -0.85, -0.35] }
+          - { box: [0.88, 1.25, 0.7, 0.8, -0.85, -0.35] }
+      - name: ガンマ線分光計のセンサー
+        text: 火星の表面から出るガンマ線をとらえ、どの元素がどれだけあるかを調べる。機体そのものが出すガンマ線にじゃまされないよう、ブームの先に付いている。
+        position: "0.05 0.2 5.2"
+        normal: "0 1 0"
+        source: s3
+        region:
+          - { box: [-0.4, 0.7, -0.45, 0.4, 4.6, 5.6], nodes: [foil_gold, tex_01, tex_AO] }
+      - name: ブーム
+        text: ガンマ線分光計のセンサーを機体から遠ざけるための棒。打ち上げのときはたたんであり、火星を回る軌道に入ったあとでのばす。
+        position: "0 0.09 2.9"
+        normal: "0 1 0"
+        source: s3
+        region:
+          - { box: [-0.2, 0.2, -0.2, 0.2, 0.72, 4.93], nodes: [tex_boom] }
+      - name: 科学デッキ
+        text: 観測装置を載せた面。熱赤外カメラ THEMIS、中性子をとらえる2つの検出器、星を見て機体の向きを知るスターカメラなどが並ぶ。
+        position: "-0.3 0.2 0.72"
+        normal: "0 0 1"
+        source: s3
+        region:
+          - { box: [-0.75, 0.65, -0.8, 0.8, 0.62, 1.25], nodes: [tex_01, tex_02, tex_AO_2, foil_gold] }
+      - name: メインエンジン
+        text: 火星を回る軌道に入るための噴射に使うエンジン。ほとんどの装置に予備があるなか、このエンジンは1基だけ。
+        position: "0.2 0 -1.04"
+        normal: "0 0 -1"
+        source: s3
+        region:
+          - { box: [-0.1, 0.5, -0.3, 0.3, -1.06, -0.8] }
+  silhouette:
+    credit: NASA/JPL/Eyes on the Solar System
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/3d-resources/mars-odyssey/
+    note: NASA の3Dモデルを真横から投影して輪郭を取った。本体だけを残し、太陽電池パネル、高利得アンテナ、ガンマ線分光計のブームは除いた
 
 links:
   note: []

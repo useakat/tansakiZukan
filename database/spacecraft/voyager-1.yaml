@@ -1,6 +1,6 @@
 id: voyager-1
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 
 name:
   ja: ボイジャー1号
@@ -16,7 +16,10 @@ facts:
   launch_vehicle: { id: titan-iiie-centaur, value: Titan IIIE-Centaur, source: s1 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル 41番発射施設, source: s1 }
   destination:    { value: [jupiter, saturn, interstellar], source: s1 }
+  arrival_date:   { value: 1979-03-05, source: s1, note: 木星に最接近した日（世界時 12:05） }
   end_date:       { value: null, source: s1 }
+  height_m:       { value: 3.8, source: s8, note: 高利得アンテナの中央にある反射器の構造のてっぺんから、本体の下の三角形の脚の先まで。公式表記は「約3.8m」 }
+  width_m:        { value: 3.7, source: s8, note: 高利得アンテナの直径。ブーム類は含まない（ブームを除いた機体は、1辺約4mの立方体に収まる） }
   mass_kg:        { value: 721.9, source: s1, note: 公式表記は Spacecraft Mass。燃料を含むかどうかは出典に明記なし }
 
 events:
@@ -69,6 +72,18 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-19
+  s7:
+    url: https://science.nasa.gov/mission/voyager/spacecraft/
+    title: "Voyager 1 and 2: Spacecraft"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-24
+  s8:
+    url: https://science.nasa.gov/mission/voyager/frequently-asked-questions/
+    title: "Voyager: Frequently Asked Questions"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 人類がつくった、いちばん遠いもの。
@@ -147,6 +162,76 @@ image:
     source_url: https://images.nasa.gov/details/PIA21839
     alt: 暗い宇宙を進むボイジャー探査機の想像図。大きなパラボラアンテナが見える
     focus: "78% 40%"
+  model:
+    file: voyager-1.glb
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/voyager-3d-model/
+    camera: "60deg 55deg 45%"
+    parts:
+      - name: 高利得アンテナ
+        text: 直径3.7mの皿形アンテナ。地球に向けられていて、データの送信も受信もすべてここで行う。
+        position: "0.85 1.1 -0.85"
+        normal: "0 1 0"
+        source: s7
+        region:
+          - { box: [-1.95, 1.95, 0.68, 2.35, -1.95, 1.95], nodes: [tex_02_AO] }
+      - name: ゴールデンレコード
+        text: 地球外のだれかに向けたメッセージを収めた、直径30cmの金めっきの銅の円盤。55の言語のあいさつや音楽、画像が入っている。
+        position: "0.95 0 0"
+        normal: "1 0 0"
+        source: s1
+        region:
+          - { box: [0.93, 0.96, -0.17, 0.17, -0.17, 0.17], nodes: [tex_01] }
+      - name: 機体の本体（バス）
+        text: 10の面をもつ箱形の骨組み。それぞれの面が区画になっていて、中に電子機器が収められている。
+        position: "-0.95 0 0"
+        normal: "-1 0 0"
+        source: s7
+        region:
+          - { box: [-0.97, 0.97, -0.26, 0.28, -0.97, 0.97], nodes: [tex_01] }
+      - name: 原子力電池（RTG）
+        text: プルトニウム238が出す熱を電気に変える装置。3基が1本の腕に縦につながって付いている。
+        position: "0 0.17 3.6"
+        normal: "0 1 0"
+        source: s7
+        region:
+          - { box: [-0.4, 0.4, -0.65, 0.3, 2.62, 4.55], nodes: [tex_01] }
+      - name: 磁力計のブーム
+        text: 磁場を測る装置（磁力計）のための、長さ13mの腕。
+        position: "0 2.95 4.5"
+        normal: "0 0.8 -0.6"
+        source: s8
+        region:
+          - { box: [-0.4, 0.4, 0.4, 9.1, 1.2, 12.8], nodes: [tex_01] }
+      - name: 電波とプラズマ波のアンテナ
+        text: 直角に開いて、V字形にのびる2本の長い棒。プラズマの波を調べる装置と、惑星の電波を調べる装置が共同で使う。
+        position: "2.0 -0.92 1.92"
+        normal: "0.3 0.6 0.7"
+        source: s7
+        region:
+          - { box: [0.45, 3.95, -2.1, 0.1, 1.1, 2.8], nodes: [tex_01] }
+          - { box: [-3.95, -0.45, -2.1, 0.1, 1.1, 2.8], nodes: [tex_01] }
+      - name: スキャンプラットフォーム
+        text: カメラや赤外線の観測装置などを載せた、向きを変えられる台。広い範囲を写すカメラと、望遠のカメラが1台ずつある。
+        position: "0 0.6 -3.4"
+        normal: "0 1 0"
+        source: s7
+        region:
+          - { box: [-0.45, 0.45, -0.45, 0.7, -4.3, -3.0], nodes: [tex_01] }
+          - { box: [-0.45, 0.45, 0.7, 1.15, -4.3, -3.3], nodes: [tex_01] }
+      - name: 色と明るさの基準板
+        text: 色と明るさが分かっている、平らな長方形の板（光学校正ターゲット）。スキャンプラットフォームのカメラなどをここに向けて、調整に使う。
+        position: "0 -0.65 -0.78"
+        normal: "0 0.55 -0.83"
+        source: s7
+        region:
+          - { box: [-0.38, 0.38, -0.9, -0.33, -0.99, -0.54], nodes: [tex_01] }
+  silhouette:
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/voyager-3d-model/
+    note: NASA の3Dモデルを真横から投影して輪郭を取った。高利得アンテナの幅に合わせ、その外にのびる磁力計ブーム、原子力電池の腕、観測装置の腕、電波アンテナは除いた
 
 links:
   note:

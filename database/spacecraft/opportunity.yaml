@@ -1,6 +1,6 @@
 id: opportunity
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 
 name:
   ja: オポチュニティ
@@ -16,7 +16,10 @@ facts:
   launch_vehicle: { id: delta-ii, value: Delta 7925H, source: s1 }
   launch_site:    { id: cape-canaveral, value: ケープカナベラル SLC-17B, source: s1 }
   destination:    { value: [mars], source: s1 }
+  arrival_date:   { value: 2004-01-24, source: s1, note: 火星に着陸した日（米国太平洋時間。世界時では1月25日） }
   end_date:       { value: 2019-02-13, source: s1, note: NASA が運用終了を宣言した日。最後の交信は2018年6月10日 }
+  height_m:       { value: 1.5, source: s3, note: ローバーの寸法（高さ1.5m、幅2.3m、長さ1.6m）。幅は太陽電池パネルを広げた状態 }
+  width_m:        { value: 2.3, source: s3 }
   mass_kg:        { value: 1062, source: s1, note: 巡航段と着陸機を含む全体。ローバー本体は185kg }
 
 events:
@@ -37,6 +40,18 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-22
+  s3:
+    url: https://www.jpl.nasa.gov/news/press_kits/merlandings.pdf
+    title: Mars Exploration Rover Landings Press Kit（着陸時のプレスキット、2004年1月）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-24
+  s4:
+    url: https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2003-032A
+    title: Mars Exploration Rover B (Opportunity)
+    publisher: NASA NSSDCA
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 90日のはずが、15年走った。
@@ -96,6 +111,75 @@ image:
     source_url: https://images.nasa.gov/details/PIA04240
     alt: 赤い火星の地表に立つマーズ・エクスプロレーション・ローバーの想像図
     focus: "50% 45%"
+  model:
+    file: opportunity.glb
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/mars-exploration-rovers-3d-model/
+    parts:
+      - name: パノラマカメラ
+        text: 30cm はなれた2つの目で、まわりの景色を立体のカラー写真にする。同じ台に、広い範囲を白黒で写すナビゲーションカメラもならぶ。
+        position: "0.04 1.59 -0.37"
+        normal: "0 1 0"
+        source: s3
+        region:
+          - { box: [-0.19, 0.27, 1.485, 1.6, -0.5, -0.25] }
+      - name: カメラのマスト
+        text: カメラを高い位置に持ち上げる柱。機体の中にある赤外線の分光計（Mini-TES）へ光を送る、潜望鏡の役目もする。
+        position: "0.02 1.15 -0.43"
+        normal: "0 0 -1"
+        source: s3
+        region:
+          - { box: [-0.18, 0.33, 0.715, 1.485, -0.47, -0.27] }
+      - name: 高利得アンテナ
+        text: 地球とじかに通信する皿形のアンテナ。決まった向きに電波をしぼって送る。
+        position: "-0.72 0.87 0.26"
+        normal: "0 0 1"
+        source: s4
+        region:
+          - { box: [-0.9, -0.52, 0.72, 1.02, 0.1, 0.31] }
+          - { box: [-0.52, -0.28, 0.72, 1.02, 0.16, 0.31] }
+      - name: 低利得アンテナ
+        text: どの向きにも電波を出せる棒形のアンテナ。高利得アンテナと同じく、地球との通信に使う。
+        position: "-0.17 1.36 0.11"
+        normal: "0 1 0"
+        source: s4
+        region:
+          - { box: [-0.23, -0.11, 0.9, 1.37, 0.05, 0.17] }
+      - name: UHFアンテナ
+        text: 火星を回る探査機と通信するアンテナ。
+        position: "0.418 0.87 0.245"
+        normal: "0 1 0"
+        source: s4
+        region:
+          - { box: [0.4, 0.44, 0.72, 0.88, 0.225, 0.265] }
+      - name: 太陽電池パネル
+        text: 機体の上の面と、ちょうつがいで広げる板にならべた太陽電池。合わせて1.3平方メートルあり、作った電気を機体の中の2個の電池にためる。
+        position: "0.8 0.71 0.1"
+        normal: "0 1 0"
+        source: s3
+        region:
+          - { box: [-1.2, 1.2, 0.654, 0.708, -0.7, 0.95] }
+      - name: ロボットアーム
+        text: 岩や土に観測装置を押し当てる腕。先に顕微鏡カメラ、2つの分光計、岩をけずる道具が付く。走るときは機体の前の下に折りたたむ。
+        position: "-0.07 0.44 -0.52"
+        normal: "0 0 -1"
+        source: s3
+        region:
+          - { box: [-0.27, 0.27, 0.3, 0.483, -0.53, -0.21] }
+      - name: 車輪と足まわり
+        text: 6つの車輪すべてを回して走る。ばねを使わず関節で曲がる足まわり（ロッカー・ボギー）で、直径26cmの車輪より大きな岩も乗りこえる。
+        position: "0.62 0.13 -0.61"
+        normal: "1 0 0"
+        source: s3
+        region:
+          - { box: [0.29, 0.66, -0.01, 0.6, -0.8, 0.8] }
+          - { box: [-0.66, -0.29, -0.01, 0.6, -0.8, 0.8] }
+  silhouette:
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/mars-exploration-rovers-3d-model/
+    note: NASA の3Dモデルを正面から投影して輪郭を取った。除いた部品はない
 
 links:
   note:

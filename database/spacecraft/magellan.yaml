@@ -1,6 +1,6 @@
 id: magellan
 status: draft
-updated: 2026-12-22
+updated: 2026-12-24
 
 name:
   ja: マゼラン
@@ -16,7 +16,10 @@ facts:
   launch_vehicle: { id: space-shuttle, value: スペースシャトル・アトランティス（STS-30R）, source: s1, note: シャトルから放出されたあと、2段式の上段ロケット（IUS）で金星へ向かった }
   launch_site:    { id: kennedy, value: ケネディ宇宙センター 39B発射施設, source: s1 }
   destination:    { value: [venus], source: s1 }
+  arrival_date:   { value: 1990-08-10, source: s1, note: 金星を回る軌道に入った日 }
   end_date:       { value: 1994-10-13, source: s1, note: 大気への突入を指令し、交信が途絶えた日 }
+  height_m:       { value: 4.6, source: s2, note: 公式の機体図で「Mapper/Orbiter」と示された部分の高さ。金星の軌道に入るための固体ロケットなどを含めた打ち上げ時の全体は6.4m }
+  width_m:        { value: 10, source: s2, note: 太陽電池パネルを広げたときの、端から端までの幅 }
   mass_kg:        { value: 3445, source: s1, note: 公式表記は「Spacecraft Mass 3,445 kilograms」。燃料や上段ロケットを含むかは書かれていない }
 
 events:
@@ -35,6 +38,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-19
+  s2:
+    url: https://ntrs.nasa.gov/citations/19900019276
+    title: "The Magellan Venus Explorer's Guide（JPL Publication 90-24、1990年8月）"
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-24
 
 copy:
   catchcopy: 雲の下の金星を、まるごと地図にした。
@@ -116,6 +125,74 @@ image:
     source_url: https://images.nasa.gov/details/PIA18175
     alt: 金星のまわりを回りながらレーダーで地表を写すマゼランの想像図。軌道上の位置ごとに機体が描かれている
     focus: "45% 40%"
+  model:
+    file: magellan.glb
+    credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/3d-resources/magellan/
+    parts:
+      - name: 高利得アンテナ
+        text: 直径3.7mの皿形アンテナ。金星の地表に当てるレーダーの電波と、地球との通信の両方を受け持つ。
+        position: "1.31 1.92 1.31"
+        normal: "0.5 0.5 0.5"
+        source: s2
+        region:
+          - { box: [-1.9, 1.9, 1.0, 2.3, -1.9, 1.9], nodes: [dish_etc] }
+      - name: 低利得アンテナ
+        text: 高利得アンテナの上に立つ小さなアンテナ。広い向きから指令を受けられるので、機体の向きがずれた非常時に役立つ。
+        position: "0 2.82 0"
+        normal: "0 1 0"
+        source: s2
+        region:
+          - { box: [-0.4, 0.4, 2.3, 2.9, -0.4, 0.4], nodes: [dish_etc] }
+      - name: 高度計アンテナ
+        text: 長さ1.5mのラッパ形のアンテナ。真下の地表に電波を当てて、地形の高さを測る。
+        position: "-1.86 1.1 0"
+        normal: "-1 0.2 0"
+        source: s2
+        region:
+          - { box: [-2.3, -1.3, 0.2, 2.0, -0.4, 0.4], nodes: [tex_01] }
+      - name: 前部機器モジュール
+        text: レーダーの電子機器や通信機器、バッテリーなどを収めた箱。大きさは1.7×1.0×1.3m。
+        position: "0 0.6 0.65"
+        normal: "0 0 1"
+        source: s2
+        region:
+          - { box: [-0.56, 0.56, -0.58, 1.15, -0.66, 0.66], nodes: [tex_01] }
+      - name: 中利得アンテナ
+        text: 円すい形のアンテナ。金星を回る軌道に入るときや、金星へ向かう旅の一部で、指令の受信と機体の状態の送信に使う。
+        position: "0 -0.2 -1.3"
+        normal: "0 0.8 -0.6"
+        source: s2
+        region:
+          - { box: [-0.3, 0.3, -0.65, 0.15, -1.85, -0.8], nodes: [aluminum] }
+      - name: 機器バス
+        text: 10角形の箱で、コンピューターやテープレコーダーなどを収める。もとはボイジャー計画の予備として作られた。
+        position: "0.89 -0.82 0"
+        normal: "1 0 0"
+        source: s2
+        region:
+          - { box: [-1.0, 1.0, -1.08, -0.585, -1.0, 1.0], nodes: [tex_01] }
+      - name: 太陽電池パネル
+        text: 1辺2.5mの四角いパネルが2枚。合わせて1200Wの電力をつくり、回転して太陽を追う。
+        position: "3.31 -0.52 -0.03"
+        normal: "0 0.7 0.7"
+        source: s2
+        region:
+          - { box: [2.165, 4.5, -1.6, 0.6, -1.1, 1.1] }
+          - { box: [-4.5, -2.165, -1.6, 0.6, -1.1, 1.1] }
+      - name: 推進モジュール
+        text: 4本の腕の先に6基ずつ、合わせて24基の小さなエンジン（スラスター）が付く。軌道の修正や姿勢の制御に使う。
+        position: "1.5 -1.2 1.5"
+        normal: "0.5 0.5 0.5"
+        source: s2
+        region:
+          - { box: [-1.7, 1.7, -1.75, -1.07, -1.7, 1.7] }
+  silhouette:
+    credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/3d-resources/magellan/
+    note: NASA の3Dモデルを真横から投影して輪郭を取った
 
 links:
   note: []
