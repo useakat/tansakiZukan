@@ -78,7 +78,7 @@ const payload = data && {
     let previous = 0;
 
     const lerp = (path: number[][], f: number) => {
-      const i = Math.min(Math.floor(f), path.length - 2);
+      const i = Math.max(0, Math.min(Math.floor(f), path.length - 2));
       const t = f - i;
       return [path[i][0] + (path[i + 1][0] - path[i][0]) * t, path[i][1] + (path[i + 1][1] - path[i][1]) * t];
     };
@@ -170,10 +170,11 @@ const payload = data && {
     };
 
     const frame = (now: number) => {
-      const dt = Math.min((now - previous) / 1000, 0.1);
+      // クリックを処理した時刻が、次の描画の時刻より後になることがある。そのとき経過時間が負にならないよう 0 で止める
+      const dt = Math.max(0, Math.min((now - previous) / 1000, 0.1));
       previous = now;
       if (playing) {
-        at = Math.min(last, at + (last / FULL_SECONDS) * speed * dt);
+        at = Math.max(0, Math.min(last, at + (last / FULL_SECONDS) * speed * dt));
         if (at >= last) setPlaying(false);
       }
       const want = wantView(at);
