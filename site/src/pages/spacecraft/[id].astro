@@ -162,7 +162,7 @@ const media = [
             <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
             {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
             {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
-            {craft.trajectory && <button type="button" class:list={['trajectory-open', { 'with-3d': model }]}>旅の道すじを見る</button>}
+            {craft.trajectory && <button type="button" class:list={['trajectory-open', { 'with-3d': model }]}>旅の軌道を見る</button>}
             {model && <button type="button" class="view3d" aria-pressed="false">3Dで見る</button>}
           </div>
           <figcaption>
@@ -193,7 +193,7 @@ const media = [
       {picture && craft.trajectory && (
         <section class="entry-trajectory panel" hidden>
           <div class="entry-trajectory-head">
-            <h2>旅の道すじ</h2>
+            <h2>旅の軌道</h2>
             <button type="button" class="trajectory-close">✕ 写真にもどる</button>
           </div>
           <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} launchAt={launchAt} />
@@ -427,7 +427,7 @@ const media = [
 
     {craft.trajectory && !picture && (
       <section class="block">
-        <h2>旅の道すじ</h2>
+        <h2>旅の軌道</h2>
         <div class="panel">
           <TrajectoryMap id={craft.id} name={craft.name.ja} events={(craft.events ?? []).map((event) => ({ date: String(event.date), label: event.label }))} sourceNo={sourceNo(craft.trajectory.source)} launchAt={launchAt} />
         </div>
@@ -530,7 +530,7 @@ const media = [
 </Base>
 
 <script>
-  // 「旅の道すじを見る」：写真の段を、動く軌道図に切り替える（PC 幅では段の全幅を使う）
+  // 「旅の軌道を見る」：写真の段を、動く軌道図に切り替える（PC 幅では段の全幅を使う）
   for (const entry of document.querySelectorAll<HTMLElement>('.entry')) {
     const open = entry.querySelector<HTMLButtonElement>('.trajectory-open');
     const block = entry.querySelector<HTMLElement>('.entry-trajectory');
