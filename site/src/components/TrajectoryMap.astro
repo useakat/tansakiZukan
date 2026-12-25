@@ -214,7 +214,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
     let showNames = true; // 天体と探査機の名前を出すか
-    let craftTurn = -0.45, craftFlip = false; // 探査機の絵の向きと、裏返すかどうか
+    let craftTurn = -0.45; // 探査機の絵の向き（平らな図）
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
     // 立体の図：視点は探査機のすぐそば。探査機ごしに、回っている天体（そばを通るときは、その衛星）のほうを見る
     let mode3d = false;
@@ -517,30 +517,46 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
         if (size <= 4.5 * ratio) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill(); continue; }
-        const r = size, oval = (ox: number, oy: number, rx: number, ry: number, turn = 0) => { ctx.beginPath(); ctx.ellipse(x + ox * r, y + oy * r, rx * r, ry * r, turn, 0, Math.PI * 2); };
+        const r = size;
         ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        // 表面の模様（それらしく見せるための絵で、実際の地図ではない）。球の中だけに描く
+        // 表面の模様（特徴をもとにした絵で、実際の地図ではない）。球の中だけに描く
         ctx.save();
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+        const dot3 = (p1: number[], p2: number[]) => p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];
+        // 模様は衛星の表面に貼りついている（北が上、いつも同じ面を中心の天体に向ける）。見る向きに合わせて回り、裏側は見えない
+        const mp = bodyPos(planet, at) ?? [1, 0];
+        const xb = unit([-mp[0], -mp[1], 0]), zb = [0, 0, 1], yb = cross(zb, xb); // 衛星の向き：xb が中心の天体のほう
+        const vf = cam ? unit([mp[0] - cam.pos[0], mp[1] - cam.pos[1], -cam.pos[2]]) : [0, 0, -1]; // 視点から衛星へ
+        const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
+        // 表面の点（衛星から見た向き [中心の天体のほう, 横, 北]）の、図の上の位置。3つ目は奥行き（負なら手前＝見える）
+        const spot = (v: number[]) => { const wv = [0, 1, 2].map((i) => xb[i] * v[0] + yb[i] * v[1] + zb[i] * v[2]); return [x + dot3(wv, vr) * r, y - dot3(wv, vu) * r, dot3(wv, vf)]; };
+        const ll = (lat: number, lon: number) => { const a1 = (lat * Math.PI) / 180, a2 = (lon * Math.PI) / 180; return [Math.cos(a1) * Math.cos(a2), Math.cos(a1) * Math.sin(a2), Math.sin(a1)]; };
+        const path = (pts: number[][]) => { // 見えている部分だけをつないだ線
+          ctx.beginPath(); let pen = false;
+          for (const v of pts) { const q = spot(v); if (q[2] > 0.02) { pen = false; continue; } if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; } }
+          ctx.stroke();
+        };
+        const ring = (lat: number) => Array.from({ length: 37 }, (_, i) => ll(lat, i * 10));
+        const arc = (from: number[], to: number[]) => Array.from({ length: 9 }, (_, i) => unit(from.map((c, k) => c + (to[k] - c) * (i / 8))));
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         if (planet.skin === 'titan') {
-          // タイタン：だいだい色のもやに包まれている。うすい横じまと、北極の暗いかさ
-          for (const [oy, ry, a] of [[-0.5, 0.1, 0.1], [-0.18, 0.07, 0.07], [0.12, 0.09, 0.08], [0.45, 0.12, 0.1], [0.75, 0.1, 0.08]]) { ctx.fillStyle = `rgba(120, 58, 10, ${a})`; oval(0, oy, 1.1, ry); ctx.fill(); }
-          ctx.fillStyle = 'rgba(255, 226, 160, 0.10)'; oval(0.1, -0.02, 1.1, 0.06); ctx.fill();
-          ctx.fillStyle = 'rgba(105, 50, 18, 0.26)'; oval(0, -0.95, 0.62, 0.24); ctx.fill();
+          // タイタン：だいだい色のもやに包まれている。緯度に沿ったうすい横じまと、北極の暗いかさ
+          for (const [lat, wide, a] of [[32, 0.2, 0.1], [12, 0.14, 0.07], [-8, 0.18, 0.08], [-28, 0.24, 0.1], [-50, 0.2, 0.08]]) { ctx.strokeStyle = `rgba(120, 58, 10, ${a})`; ctx.lineWidth = wide * r; path(ring(lat)); }
+          ctx.strokeStyle = 'rgba(105, 50, 18, 0.26)';
+          for (const [lat, wide] of [[64, 0.22], [78, 0.3], [88, 0.2]]) { ctx.lineWidth = wide * r; path(ring(lat)); }
         } else if (planet.skin === 'enceladus') {
           // エンケラドス：白い氷の表面。南極に青い割れ目が並び、北にはクレーターが多い
-          ctx.lineCap = 'round';
           ctx.strokeStyle = 'rgba(60, 125, 190, 0.8)'; ctx.lineWidth = Math.max(1, r * 0.04);
-          for (let i = 0; i < 4; i++) {
-            const ox = -0.42 + i * 0.2;
-            ctx.beginPath(); ctx.moveTo(x + (ox - 0.12) * r, y + 0.42 * r); ctx.quadraticCurveTo(x + (ox + 0.1) * r, y + 0.6 * r, x + (ox + 0.05) * r, y + 0.86 * r); ctx.stroke();
-          }
+          for (let i = 0; i < 4; i++) { const sx2 = -0.3 + i * 0.2, at2 = (sy2: number) => unit([sx2 + sy2 * 0.15, sy2, -Math.sqrt(Math.max(0.05, 1 - sx2 * sx2 - sy2 * sy2))]); path(arc(at2(-0.4), at2(0)).concat(arc(at2(0), at2(0.4)))); }
           ctx.strokeStyle = 'rgba(120, 150, 190, 0.45)'; ctx.lineWidth = Math.max(0.6, r * 0.015);
-          for (const [ax, ay, bx, by, cx2, cy2] of [[-0.8, 0.1, -0.3, 0.25, 0.2, 0.05], [0.1, 0.3, 0.5, 0.2, 0.9, 0.35], [-0.5, -0.1, -0.1, 0.05, 0.4, -0.15], [0.2, -0.3, 0.45, 0.0, 0.75, -0.05]]) {
-            ctx.beginPath(); ctx.moveTo(x + ax * r, y + ay * r); ctx.quadraticCurveTo(x + bx * r, y + by * r, x + cx2 * r, y + cy2 * r); ctx.stroke();
+          for (const [la, lo, lb, lp] of [[5, -60, -10, 0], [-20, 20, -5, 80], [10, 100, -15, 160], [0, 190, 15, 250], [-25, 250, -5, 320], [20, -20, 8, 40]]) path(arc(ll(la, lo), ll(lb, lp)));
+          ctx.strokeStyle = 'rgba(130, 145, 170, 0.55)'; ctx.fillStyle = 'rgba(150, 165, 190, 0.18)'; ctx.lineWidth = Math.max(0.6, r * 0.012);
+          for (const [lat, lon, cr] of [[55, 10, 0.1], [70, 120, 0.07], [45, 70, 0.12], [35, -40, 0.06], [60, 220, 0.05], [40, 170, 0.08], [28, 120, 0.04], [50, 290, 0.09], [30, 250, 0.05], [75, -70, 0.06]]) {
+            const q = spot(ll(lat, lon));
+            if (q[2] > -0.08) continue;
+            // 丸いクレーターは、ふちに近いほどつぶれて見える
+            ctx.beginPath(); ctx.ellipse(q[0], q[1], cr * r * -q[2], cr * r, Math.atan2(q[1] - y, q[0] - x), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           }
-          ctx.strokeStyle = 'rgba(130, 145, 170, 0.55)'; ctx.fillStyle = 'rgba(150, 165, 190, 0.18)';
-          for (const [ox, oy, cr] of [[-0.35, -0.55, 0.1], [0.05, -0.7, 0.07], [0.35, -0.45, 0.12], [-0.6, -0.3, 0.06], [0.6, -0.65, 0.05], [-0.1, -0.4, 0.05], [0.15, -0.22, 0.04]]) { oval(ox, oy, cr, cr * 0.85); ctx.fill(); ctx.stroke(); }
         }
         // 光と影：左上が明るく、ふちが暗い
         const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
@@ -602,6 +618,44 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.lineTo(sx + Math.cos(heading - 2.5) * tip, sy + Math.sin(heading - 2.5) * tip);
         ctx.closePath();
         ctx.fill();
+      } else if (cam) {
+        // 立体の図：探査機も立体の絵にする。アンテナの軸は進む向き、カメラは見ている天体の側。
+        // 部品の面をひとつずつ図の上へ写し、奥のものから順に塗る
+        const u = craftSize * 1.15;
+        const pa = craftPos(Math.max(0, at - 3)), pb = craftPos(Math.min(last, at + 3));
+        const f = unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
+        const see = rideLook(), sd = dot(see, f), c0 = see.map((v, i) => v - f[i] * sd), c = Math.hypot(...c0) > 1e-6 ? unit(c0) : unit(cross(f, [0, 0, 1])), t = cross(f, c);
+        // 探査機の中の位置（前へ a、カメラの側へ b、横へ d）を、視点から見た [右, 上, 奥] に直す
+        const at3 = (a: number, b: number, d: number) => { const v = [0, 1, 2].map((i) => f[i] * a + c[i] * b + t[i] * d); return [dot(v, cam.right), dot(v, cam.up), dot(v, cam.fwd)]; };
+        type Part = { z: number; draw: () => void };
+        const parts: Part[] = [];
+        const light = unit([-0.5, 0.65, -0.6]); // 左上の手前から光が当たる
+        const tone = (rgb: number[], k: number) => `rgb(${rgb.map((v) => Math.round(Math.min(255, v * k))).join(',')})`;
+        const face = (pts: number[][], rgb: number[]) => {
+          const e1 = pts[1].map((v, i) => v - pts[0][i]), e2 = pts[2].map((v, i) => v - pts[0][i]), n = unit(cross(e1, e2));
+          const k = 0.5 + 0.5 * Math.abs(dot(n, light));
+          parts.push({ z: pts.reduce((sum, q) => sum + q[2], 0) / pts.length, draw: () => {
+            ctx.fillStyle = tone(rgb, k); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6 * ratio;
+            ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(sx + q[0] * u, sy - q[1] * u) : ctx.moveTo(sx + q[0] * u, sy - q[1] * u))); ctx.closePath(); ctx.fill(); ctx.stroke();
+          } });
+        };
+        const rod = (p: number[], q: number[], color: string, wide: number) => parts.push({ z: (p[2] + q[2]) / 2, draw: () => {
+          ctx.strokeStyle = color; ctx.lineWidth = wide * u; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(sx + p[0] * u, sy - p[1] * u); ctx.lineTo(sx + q[0] * u, sy - q[1] * u); ctx.stroke();
+        } });
+        const round = (a: number, rad: number, n: number) => Array.from({ length: n }, (_, i) => at3(a, rad * Math.cos((i * 2 * Math.PI) / n), rad * Math.sin((i * 2 * Math.PI) / n)));
+        const tube = (a0: number, r0: number, a1: number, r1: number, rgb: number[], n = 10) => { const A = round(a0, r0, n), B = round(a1, r1, n); for (let i = 0; i < n; i++) face([A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]], rgb); };
+        tube(-5.5, 3, 3, 3, [232, 200, 115]); // 本体（金色の筒）
+        face(round(3, 3, 10), [200, 170, 95]); face(round(-5.5, 3, 10), [200, 170, 95]);
+        tube(-5.5, 1.6, -9, 3, [154, 163, 173]); // 噴射口
+        { const rim = round(6.2, 7.5, 16), tip = at3(3.2, 0, 0); for (let i = 0; i < 16; i++) face([tip, rim[i], rim[(i + 1) % 16]], [245, 247, 252]); } // おわん形のアンテナ
+        rod(at3(6, 0, 0), at3(9.5, 0, 0), '#ffffff', 0.8); // アンテナの先
+        rod(at3(1, 0, 3), at3(1, 0, 13), '#ffffff', 0.8); // 横にのびる棒
+        rod(at3(0.5, 3, 0), at3(0.5, 5, 0), '#2b3144', 2.6); // カメラ
+        rod(at3(0.5, 5.2, 0), at3(0.5, 5.6, 0), '#8fd0ff', 2);
+        ctx.shadowBlur = 0;
+        for (const part of parts.sort((p, q) => q.z - p.z)) part.draw();
+        ctx.fillStyle = '#ffffff';
       } else {
         // 探査機の絵：おわん形のアンテナ、本体、横にのびる棒、下の噴射口
         const u = craftSize;
@@ -614,13 +668,6 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const q0 = px(p0), q1 = px([p0[0] + go[0] * step, p0[1] + go[1] * step, (p0[2] ?? 0) + go[2] * step]);
         if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + Math.PI / 2;
         ctx.translate(sx, sy); ctx.rotate(craftTurn);
-        if (mode3d) {
-          // 立体の図：カメラ（絵の左側）が、見ている天体の側に来るよう、必要なら絵を左右に裏返す
-          const see = rideLook(), q2 = px([p0[0] + see[0] * step, p0[1] + see[1] * step, (p0[2] ?? 0) + see[2] * step]);
-          const lens = [-Math.cos(craftTurn), -Math.sin(craftTurn)]; // 回したあとの、カメラ側の向き
-          if (!q2[3] && Math.hypot(q2[0] - q0[0], q2[1] - q0[1]) > 0.5) craftFlip = lens[0] * (q2[0] - q0[0]) + lens[1] * (q2[1] - q0[1]) < 0;
-          if (craftFlip) ctx.scale(-1, 1);
-        }
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
         ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); // 棒
         ctx.moveTo(0, -6 * u); ctx.lineTo(0, -9.5 * u); // アンテナの先
