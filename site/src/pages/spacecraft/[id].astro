@@ -21,7 +21,6 @@ import {
   passengersOf,
   visibleEdges,
   withBase,
-  zukanNo,
 } from '../../lib/data';
 import { DESTINATION_SIGNAL, FACT_LABELS, RELATION_LABELS, STATE_LABELS, TYPE_DESCRIPTIONS, TYPE_LABELS, destinationLabel } from '../../lib/labels';
 
@@ -245,29 +244,26 @@ const media = [
         </section>
       )}
       <div class="intro">
-        <p class="no">No.{zukanNo(craft)}</p>
-        <h1>{craft.name.ja}</h1>
+        <div class="title-row">
+          <h1>{craft.name.ja}</h1>
+          <span class={`badge ${craft.state === 'active' ? 'active' : ''}`}>{STATE_LABELS[craft.state] ?? craft.state}</span>
+          {craft.status === 'draft' && <span class="badge draft">下書き</span>}
+        </div>
         <p class="en">{craft.name.en}　{craft.agencies.join(' / ')}</p>
         <p class="catch">{craft.copy.catchcopy}</p>
         <p class="summary">{craft.copy.summary}</p>
-        <dl class="traits">
-          <dt>タイプ</dt>
-          <dd>
+        <div class="types">
+          {craft.type.map((type) => <span class="badge type">{TYPE_LABELS[type] ?? type}</span>)}
+          <button type="button" class="type-help" aria-expanded="false" aria-controls="type-desc" aria-label="タイプの説明を見る">?</button>
+          <dl class="type-desc" id="type-desc" hidden>
             {craft.type.map((type) => (
-              <div class="trait">
-                <span class="badge type">{TYPE_LABELS[type] ?? type}</span>
-                <span class="trait-desc">{TYPE_DESCRIPTIONS[type]}</span>
+              <div>
+                <dt><span class="badge type">{TYPE_LABELS[type] ?? type}</span></dt>
+                <dd>{TYPE_DESCRIPTIONS[type]}</dd>
               </div>
             ))}
-          </dd>
-          <dt>状態</dt>
-          <dd>
-            <div class="trait">
-              <span class={`badge ${craft.state === 'active' ? 'active' : ''}`}>{STATE_LABELS[craft.state] ?? craft.state}</span>
-              {craft.status === 'draft' && <span class="badge draft">下書き（内容確認前）</span>}
-            </div>
-          </dd>
-        </dl>
+          </dl>
+        </div>
         <div class={`intro-lower ${sizeH && sizeW ? 'with-size' : ''}`}>
           <div class="stats">
             {stats.map((stat) => (
@@ -282,7 +278,7 @@ const media = [
     </div>
 
     {hasStrip && (
-      <nav class="lineage-strip" aria-label="進化系統のあらまし">
+      <nav class="strip lineage-strip" aria-label="進化系統のあらまし">
         <a class="strip-title" href="#lineage">進化系統</a>
         <p class="strip-flow">
           {strip.before.length > 0 && <><span class="strip-group">{strip.before.slice(0, STRIP_MAX).map((item, i) => <>{i > 0 && '、'}{item.id ? <a href={withBase(`/spacecraft/${item.id}/`)}>{item.name}</a> : <span class="unlisted">{item.name}</span>}</>)}{strip.before.length > STRIP_MAX && <a class="rest" href="#lineage">　ほか{strip.before.length - STRIP_MAX}機</a>}</span><span class="strip-arrow" aria-label="から">➜</span></>}
@@ -296,9 +292,17 @@ const media = [
       </nav>
     )}
 
+    <div class="strip skill-strip">
+      <a class="strip-title" href="#skills">得意技</a>
+      <p class="strip-flow">
+        {craft.copy.skills.map((skill, index) => <a class="skill-chip" href="#skills" data-skill={index}>{skill.name}</a>)}
+      </p>
+      <a class="strip-more" href="#skills">くわしく ›</a>
+    </div>
+
     <section class="block onepoint" id="onepoint">
       <h2>ワンポイント解説</h2>
-      <div class="panel">
+      <div class="panel foldable">
         {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
       </div>
     </section>
@@ -314,8 +318,8 @@ const media = [
       </section>
     )}
 
-    <section class="block" id="skills">
-      <h2>得意技</h2>
+    <dialog class="modal" id="skills" aria-labelledby="skills-title">
+      <div class="modal-head"><h2 id="skills-title">{craft.name.ja}の得意技</h2><button type="button" class="modal-close">✕ とじる</button></div>
       <div class="skills">
         {craft.copy.skills.map((skill) => (
           <div class="skill">
@@ -325,10 +329,10 @@ const media = [
           </div>
         ))}
       </div>
-    </section>
+    </dialog>
 
-    <section class="block" id="lineage">
-      <h2>進化系統</h2>
+    <dialog class="modal" id="lineage" aria-labelledby="lineage-title">
+      <div class="modal-head"><h2 id="lineage-title">{craft.name.ja}の進化系統</h2><button type="button" class="modal-close">✕ とじる</button></div>
       <div class="panel">
         <div class="lineage">
           <div class="col">
@@ -429,11 +433,13 @@ const media = [
           </div>
         )}
       </div>
-    </section>
+    </dialog>
+    <noscript><style>{'dialog.modal { display: block; position: static; margin: 36px 0 0; }'}</style></noscript>
 
     {threads.length > 0 && (
       <section class="block" id="baton">
         <h2>探査のバトン</h2>
+        <div class="foldable baton-list">
         {threads.map(({ topic, known, found, unsolved }) => (
         <div class="panel baton-steps">
           {topic && <p class="baton-topic">{topic}</p>}
@@ -482,6 +488,7 @@ const media = [
           )}
         </div>
         ))}
+        </div>
       </section>
     )}
 
@@ -489,7 +496,7 @@ const media = [
       <div class="stack">
       <section class="block" id="achievements">
         <h2>業績</h2>
-        <div class="panel">
+        <div class="panel foldable">
           <ul class="achievements">
             {craft.copy.achievements.map((item) => (
               <li>
@@ -510,7 +517,7 @@ const media = [
       </section>
         <section class="block">
           <h2>基本データ</h2>
-          <div class="panel">
+          <div class="panel foldable">
             <dl class="facts">
               {factRows.map((row) => (
                 <>
@@ -532,7 +539,7 @@ const media = [
       {(craft.events ?? []).length > 0 && (
         <section class="block" id="timeline">
           <h2>旅の記録</h2>
-          <div class="panel">
+          <div class="panel foldable">
             <ol class="timeline">
               <li><time>{formatDate(craft.facts.launch_date?.value)}</time>打ち上げ</li>
               {(craft.events ?? []).map((event) => (
@@ -605,6 +612,69 @@ const media = [
 </Base>
 
 <script>
+  // 進化系統と得意技は、帯の「くわしく」を押すと画面の上に重ねて出す（モーダル）
+  const openModal = (id: string, skill?: string) => {
+    const modal = document.getElementById(id);
+    if (!(modal instanceof HTMLDialogElement) || !modal.classList.contains('modal')) return false;
+    if (!modal.open) modal.showModal();
+    for (const card of modal.querySelectorAll('.skill')) card.classList.remove('picked');
+    if (skill !== undefined) {
+      const card = modal.querySelectorAll<HTMLElement>('.skill')[Number(skill)];
+      card?.classList.add('picked');
+      card?.scrollIntoView({ block: 'nearest' });
+    }
+    return true;
+  };
+  for (const modal of document.querySelectorAll<HTMLDialogElement>('dialog.modal')) {
+    modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close());
+    modal.addEventListener('click', (event) => { if (event.target === modal) modal.close(); }); // 外側（暗い部分）を押したら閉じる
+    modal.addEventListener('close', () => { if (location.hash === `#${modal.id}`) history.replaceState(null, '', location.pathname + location.search); });
+  }
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+    if (link && openModal(link.hash.slice(1), link.dataset.skill)) event.preventDefault();
+  });
+
+  // 長い項目は一部だけ出し、「つづきを見る」で開く
+  const FOLD_HEIGHT = 200;
+  const unfold = (panel: HTMLElement, open: boolean) => {
+    panel.classList.toggle('folded', !open);
+    const toggle = panel.nextElementSibling as HTMLButtonElement;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'たたむ ▴' : 'つづきを見る ▾';
+  };
+  for (const panel of document.querySelectorAll<HTMLElement>('.foldable')) {
+    if (panel.scrollHeight < FOLD_HEIGHT + 100) continue; // 少しはみ出すだけなら、そのまま全部出す
+    const toggle = Object.assign(document.createElement('button'), { type: 'button', className: 'fold-toggle' });
+    panel.after(toggle);
+    unfold(panel, false);
+    toggle.addEventListener('click', () => {
+      const open = panel.classList.contains('folded');
+      unfold(panel, open);
+      if (!open && panel.getBoundingClientRect().top < 60) panel.scrollIntoView({ block: 'start' }); // たたんだとき、項目の先頭が画面の上に消えないように
+    });
+  }
+  // 検索などから節を指定して開いたとき：モーダルの節は開き、たたんである節は広げる
+  const openTarget = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id || openModal(id)) return;
+    const target = document.getElementById(id);
+    const section = target?.closest('section');
+    const folded = target?.closest<HTMLElement>('.foldable.folded') ?? (target === section ? section?.querySelector<HTMLElement>('.foldable.folded') : null);
+    if (folded) { unfold(folded, true); target!.scrollIntoView(); }
+  };
+  window.addEventListener('hashchange', openTarget);
+  openTarget();
+
+  // タイプの説明：「?」を押すと出る。もう一度押すか、外側を押すか、Esc で消える
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.type-help')) {
+    const desc = document.getElementById(button.getAttribute('aria-controls')!)!;
+    const show = (value: boolean) => { desc.hidden = !value; button.setAttribute('aria-expanded', String(value)); };
+    button.addEventListener('click', () => show(desc.hidden));
+    document.addEventListener('click', (event) => { if (!button.parentElement!.contains(event.target as Node)) show(false); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') show(false); });
+  }
+
   // 出典番号を押して出典へ飛んだら、その行に「読んでいた所へもどる」を出す
   document.addEventListener('click', (event) => {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#src-"]');

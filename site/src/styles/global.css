@@ -475,3 +475,35 @@ sup a:target { background: var(--gold); color: #0b1030; border-radius: 4px; padd
   .strip-flow { flex: 1 1 100%; order: 2; }
   .strip-more { margin-left: auto; }
 }
+
+/* 詳細ページの整理（2026-12-25）：名前の右に状態、タイプの説明は「?」、帯とモーダル、長い項目の折りたたみ */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.types { position: relative; margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.type-help { font: inherit; font-size: 0.8rem; font-weight: 800; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+.type-help:hover, .type-help[aria-expanded="true"] { color: var(--text); border-color: var(--type); }
+.type-desc { position: absolute; left: 0; top: calc(100% + 8px); z-index: 6; width: min(380px, 100%); margin: 0; padding: 12px 14px; display: grid; gap: 10px; border-radius: 14px; border: 1px solid var(--line); background: #101730; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); }
+.type-desc[hidden] { display: none; }
+.type-desc dd { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.6; color: var(--text); }
+/* 帯（進化系統・得意技）。見た目は .lineage-strip と共通 */
+.strip { display: flex; align-items: baseline; gap: 6px 14px; margin: 10px 0 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: 0.88rem; line-height: 1.7; }
+.strip.lineage-strip { margin-top: 16px; }
+.strip a { text-decoration: none; }
+.strip-title { min-width: 5.6em; text-align: center; }
+.skill-chip { font-weight: 700; color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--type); border-radius: 8px; padding: 0 10px; background: var(--panel-2); }
+.skill-chip:hover { border-color: var(--type); }
+@media (max-width: 560px) { .strip { flex-wrap: wrap; padding: 10px 14px; } .strip-title { min-width: 0; } }
+/* モーダル */
+dialog.modal { width: min(940px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); margin: auto; padding: 18px 20px 20px; border-radius: 18px; border: 1px solid var(--line); background: #0b1026; color: var(--text); overflow: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); }
+dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.modal-head h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.modal-close { flex: none; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.skill.picked { border-color: var(--type); box-shadow: 0 0 0 2px var(--type); }
+@media (max-width: 760px) { dialog.modal { padding: 14px 14px 16px; } }
+/* 折りたたみ */
+.foldable.folded { max-height: 200px; overflow: hidden; position: relative; }
+.foldable.folded::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(transparent, var(--panel)); pointer-events: none; }
+.baton-list.folded::after { background: linear-gradient(transparent, #0b1026); }
+.baton-list { display: grid; gap: 14px; }
+.fold-toggle { display: block; width: 100%; margin-top: 8px; padding: 6px 12px; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--type); background: none; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.fold-toggle:hover { border-color: var(--type); }
