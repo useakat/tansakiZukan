@@ -112,6 +112,21 @@ const destinationPages = new Set(destinationIds());
 // 行き先のページは、ほかの機体も載っている天体だけ出す（この機体しかいないページは行き止まりになる）
 const nextPlaces = destinationsOf(craft).filter((dest) => destinationPages.has(dest) && craftsVisiting(dest).length > 1);
 
+// 写真の段のすぐ下に出す、1行の系統帯。図鑑にある機体は名前を押してそのページへ、くわしくは進化系統の節へ
+interface StripName { name: string; id?: string }
+const stripName = (id: string, fallback?: string): StripName => ({ name: byId.get(id)?.name.ja ?? fallback ?? id, id: byId.has(id) ? id : undefined });
+const STRIP_MAX = 3; // 1つのまとまりに出す機体の数。残りは「ほか◯機」
+const strip = {
+  before: ancestors.map((edge) => stripName(edge.from, edge.name)),
+  after: [...successors.map(({ craft: next }) => stripName(next.id)), ...pendingSuccessors.map((edge) => stripName(edge.to, edge.name))],
+  extras: [
+    { label: '母船', names: carriers.map((edge) => stripName(edge.from, edge.name)) },
+    { label: '子機', names: passengers.map(({ craft: child }) => stripName(child.id)) },
+    { label: '同型機', names: siblings.map((edge) => stripName(edge.from, edge.name)) },
+  ].filter((group) => group.names.length > 0),
+};
+const hasStrip = strip.before.length > 0 || strip.after.length > 0 || strip.extras.length > 0;
+
 const years = operatingYears(craft);
 // スタッツ（最大4つ）。値を出せないものは並べない。
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
@@ -265,6 +280,21 @@ const media = [
         </div>
       </div>
     </div>
+
+    {hasStrip && (
+      <nav class="lineage-strip" aria-label="進化系統のあらまし">
+        <a class="strip-title" href="#lineage">進化系統</a>
+        <p class="strip-flow">
+          {strip.before.length > 0 && <><span class="strip-group">{strip.before.slice(0, STRIP_MAX).map((item, i) => <>{i > 0 && '、'}{item.id ? <a href={withBase(`/spacecraft/${item.id}/`)}>{item.name}</a> : <span class="unlisted">{item.name}</span>}</>)}{strip.before.length > STRIP_MAX && <a class="rest" href="#lineage">　ほか{strip.before.length - STRIP_MAX}機</a>}</span><span class="strip-arrow" aria-label="から">➜</span></>}
+          <b class="strip-self">{craft.name.ja}</b>
+          {strip.after.length > 0 && <><span class="strip-arrow" aria-label="から">➜</span><span class="strip-group">{strip.after.slice(0, STRIP_MAX).map((item, i) => <>{i > 0 && '、'}{item.id ? <a href={withBase(`/spacecraft/${item.id}/`)}>{item.name}</a> : <span class="unlisted">{item.name}</span>}</>)}{strip.after.length > STRIP_MAX && <a class="rest" href="#lineage">　ほか{strip.after.length - STRIP_MAX}機</a>}</span></>}
+          {strip.extras.map((group) => (
+            <span class="strip-extra"><small>{group.label}</small>{group.names.slice(0, STRIP_MAX).map((item, i) => <>{i > 0 && '、'}{item.id ? <a href={withBase(`/spacecraft/${item.id}/`)}>{item.name}</a> : <span class="unlisted">{item.name}</span>}</>)}{group.names.length > STRIP_MAX && <a class="rest" href="#lineage">　ほか{group.names.length - STRIP_MAX}機</a>}</span>
+          ))}
+        </p>
+        <a class="strip-more" href="#lineage">くわしく ›</a>
+      </nav>
+    )}
 
     <section class="block onepoint" id="onepoint">
       <h2>ワンポイント解説</h2>
