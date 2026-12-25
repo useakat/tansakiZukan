@@ -584,4 +584,4 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 @media (min-width: 761px) { .trajectory-events li:nth-last-child(n+6) { display: none; } }
 /* 立体の図：なぞって回せる（縦になぞるのはページの移動のまま） */
 .trajectory canvas.turnable { cursor: grab; touch-action: pan-y; }
-.trajectory-3d[hidden] { display: none; }
+.trajectory-3d[hidden], .trajectory-ride[hidden] { display: none; }
