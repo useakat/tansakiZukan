@@ -318,7 +318,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 .trajectory-speed b { color: var(--text); font-variant-numeric: tabular-nums; }
 .trajectory-speed input { width: 110px; accent-color: var(--type); }
 /* せまい画面では、速さのつまみを2段目に回す */
-@media (max-width: 560px) { .trajectory-controls .trajectory-seek { flex: 1 1 calc(100% - 60px); } .trajectory-speed { margin-left: auto; } }
+@media (max-width: 560px) { .trajectory-controls .trajectory-seek { flex: 1 1 calc(100% - 140px); } .trajectory-speed { margin-left: auto; } }
 .trajectory-seek { flex: 1; min-width: 0; accent-color: var(--type); }
 .trajectory-note { margin: 8px 0 0; font-size: 0.74rem; color: var(--muted); }
 .trajectory-banner { position: absolute; left: 14px; right: 14px; bottom: 16px; width: fit-content; margin: 0 auto; padding: 8px 18px; border-radius: 14px; background: rgba(16, 23, 48, 0.9); border: 1px solid var(--gold); text-align: center; line-height: 1.4; pointer-events: none; }
@@ -338,6 +338,8 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 @media (max-width: 760px) { .trajectory-events { position: static; } .trajectory-events:empty { display: none; } }
 .trajectory { position: relative; }
 .trajectory-play { width: 46px; padding: 0; }
+.trajectory-step { font: inherit; font-weight: 800; font-size: 1.1rem; line-height: 1; color: var(--text); background: transparent; border: 1px solid var(--line, rgba(255,255,255,0.3)); border-radius: 999px; width: 34px; height: 34px; padding: 0; cursor: pointer; }
+.trajectory-controls { gap: 6px; }
 @media (max-width: 760px) { .trajectory-events { padding: 8px 2px 0; } }
 .trajectory-date, .trajectory-elapsed { z-index: 1; pointer-events: none; }
 /* せまい画面では、日付と経過時間を図の上（枠の外）に並べる */

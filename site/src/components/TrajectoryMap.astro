@@ -26,14 +26,16 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
+      <button type="button" data-view="saturn" aria-pressed="false">{around?.center ?? '天体'}の視点</button>
       <button type="button" data-view="follow" aria-pressed="true">探査機を追う</button>
-      <button type="button" data-view="center" aria-pressed="false">{around?.center ?? '天体'}を中心に</button>
       <button type="button" data-view="ride" aria-pressed="false">探査機上の視点</button>
     </div>
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
   <div class="trajectory-controls">
     <button type="button" class="trajectory-play" aria-label="再生">▶</button>
+    <button type="button" class="trajectory-step" data-step="-1" aria-label="少し戻る">‹</button>
+    <button type="button" class="trajectory-step" data-step="1" aria-label="少し進む">›</button>
     <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
     <label class="trajectory-speed">
       <span>速さ <b>×1</b></span>
@@ -55,7 +57,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは過去2年分を描き、直近60日分を明るくしています。「3D」を押すと、探査機のすぐ後ろから、進む先を見る立体の図になります（図を横になぞると回せます。再生は半分の速さになります）。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます（探査機を追う視点では、図を横になぞると回せます。再生は半分の速さになります）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -192,16 +194,18 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const closeFar = data.closeup ? Math.max(...far.filter((_, i) => timeOf(i) >= data.closeup!.from)) : 1;
     // できごとのうち見せ場（衛星のそばを通る、環のすきまをくぐる）は、その前後だけさらにゆっくり進める
     const slows = data.events.filter((event) => event.slow);
-    const CLOSE_RATE = 0.25, NEAR_RATE = 0.0012; // 最後の見せ場の速さと、衛星のすぐそば（1万km 以内）での速さ
-    const rateAt = (f: number) => {
-      const rate = data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1;
+    const CLOSE_RATE = 0.25; // 最後の見せ場の速さ
+    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（1万km 以内）の時間帯は、立体で3秒・平らな図で1.5秒かけて通る
+    const pace = (f: number) => {
+      const near = data.slows?.find((s) => f >= s.from && f <= s.to);
+      if (near) return Math.max(near.to - near.from, 0.5) / (mode3d ? 3 : 1.5);
       let factor = 1;
       for (const { at: t, slow } of slows) {
         const x = Math.abs(f - t) / slow!.span;
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
-      if (data.slows?.some((s) => f >= s.from && f <= s.to)) factor = Math.min(factor, NEAR_RATE / rate);
-      return rate * factor;
+      // 立体では、向きの変わりを追えるよう半分の速さで進める（最後の見せ場をのぞく）
+      return (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : mode3d ? 0.5 : 1) * factor;
     };
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
@@ -213,8 +217,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const FOV = 0.9; // 視野の角度（ラジアン）
     let camEl = 0.35, camYaw = 0; // 視点を持ち上げる割合と、自分で回した角度
     let camF = [1, 0, 0], camL = [1, 0, 0], camUp = [0, 0, 1]; // 進む向き、見る向き、上の向き（ならした値）
-    let camBody: Body | undefined; // そばにいる衛星
-    let viewMode: 'follow' | 'center' | 'ride' = 'follow'; // 立体の図の視点：探査機を追う／中心の天体をまんなかに置く／探査機の上から
+    let viewMode: 'saturn' | 'follow' | 'ride' = 'follow'; // 立体の図の視点：中心の天体から探査機を見る／探査機を追う／探査機の上から
     let camNear = 0, camNearBack = 1; // 衛星のそばにいる度合い（ならした値）と、そのときのカメラの距離
     let zoom3d = 1; // 立体の図で、視点を標準より何倍探査機から離すか（＋／－ で変える）
     const ZOOM_NEAR = 1.5 ** -6, ZOOM_FAR = 1.5 ** 6;
@@ -231,15 +234,16 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const m = bodyPos(body, at);
         if (!m) continue;
         const reach = (body.radius ?? R * 0.1) * 50; // この距離より近づくと、その衛星のほうを向きはじめる
-        const w = Math.max(0, Math.min(1, (reach - Math.hypot(m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2])) / (reach * 0.7)));
-        if (w > nearW) { nearW = w; camBody = body; camNearBack = (body.radius ?? R * 0.1) * 6; }
+        const gap = Math.hypot(m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]);
+        const w = Math.max(0, Math.min(1, (reach - gap) / (reach * 0.7)));
+        if (w > nearW) { nearW = w; camNearBack = Math.max((body.radius ?? R * 0.1) * 8, gap * 2.5); } // カメラは、衛星が画面に入る距離まで下がる
       }
       camNear += (nearW - camNear) * k;
       // 見る向きは、その時点の中心の天体の向きをそのまま使う（ならすと、天体のすぐそばを速く回るときに遅れて、天体が画面から外れる）。
       // ならすのは、衛星のほうへ向きを移す度合いだけ
       let look = unit(here.map((x) => -x));
-      const m = camBody && camNear > 0.001 ? bodyPos(camBody, at) : undefined;
-      if (m) { const t = unit([m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]]); look = unit(look.map((x, i) => x + (t[i] - x) * camNear)); }
+      // 衛星のそばを通るあいだは、進む向きを見る（衛星が横を通り過ぎていくのが分かる）
+      if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
       camL = look;
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
@@ -247,12 +251,10 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     const camera = () => {
       const here = craftPos(at);
-      if (viewMode === 'center') {
-        // 中心の天体をまんなかに置く視点：斜め上から見下ろす。離れる距離は、平らな図の縮尺に合わせる。なぞると回る
-        const far = (view / Math.tan(FOV / 2)) * 1.05 * zoom3d, el = Math.max(0.05, Math.min(1.5, 0.2 + camEl)), az = camYaw - Math.PI / 2;
-        const pos = [far * Math.cos(el) * Math.cos(az), far * Math.cos(el) * Math.sin(az), far * Math.sin(el)];
-        const fwd = unit(pos.map((x) => -x)), right = unit(cross(fwd, [0, 0, 1]));
-        return { pos, fwd, right, up: cross(right, fwd), near: far * 0.01, back: far };
+      if (viewMode === 'saturn') {
+        // 中心の天体からの視点：天体のまんなかから、いつも探査機のほうを見る
+        const fwd = unit(here), right = unit(cross(fwd, [0, 0, 1]));
+        return { pos: [0, 0, 0], fwd, right, up: cross(right, fwd), near: data.center?.radius ?? 1, back: Math.hypot(...here) };
       }
       const ride = viewMode === 'ride';
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
@@ -293,7 +295,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (!w || !h) return;
       const ratio = w / canvas.clientWidth;
       const cx = w / 2, cy = h / 2;
-      const focal = (Math.min(w, h) / 2) / Math.tan(FOV / 2);
+      const focal = (Math.min(w, h) / 2) / Math.tan(FOV / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
       const cam = mode3d ? camera() : undefined;
       const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       // 図の上の位置 [x, y, 視点からの奥行き, 視点のすぐそばか後ろなら 1（描かない）]
@@ -354,15 +356,13 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const trails = () => {
         ctx.lineJoin = 'round';
         if (data.timed) {
-          // 描くのは過去2年分だけ：直近60日は明るく、その前の約1年は中くらい、それより前は薄く。
-          // 最後の見せ場では、見せ場に入ってからの道すじをすべて明るく描く
+          // 描くのは直近3か月分だけ：直近60日は明るく、その前の30日は中くらい。
+          // 最後の見せ場では、見せ場に入ってからの分を明るく描く
           const close = Boolean(data.closeup) && at >= data.closeup!.from;
           const span = data.trail ?? last;
-          const recent = close ? data.closeup!.from : Math.max(0, at - span);
-          const mid = Math.max(0, at - span * 7), old = Math.max(0, at - span * 12);
-          ctx.lineWidth = 1 * ratio;
-          if (mid > old) { ctx.strokeStyle = accent + (close ? '1c' : '30'); trail(old, Math.min(mid, recent)); }
-          if (recent > mid) { ctx.strokeStyle = accent + (close ? '30' : '78'); trail(mid, recent); }
+          const old = Math.max(0, at - span * 1.5);
+          const recent = close ? Math.max(data.closeup!.from, old) : Math.max(0, at - span);
+          if (recent > old) { ctx.strokeStyle = accent + (close ? '30' : '78'); ctx.lineWidth = 1 * ratio; trail(old, recent); }
           ctx.strokeStyle = accent; ctx.lineWidth = (close ? 1.5 : 2) * ratio; trail(recent, at);
         } else { ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; trail(0, at); }
       };
@@ -537,7 +537,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
         const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(viewMode === 'ride' ? '' : `カメラは${viewMode === 'center' ? data.center?.name ?? '中心' : '探査機'}から約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
+        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
       }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
@@ -594,7 +594,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         if (now >= holdUntil) { endHold(); if (at >= last) setPlaying(false); }
       } else if (playing) {
         const before = at;
-        at = Math.max(0, Math.min(last, at + (last / FULL_SECONDS) * speed * dt * rateAt(at) * (mode3d && !(data.closeup && at >= data.closeup.from) ? 0.5 : 1))); // 立体では、向きの変わりを追えるよう半分の速さで進める
+        at = Math.max(0, Math.min(last, at + pace(at) * speed * dt));
         const gate = data.slows?.find((s) => s.from > before && s.from < at); // 衛星のすぐそばの時間帯は、飛びこえずに入口で止める
         if (gate) at = gate.from;
         if (mode3d) aimCamera(Math.min(1, dt * 3));
@@ -634,6 +634,17 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (!playing && at >= last) at = 0; // 最後まで行っていたら、最初から
       setPlaying(!playing);
     });
+    // 少しだけ進む・戻る：ふつうの速さで0.25秒ぶん。衛星のすぐそばの時間帯は飛びこえない
+    for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-step')) {
+      button.addEventListener('click', () => {
+        const dir = Number(button.dataset.step);
+        setPlaying(false); endHold();
+        const delta = pace(Math.max(0, at - (dir < 0 ? 1e-3 : 0))) * 0.25;
+        const next = Math.max(0, Math.min(last, at + dir * delta));
+        const gate = dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
+        at = gate ?? next; endedAt = -1e9; aimCamera(1); show(); kick();
+      });
+    }
     seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; endedAt = -1e9; aimCamera(1); show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
