@@ -542,17 +542,56 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       }
       ctx.shadowBlur = 0;
       // 探査機上の視点：窓わくを描いて、探査機の中から窓ごしに見ている形にする（探査機の絵は出さない）
-      const pane = riding ? { m: Math.max(16 * ratio, Math.min(w, h) * 0.05), bottom: Math.max(46 * ratio, Math.min(w, h) * 0.05), r: Math.min(w, h) * 0.1 } : undefined;
+      const unitW = Math.min(w, h);
+      const pane = riding ? { m: Math.max(24 * ratio, unitW * 0.075), bottom: Math.max(52 * ratio, unitW * 0.075), r: unitW * 0.13 } : undefined;
       if (pane) {
         const { m, bottom, r } = pane, x0 = m, y0 = m, x1 = w - m, y1 = h - bottom;
-        const hole = () => { ctx.moveTo(x0 + r, y0); ctx.arcTo(x1, y0, x1, y1, r); ctx.arcTo(x1, y1, x0, y1, r); ctx.arcTo(x0, y1, x0, y0, r); ctx.arcTo(x0, y0, x1, y0, r); ctx.closePath(); };
+        const bw = Math.max(9 * ratio, unitW * 0.03); // 窓をとめる金属の輪の幅
+        const box = (g: number) => { // 窓の形（角の丸い四角）を、外へ g だけ広げた道すじ
+          const rr = r + g, a0 = x0 - g, b0 = y0 - g, a1 = x1 + g, b1 = y1 + g;
+          ctx.moveTo(a0 + rr, b0); ctx.arcTo(a1, b0, a1, b1, rr); ctx.arcTo(a1, b1, a0, b1, rr); ctx.arcTo(a0, b1, a0, b0, rr); ctx.arcTo(a0, b0, a1, b0, rr); ctx.closePath();
+        };
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#1a2032';
-        ctx.beginPath(); ctx.rect(0, 0, w, h); hole(); ctx.fill('evenodd');
-        ctx.strokeStyle = '#5b6685'; ctx.lineWidth = 3 * ratio; ctx.beginPath(); hole(); ctx.stroke(); // 窓のふち
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(1.5 * ratio, 1.5 * ratio, w - 3 * ratio, h - 3 * ratio);
-        ctx.fillStyle = '#6f7a99'; // びょう
-        for (const [bx, by] of [[m / 2, m / 2], [w - m / 2, m / 2], [m / 2, h - m / 2], [w / 2, m / 2], [m / 2, h / 2], [w - m / 2, h / 2]]) { ctx.beginPath(); ctx.arc(bx, by, 2.2 * ratio, 0, Math.PI * 2); ctx.fill(); }
+        // ガラス：ふちの影と、斜めの映りこみ
+        ctx.save();
+        ctx.beginPath(); box(0); ctx.clip();
+        ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 26 * ratio;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 8 * ratio; ctx.beginPath(); box(3 * ratio); ctx.stroke();
+        ctx.shadowBlur = 0;
+        const glare = ctx.createLinearGradient(x0, y0, x0 + (x1 - x0) * 0.6, y0 + (x1 - x0) * 0.6);
+        glare.addColorStop(0, 'rgba(255,255,255,0.10)'); glare.addColorStop(0.18, 'rgba(255,255,255,0.02)'); glare.addColorStop(0.3, 'rgba(255,255,255,0.07)'); glare.addColorStop(0.36, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glare; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        ctx.strokeStyle = 'rgba(160,200,255,0.16)'; ctx.lineWidth = 1.5 * ratio; ctx.beginPath(); box(-5 * ratio); ctx.stroke(); // 二重ガラスの内側のふち
+        ctx.restore();
+        // 船内の壁
+        const wall = ctx.createLinearGradient(0, 0, 0, h);
+        wall.addColorStop(0, '#2a3146'); wall.addColorStop(0.5, '#1c2233'); wall.addColorStop(1, '#10141f');
+        ctx.fillStyle = wall;
+        ctx.beginPath(); ctx.rect(0, 0, w, h); box(bw); ctx.fill('evenodd');
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1 * ratio; // 壁の板のつなぎ目
+        ctx.beginPath(); ctx.moveTo(0, h * 0.5); ctx.lineTo(x0 - bw, h * 0.5); ctx.moveTo(x1 + bw, h * 0.5); ctx.lineTo(w, h * 0.5); ctx.moveTo(w * 0.5, 0); ctx.lineTo(w * 0.5, y0 - bw); ctx.stroke();
+        // 金属の輪：左上から光が当たっているように、明るい所と暗い所をつける
+        const metal = ctx.createLinearGradient(x0, y0, x1, y1);
+        metal.addColorStop(0, '#c9d1e3'); metal.addColorStop(0.25, '#7d88a6'); metal.addColorStop(0.5, '#4a546f'); metal.addColorStop(0.75, '#8a94b0'); metal.addColorStop(1, '#3a4259');
+        ctx.fillStyle = metal;
+        ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 10 * ratio;
+        ctx.beginPath(); box(bw); box(0); ctx.fill('evenodd');
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.beginPath(); box(bw - 1 * ratio); ctx.stroke();
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1 * ratio; ctx.beginPath(); box(bw * 0.3); ctx.stroke();
+        ctx.strokeStyle = '#05070c'; ctx.lineWidth = 3 * ratio; ctx.beginPath(); box(0); ctx.stroke(); // ガラスをおさえる黒いゴム
+        // ボルト：輪の上に、同じくらいの間隔で並べる
+        const bolts: number[][] = [], g = bw / 2, gap = 58 * ratio;
+        const along = (ax: number, ay: number, bx: number, by: number) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / gap)); for (let i = 0; i <= n; i++) bolts.push([ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n]); };
+        along(x0 + r, y0 - g, x1 - r, y0 - g); along(x0 + r, y1 + g, x1 - r, y1 + g); along(x0 - g, y0 + r, x0 - g, y1 - r); along(x1 + g, y0 + r, x1 + g, y1 - r);
+        for (const [sxx, syy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bolts.push([(sxx < 0 ? x0 + r : x1 - r) + sxx * (r + g) * Math.SQRT1_2, (syy < 0 ? y0 + r : y1 - r) + syy * (r + g) * Math.SQRT1_2]);
+        const br = Math.min(bw * 0.3, 4 * ratio);
+        for (const [bx, by] of bolts) {
+          const shine = ctx.createRadialGradient(bx - br * 0.4, by - br * 0.4, br * 0.1, bx, by, br);
+          shine.addColorStop(0, '#f2f5fb'); shine.addColorStop(1, '#4b5570');
+          ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1 * ratio; ctx.stroke();
+        }
         ctx.globalAlpha = 0; ctx.fillStyle = '#ffffff';
       }
       ctx.font = `bold ${12 * ratio}px sans-serif`;
@@ -625,6 +664,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       // できごとの名前は、探査機に重ならない側に出す（探査機が図の下半分にいれば上、上半分にいれば下）
       if (holdEvent) banner.classList.toggle('top', craftPos(holdEvent.at)[1] < 0);
       const ride = mode3d && viewMode === 'ride';
+      root.classList.toggle('riding', ride); // 日付とできごとの一覧を、窓わくの内側へずらす
       zoomIn.disabled = mode3d ? ride || zoom3d <= ZOOM_NEAR * 1.01 : manualView !== undefined && manualView <= MIN_VIEW * 1.001;
       zoomOut.disabled = mode3d ? ride || zoom3d >= ZOOM_FAR * 0.99 : manualView !== undefined && manualView >= MAX_VIEW * 0.999;
       zoomAuto.setAttribute('aria-pressed', String(mode3d ? Math.abs(zoom3d - 1) < 0.01 : manualView === undefined));
