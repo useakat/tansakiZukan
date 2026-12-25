@@ -190,6 +190,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0;
+    let craftTurn = -0.45; // 探査機の絵の向き
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
     // 立体の図：視点は探査機の後ろ（進む向きの反対側）の少し上。進む向きを、なめらかに追いかける
     let mode3d = false;
@@ -436,7 +437,13 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         // 探査機の絵：おわん形のアンテナ、本体、横にのびる棒、下の噴射口
         const u = craftSize;
         ctx.save();
-        ctx.translate(sx, sy); ctx.rotate(-0.45);
+        // 絵の向き：アンテナ側を進む向きに合わせる（図の上で向きが決まらないときは、前の向きのまま）
+        const p0 = craftPos(at), pa = craftPos(Math.max(0, at - 3)), pb = craftPos(Math.min(last, at + 3));
+        const go = mode3d ? camF : unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
+        const step = Math.max(Math.hypot(p0[0], p0[1], p0[2] ?? 0) * 0.02, 1e-6);
+        const q0 = px(p0), q1 = px([p0[0] + go[0] * step, p0[1] + go[1] * step, (p0[2] ?? 0) + go[2] * step]);
+        if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + Math.PI / 2;
+        ctx.translate(sx, sy); ctx.rotate(craftTurn);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
         ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); // 棒
         ctx.moveTo(0, -6 * u); ctx.lineTo(0, -9.5 * u); // アンテナの先
