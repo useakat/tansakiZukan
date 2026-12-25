@@ -451,3 +451,7 @@ sup a:target { background: var(--gold); color: #0b1030; border-radius: 4px; padd
 .about-link:hover { border-color: var(--gold); }
 .about.about-page { grid-template-columns: 1fr; max-width: 720px; }
 .about.about-page { margin-top: 16px; }
+
+/* 行き先の一覧は上位だけ出し、残りは「ほか◯件」で開く */
+.place-chips:not(.show-all) .place-chip.more { display: none; }
+.place-more { font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--gold); cursor: pointer; }

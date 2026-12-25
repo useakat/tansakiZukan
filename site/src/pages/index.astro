@@ -5,6 +5,7 @@ import { craftsVisiting, destinationIds, loadAll, PREVIEW, withBase } from '../l
 import { destinationLabel } from '../lib/labels';
 
 const crafts = loadAll();
+const PLACES_SHOWN = 5; // 行き先は上位だけ出し、残りは畳んでおく
 // 行き先の一覧。訪れた機体が多い順
 const places = destinationIds()
   .map((id) => ({ id, label: destinationLabel(id), count: craftsVisiting(id).length }))
@@ -20,12 +21,26 @@ const places = destinationIds()
   <section class="places" aria-labelledby="places-title">
     <h2 id="places-title">行き先でさがす</h2>
     <div class="place-chips">
-      {places.map((place) => (
-        <a class="place-chip" href={withBase(`/destination/${place.id}/`)}>{place.label}<small>{place.count}機</small></a>
+      {places.map((place, index) => (
+        <a class={`place-chip ${index >= PLACES_SHOWN ? 'more' : ''}`} href={withBase(`/destination/${place.id}/`)}>{place.label}<small>{place.count}機</small></a>
       ))}
+      {places.length > PLACES_SHOWN && (
+        <button type="button" class="place-chip place-more" aria-expanded="false" data-count={places.length - PLACES_SHOWN}>ほか{places.length - PLACES_SHOWN}件 ▾</button>
+      )}
     </div>
   </section>
   <div class="grid">
     {crafts.map((craft) => <Card craft={craft} />)}
   </div>
 </Base>
+
+<script>
+  // 行き先の一覧：「ほか◯件」を押すと残りを出す。もう一度押すと畳む
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.place-more')) {
+    button.addEventListener('click', () => {
+      const open = button.parentElement!.classList.toggle('show-all');
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? 'とじる ▴' : `ほか${button.dataset.count}件 ▾`;
+    });
+  }
+</script>
