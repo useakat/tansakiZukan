@@ -66,7 +66,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -195,10 +195,17 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     // できごとのうち見せ場（衛星のそばを通る、環のすきまをくぐる）は、その前後だけさらにゆっくり進める
     const slows = data.events.filter((event) => event.slow);
     const CLOSE_RATE = 0.25; // 最後の見せ場の速さ
-    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（1万km 以内）の時間帯は、立体で3秒・平らな図で1.5秒かけて通る
+    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（1万km 以内）の時間帯は、全体を NEAR_SECONDS 秒で通る。
+    // その中では、いちばん近づく時刻へ向けてだんだん遅くし（入口の 1/6 まで）、過ぎたらだんだん速くする
+    const NEAR_SECONDS = 0.5;
     const pace = (f: number) => {
       const near = data.slows?.find((s) => f >= s.from && f <= s.to);
-      if (near) return Math.max(near.to - near.from, 0.5) / (mode3d ? 3 : 1.5);
+      if (near) {
+        const half = f < near.mid ? near.mid - near.from : near.to - near.mid;
+        const x = half > 0 ? Math.min(1, Math.abs(f - near.mid) / half) : 0;
+        // 速さを 最小×(1+5x²) とすると、通るのにかかる時間は 長さ×0.5135÷最小
+        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / NEAR_SECONDS) * (1 + 5 * x * x);
+      }
       let factor = 1;
       for (const { at: t, slow } of slows) {
         const x = Math.abs(f - t) / slow!.span;
@@ -314,8 +321,22 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const trail = (from: number, to: number) => {
         ctx.beginPath();
         let down = false, prev: number[] | undefined;
+        let last3: number[] | undefined;
         const add = (p: number[]) => {
-          const q = px(p);
+          let q = px(p);
+          // 立体の図で、線が視点の後ろへ抜けるとき：線ごと消さず、視点のすぐ前の所で切って描く
+          if (cam && last3) {
+            const depthOf = (v: number[]) => dot([v[0] - cam.pos[0], v[1] - cam.pos[1], (v[2] ?? 0) - cam.pos[2]], cam.fwd);
+            const da = depthOf(last3), db = depthOf(p), edge = cam.near * 1.01;
+            if ((da < edge) !== (db < edge) && da !== db) {
+              const k = (edge - da) / (db - da), cut = px(last3.map((x, i) => x + ((p[i] ?? 0) - x) * k));
+              if (!cut[3]) { if (q[3]) { step(cut); q = [0, 0, 0, 1]; } else { down = false; prev = undefined; step(cut); } }
+            }
+          }
+          last3 = p;
+          step(q);
+        };
+        const step = (q: number[]) => {
           if (q[3]) { down = false; prev = undefined; return; }
           const ok = side === 0 || (side === 1) === q[2] > origin[2];
           if (ok) { if (!down) { const s0 = prev ?? q; ctx.moveTo(s0[0], s0[1]); down = true; } if (prev || down) ctx.lineTo(q[0], q[1]); }
