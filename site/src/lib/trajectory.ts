@@ -53,7 +53,7 @@ export function aroundPayload(craft: Spacecraft) {
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', radius: body.radius, path: body.path, every: body.every, polar: true, orbit: body.orbit }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, radius: body.radius, path: body.path, every: body.every, polar: true, orbit: body.orbit }));
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
     const g = Math.min(t / body.every, body.path.length - 1.001), i = Math.floor(g), k = g - i;

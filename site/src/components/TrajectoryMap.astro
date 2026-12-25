@@ -62,7 +62,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
 </div>
 
 <script>
-  interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number }
+  interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
@@ -516,12 +516,41 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         if (!dot || hidden) continue;
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
-        if (size > 4.5 * ratio) {
-          const shade = ctx.createRadialGradient(x - size * 0.3, y - size * 0.35, size * 0.1, x, y, size);
-          shade.addColorStop(0, '#ffffff'); shade.addColorStop(0.5, planet.color); shade.addColorStop(1, '#4a4336');
-          ctx.fillStyle = shade;
-        } else ctx.fillStyle = planet.color;
-        ctx.beginPath(); ctx.arc(x, y, Math.max(4.5 * ratio, size), 0, Math.PI * 2); ctx.fill();
+        if (size <= 4.5 * ratio) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill(); continue; }
+        const r = size, oval = (ox: number, oy: number, rx: number, ry: number, turn = 0) => { ctx.beginPath(); ctx.ellipse(x + ox * r, y + oy * r, rx * r, ry * r, turn, 0, Math.PI * 2); };
+        ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        // 表面の模様（それらしく見せるための絵で、実際の地図ではない）。球の中だけに描く
+        ctx.save();
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+        if (planet.skin === 'titan') {
+          // タイタン：だいだい色のもやに包まれている。うすい横じまと、北極の暗いかさ
+          for (const [oy, ry, a] of [[-0.5, 0.1, 0.1], [-0.18, 0.07, 0.07], [0.12, 0.09, 0.08], [0.45, 0.12, 0.1], [0.75, 0.1, 0.08]]) { ctx.fillStyle = `rgba(120, 58, 10, ${a})`; oval(0, oy, 1.1, ry); ctx.fill(); }
+          ctx.fillStyle = 'rgba(255, 226, 160, 0.10)'; oval(0.1, -0.02, 1.1, 0.06); ctx.fill();
+          ctx.fillStyle = 'rgba(105, 50, 18, 0.26)'; oval(0, -0.95, 0.62, 0.24); ctx.fill();
+        } else if (planet.skin === 'enceladus') {
+          // エンケラドス：白い氷の表面。南極に青い割れ目が並び、北にはクレーターが多い
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(60, 125, 190, 0.8)'; ctx.lineWidth = Math.max(1, r * 0.04);
+          for (let i = 0; i < 4; i++) {
+            const ox = -0.42 + i * 0.2;
+            ctx.beginPath(); ctx.moveTo(x + (ox - 0.12) * r, y + 0.42 * r); ctx.quadraticCurveTo(x + (ox + 0.1) * r, y + 0.6 * r, x + (ox + 0.05) * r, y + 0.86 * r); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(120, 150, 190, 0.45)'; ctx.lineWidth = Math.max(0.6, r * 0.015);
+          for (const [ax, ay, bx, by, cx2, cy2] of [[-0.8, 0.1, -0.3, 0.25, 0.2, 0.05], [0.1, 0.3, 0.5, 0.2, 0.9, 0.35], [-0.5, -0.1, -0.1, 0.05, 0.4, -0.15], [0.2, -0.3, 0.45, 0.0, 0.75, -0.05]]) {
+            ctx.beginPath(); ctx.moveTo(x + ax * r, y + ay * r); ctx.quadraticCurveTo(x + bx * r, y + by * r, x + cx2 * r, y + cy2 * r); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(130, 145, 170, 0.55)'; ctx.fillStyle = 'rgba(150, 165, 190, 0.18)';
+          for (const [ox, oy, cr] of [[-0.35, -0.55, 0.1], [0.05, -0.7, 0.07], [0.35, -0.45, 0.12], [-0.6, -0.3, 0.06], [0.6, -0.65, 0.05], [-0.1, -0.4, 0.05], [0.15, -0.22, 0.04]]) { oval(ox, oy, cr, cr * 0.85); ctx.fill(); ctx.stroke(); }
+        }
+        // 光と影：左上が明るく、ふちが暗い
+        const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+        shade.addColorStop(0, 'rgba(255,255,255,0.5)'); shade.addColorStop(0.5, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(10, 8, 20, 0.62)');
+        ctx.fillStyle = shade; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        ctx.restore();
+        if (planet.skin === 'titan') { // 大気のうすい青いふち
+          ctx.strokeStyle = 'rgba(130, 160, 255, 0.45)'; ctx.lineWidth = Math.max(1, r * 0.035);
+          ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, Math.PI * 2); ctx.stroke();
+        }
       }
       if (data.center && !origin[3]) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [origin[0] + Math.max(0, data.center.radius * scale - 4 * ratio), origin[1], 0, 0] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
