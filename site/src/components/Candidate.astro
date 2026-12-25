@@ -1,0 +1,13 @@
+---
+// 「候補」の印。押すと「確定しますか？」と聞き、確定の予定に入れる（予定はブラウザに覚え、まとめてコピーして伝える）。
+// サイトからデータは書き換えられないので、実際の確定は database の yaml を直して公開し直したときに反映される。
+interface Props {
+  /** データ上の場所（どの yaml の、どの項目か） */
+  at: string;
+  /** 人が読む名前 */
+  label: string;
+  first?: boolean;
+}
+const { at, label, first } = Astro.props;
+---
+<span class={`tag confirmable ${first ? 'first' : ''}`} role="button" tabindex="0" data-ref={at} data-label={label} title="押すと、確定の予定に入れます">候補</span>

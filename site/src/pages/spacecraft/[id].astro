@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Card from '../../components/Card.astro';
 import NodeThumb from '../../components/NodeThumb.astro';
+import Candidate from '../../components/Candidate.astro';
 import { hasAround } from '../../lib/trajectory';
 import SizeCompare from '../../components/SizeCompare.astro';
 import TrajectoryMap from '../../components/TrajectoryMap.astro';
@@ -60,11 +61,15 @@ const openQuestions = visibleOpenQuestions(craft);
 // 「未解決の疑問」は、次の機体が受けついだ問いと、まだ誰も解いていない謎（science.open）。
 // 話題（topic）ごとに1つの流れにまとめる。topic のない項目は、名前のない1つの流れに入る。
 const stripDewa = (text: string) => text.replace(/^では、/, '');
+// 「候補」の印を押して確定の予定に入れるための、データ上の場所（ref）と、人が読む名前（label）
+const inheritRef = (file: string, from: string, relation: string) => `${file}.yaml lineage.inherits（from: ${from}, relation: ${relation}）`;
+const followsRef = (file: string, from: string, topic?: string) => `${file}.yaml science.follows（from: ${from}${topic ? `, topic: ${topic}` : ''}）`;
+const topicText = (topic?: string) => (topic ? `（${topic}）` : '');
 interface BatonThread {
   topic: string;
-  known: { text: string; year?: string; no: number; craft?: Spacecraft; name: string; confirmed: boolean }[];
-  found: { text: string; year?: string; no: number; confirmed: boolean }[];
-  unsolved: { text: string; no: number; next: Spacecraft[]; planned?: { name: string; when?: string }; confirmed: boolean }[];
+  known: { text: string; year?: string; no: number; craft?: Spacecraft; name: string; confirmed: boolean; ref: string; label: string }[];
+  found: { text: string; year?: string; no: number; confirmed: boolean; ref: string; label: string }[];
+  unsolved: { text: string; no: number; next: Spacecraft[]; planned?: { name: string; when?: string }; confirmed: boolean; ref: string; label: string }[];
 }
 const threadMap = new Map<string, BatonThread>();
 const threadOf = (topic?: string) => {
@@ -74,25 +79,30 @@ const threadOf = (topic?: string) => {
 };
 for (const link of received) {
   const thread = threadOf(link.topic);
-  if (link.known) thread.known.push({ text: link.known, year: link.known_year, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed });
-  thread.found.push({ text: link.answer, year: link.year, no: sourceNo(link.source), confirmed: link.confirmed });
+  const mark = { ref: followsRef(craft.id, link.from, link.topic), label: `探査のバトン：${byId.get(link.from)?.name.ja ?? link.name ?? link.from} → ${craft.name.ja}${topicText(link.topic)}` };
+  if (link.known) thread.known.push({ text: link.known, year: link.known_year, no: sourceNo(link.known_source), craft: byId.get(link.from), name: link.name ?? link.from, confirmed: link.confirmed, ...mark });
+  thread.found.push({ text: link.answer, year: link.year, no: sourceNo(link.source), confirmed: link.confirmed, ...mark });
 }
 for (const { craft: next, link } of passed) {
   const thread = threadOf(link.topic);
+  const mark = { ref: followsRef(next.id, craft.id, link.topic), label: `探査のバトン：${craft.name.ja} → ${next.name.ja}${topicText(link.topic)}` };
   // 同じ前提を複数の機体が受けついだときは、1回だけ出す。
-  if (link.known && !thread.found.some((item) => item.text === link.known)) thread.found.push({ text: link.known, year: link.known_year, no: 0, confirmed: link.confirmed });
+  if (link.known && !thread.found.some((item) => item.text === link.known)) thread.found.push({ text: link.known, year: link.known_year, no: 0, confirmed: link.confirmed, ...mark });
   // 同じ問いを複数の機体が受けついだときは、1行にまとめる。
   const question = stripDewa(link.question);
   const same = thread.unsolved.find((item) => item.text === question && item.next.length > 0);
   if (same) {
     same.next.push(next);
     same.confirmed = same.confirmed && link.confirmed;
-  } else thread.unsolved.push({ text: question, no: 0, next: [next], confirmed: link.confirmed });
+    same.ref += ` ／ ${mark.ref}`;
+    same.label += `、${next.name.ja}`;
+  } else thread.unsolved.push({ text: question, no: 0, next: [next], confirmed: link.confirmed, ...mark });
 }
 for (const item of openQuestions) {
   const thread = threadOf(item.topic);
-  if (item.found) thread.found.push({ text: item.found, year: item.found_year, no: sourceNo(item.source), confirmed: item.confirmed });
-  thread.unsolved.push({ text: item.question, no: sourceNo(item.source), next: [], planned: item.planned, confirmed: item.confirmed });
+  const mark = { ref: `${craft.id}.yaml science.open（question: ${item.question}）`, label: `未解決の疑問：${craft.name.ja}${topicText(item.topic)}「${item.question}」` };
+  if (item.found) thread.found.push({ text: item.found, year: item.found_year, no: sourceNo(item.source), confirmed: item.confirmed, ...mark });
+  thread.unsolved.push({ text: item.question, no: sourceNo(item.source), next: [], planned: item.planned, confirmed: item.confirmed, ...mark });
 }
 const threads = [...threadMap.values()];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
@@ -250,7 +260,7 @@ const media = [
         <section class="entry-trajectory panel" hidden>
           <div class="entry-trajectory-head">
             <h2>{craft.name.ja}の旅の軌道</h2>
-            <button type="button" class="trajectory-close">閉じる</button>
+            <button type="button" class="trajectory-close">✕ とじる</button>
           </div>
           {around ? (
             <>
@@ -336,7 +346,7 @@ const media = [
     </section>
 
     <dialog class="modal" id="skills" aria-labelledby="skills-title">
-      <div class="modal-head"><h2 id="skills-title">{craft.name.ja}の得意技</h2><button type="button" class="modal-close">閉じる</button></div>
+      <div class="modal-head"><h2 id="skills-title">{craft.name.ja}の得意技</h2><button type="button" class="modal-close">✕ とじる</button></div>
       <div class="skills">
         {craft.copy.skills.map((skill) => (
           <div class="skill">
@@ -349,7 +359,7 @@ const media = [
     </dialog>
 
     <dialog class="modal" id="lineage" aria-labelledby="lineage-title">
-      <div class="modal-head"><h2 id="lineage-title">{craft.name.ja}の進化系統</h2><button type="button" class="modal-close">閉じる</button></div>
+      <div class="modal-head"><h2 id="lineage-title">{craft.name.ja}の進化系統</h2><button type="button" class="modal-close">✕ とじる</button></div>
       <div class="panel">
         <div class="lineage">
           <div class="col">
@@ -363,7 +373,7 @@ const media = [
                   <NodeThumb craft={target} />
                   <div class="node-body">
                   <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
-                  {!edge.confirmed && <span class="tag">候補</span>}
+                  {!edge.confirmed && <Candidate at={inheritRef(craft.id, edge.from, edge.relation)} label={`進化系統：${nodeName(edge)} → ${craft.name.ja}（${RELATION_LABELS[edge.relation] ?? edge.relation}）`} />}
                   {!target && <span class="tag unlisted">図鑑に未登録</span>}
                   <div class="nm">{nodeName(edge)}</div>
                   {edge.what && <div class="what">{edge.what}</div>}
@@ -386,7 +396,7 @@ const media = [
                 <NodeThumb craft={next} />
                 <div class="node-body">
                 <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
-                {!edge.confirmed && <span class="tag">候補</span>}
+                {!edge.confirmed && <Candidate at={inheritRef(next.id, craft.id, edge.relation)} label={`進化系統：${craft.name.ja} → ${next.name.ja}（${RELATION_LABELS[edge.relation] ?? edge.relation}）`} />}
                 <div class="nm">{next.name.ja}</div>
                 {edge.what && <div class="what">{edge.what}</div>}
               </div>
@@ -400,7 +410,7 @@ const media = [
                   <NodeThumb craft={target} />
                   <div class="node-body">
                   <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
-                  {!edge.confirmed && <span class="tag">候補</span>}
+                  {!edge.confirmed && <Candidate at={`${craft.id}.yaml lineage.passes_to（to: ${edge.to}）`} label={`進化系統：${craft.name.ja} → ${target?.name.ja ?? edge.name}（${RELATION_LABELS[edge.relation] ?? edge.relation}）`} />}
                   {!target && <span class="tag unlisted">図鑑に未登録</span>}
                   <div class="nm">{target?.name.ja ?? edge.name}</div>
                   {edge.what && <div class="what">{edge.what}</div>}
@@ -421,7 +431,7 @@ const media = [
                   <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
                     <NodeThumb craft={target} />
                     <div class="node-body">
-                    {!edge.confirmed && <span class="tag first">候補</span>}
+                    {!edge.confirmed && <Candidate first at={inheritRef(craft.id, edge.from, edge.relation)} label={`同型機：${craft.name.ja} と ${nodeName(edge)}`} />}
                     <div class="nm">{nodeName(edge)}</div>
                   </div>
                   </Tag>
@@ -441,7 +451,7 @@ const media = [
                   <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
                     <NodeThumb craft={target} />
                     <div class="node-body">
-                    {!edge.confirmed && <span class="tag first">候補</span>}
+                    {!edge.confirmed && <Candidate first at={inheritRef(craft.id, edge.from, edge.relation)} label={`母船：${nodeName(edge)} が ${craft.name.ja} を運んだ`} />}
                     <div class="nm">{nodeName(edge)}</div>
                     {edge.what && <div class="what">{edge.what}</div>}
                   </div>
@@ -459,7 +469,7 @@ const media = [
                 <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${child.id}/`)}>
                   <NodeThumb craft={child} />
                   <div class="node-body">
-                  {!edge.confirmed && <span class="tag first">候補</span>}
+                  {!edge.confirmed && <Candidate first at={inheritRef(child.id, craft.id, edge.relation)} label={`子機：${craft.name.ja} が ${child.name.ja} を運んだ`} />}
                   <div class="nm">{child.name.ja}</div>
                 </div>
                 </a>
@@ -484,7 +494,7 @@ const media = [
                 {known.map((item) => (
                   <li class="known">
                     <span class="who">【{item.craft ? <a href={withBase(`/spacecraft/${item.craft.id}/`)}>{item.craft.name.ja}</a> : item.name}{item.year && `（${item.year}）`}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
-                    {!item.confirmed && <small><span class="tag first">候補</span></small>}
+                    {!item.confirmed && <small><Candidate first at={item.ref} label={item.label} /></small>}
                   </li>
                 ))}
               </ul>
@@ -496,7 +506,7 @@ const media = [
                 {found.map((item) => (
                   <li class="found">
                     <span class="who">【{craft.name.ja}{item.year && `（${item.year}）`}】</span>{item.text}{item.no > 0 && <sup><a href={`#src-${item.no}`}>[{item.no}]</a></sup>}
-                    {!item.confirmed && <small><span class="tag first">候補</span></small>}
+                    {!item.confirmed && <small><Candidate first at={item.ref} label={item.label} /></small>}
                   </li>
                 ))}
               </ul>
@@ -513,7 +523,7 @@ const media = [
                       <small>
                         {item.next.length > 0 && <>➜ {item.next.map((next, i) => <>{i > 0 && '、'}<a href={withBase(`/spacecraft/${next.id}/`)}>{next.name.ja}</a></>)}が受けつぎました</>}
                         {item.planned && <>➜ {item.planned.name}が受けつぐ予定{item.planned.when && `（${item.planned.when}）`}</>}
-                        {!item.confirmed && <span class={`tag ${item.next.length > 0 || item.planned ? '' : 'first'}`}>候補</span>}
+                        {!item.confirmed && <Candidate first={!(item.next.length > 0 || item.planned)} at={item.ref} label={item.label} />}
                       </small>
                     )}
                   </li>
@@ -823,7 +833,7 @@ const media = [
     button.addEventListener('click', async () => {
       const showing = stage.classList.toggle('show-3d');
       button.setAttribute('aria-pressed', String(showing));
-      button.textContent = showing ? '閉じる' : '機体を3Dで見る';
+      button.textContent = showing ? '✕ とじる' : '機体を3Dで見る';
       if (tools) tools.hidden = !showing;
       if (!showing) help?.close();
       if (!showing || viewer) return;

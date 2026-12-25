@@ -555,3 +555,13 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
   .trajectory-speed input { width: 76px; }
   .trajectory-zoom span { display: none; }
 }
+
+/* 「候補」の印を押して確定の予定に入れる（プレビュー版のあいだだけ） */
+.tag.confirmable { cursor: pointer; border: 1px solid #ffd16666; border-radius: 999px; padding: 0 7px; }
+.tag.confirmable:hover, .tag.confirmable:focus-visible { background: #ffd16622; outline: none; }
+.tag.confirmable.planned { color: #6fe3a1; border-color: #6fe3a166; }
+.confirm-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: #101730; border: 1px solid var(--gold); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); font-size: 0.84rem; white-space: nowrap; }
+.confirm-bar[hidden] { display: none; }
+.confirm-bar b { color: var(--gold); }
+.confirm-bar button { font: inherit; font-size: 0.8rem; font-weight: 700; color: #0b1030; background: var(--gold); border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.confirm-bar button[data-do="clear"] { background: none; color: var(--muted); border: 1px solid var(--line); }

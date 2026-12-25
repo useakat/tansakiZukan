@@ -59,6 +59,62 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
         <p><a href={withBase('/about/')}>このサイトについて・使い方</a></p>
       </div>
     </footer>
+    {PREVIEW && (
+      <div class="confirm-bar" hidden>
+        <span>確定の予定 <b>0</b>件</span>
+        <button type="button" data-do="copy">リストをコピー</button>
+        <button type="button" data-do="clear">消す</button>
+      </div>
+    )}
+    <script>
+      // 「候補」の印を押すと、確定の予定に入れる。予定はこのブラウザに覚え、下の帯の「リストをコピー」でまとめて書き出す
+      const bar = document.querySelector<HTMLElement>('.confirm-bar');
+      if (bar) {
+        const KEY = 'zukan-confirm';
+        type Plan = { ref: string; label: string };
+        const read = (): Plan[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
+        const write = (plans: Plan[]) => { localStorage.setItem(KEY, JSON.stringify(plans)); paint(); };
+        const paint = () => {
+          const plans = read();
+          const refs = new Set(plans.map((plan) => plan.ref));
+          for (const tag of document.querySelectorAll<HTMLElement>('.confirmable')) {
+            const on = refs.has(tag.dataset.ref!);
+            tag.classList.toggle('planned', on);
+            tag.textContent = on ? '確定の予定 ✓' : '候補';
+          }
+          bar.hidden = plans.length === 0;
+          bar.querySelector('b')!.textContent = String(plans.length);
+        };
+        const toggle = (tag: HTMLElement) => {
+          const plans = read();
+          const ref = tag.dataset.ref!, label = tag.dataset.label!;
+          if (plans.some((plan) => plan.ref === ref)) {
+            if (confirm(`「${label}」を、確定の予定から外しますか？`)) write(plans.filter((plan) => plan.ref !== ref));
+          } else if (confirm(`「${label}」を確定しますか？\n（確定の予定に入れます。下の「リストをコピー」で書き出して伝えると、データに反映されます）`)) write([...plans, { ref, label }]);
+        };
+        document.addEventListener('click', (event) => {
+          const tag = (event.target as Element).closest?.<HTMLElement>('.confirmable');
+          if (!tag) return;
+          event.preventDefault(); // 印がリンクの中にあるとき、ページを移らない
+          event.stopPropagation();
+          toggle(tag);
+        }, true);
+        document.addEventListener('keydown', (event) => {
+          const tag = (event.target as Element).closest?.<HTMLElement>('.confirmable');
+          if (tag && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(tag); }
+        });
+        bar.addEventListener('click', async (event) => {
+          const button = (event.target as Element).closest<HTMLButtonElement>('button');
+          if (!button) return;
+          if (button.dataset.do === 'clear') { if (confirm('確定の予定をすべて消しますか？')) write([]); return; }
+          const text = ['探査機ずかん：次の「候補」を確定してください', ...read().map((plan) => `- ${plan.label}｜${plan.ref}`)].join('\n');
+          try { await navigator.clipboard.writeText(text); button.textContent = 'コピーしました'; }
+          catch { prompt('次の文をコピーしてください', text); }
+          setTimeout(() => { button.textContent = 'リストをコピー'; }, 2000);
+        });
+        paint();
+      }
+    </script>
     <script>
       // 検索バー：名前・英語名・行き先・機関のどれかに、入力した文字が含まれる機体を候補に出す。その下に、本文に出てくるページを並べる
       interface Item { ja: string; en: string; places: { label: string; words: string[] }[]; agencies: string[]; href: string }
