@@ -93,7 +93,7 @@ export function aroundPayload(craft: Spacecraft) {
       const at = bodyAt(body, p[0]);
       return Math.hypot(p[1] - at[0], p[2] - at[1], p[3] ?? 0);
     };
-    return { at: inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0], slow: body.path ? { span: perDay * 1.5, min: 0.01 } : undefined };
+    return { at: inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0] };
   };
   // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
   const NEAR = 20;
@@ -124,6 +124,8 @@ export function aroundPayload(craft: Spacecraft) {
     timed: true,
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
+    // 衛星のそばを初めて通るときは、その前後1.5日だけ再生をゆっくりにする
+    slows: flybys.length > 0 ? [{ at: flybys[0], span: perDay * 1.5, min: 0.002 }] : [],
     flybyLabel: (() => { const b = data.bodies.find((x: any) => x.path); return b ? `${b.name ?? destinationLabel(b.id)}のそばを通過` : undefined; })(),
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
