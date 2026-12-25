@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Card from '../../components/Card.astro';
 import NodeThumb from '../../components/NodeThumb.astro';
+import { hasAround } from '../../lib/trajectory';
 import SizeCompare from '../../components/SizeCompare.astro';
 import TrajectoryMap from '../../components/TrajectoryMap.astro';
 import {
@@ -36,6 +37,7 @@ const { craft } = Astro.props;
 const all = loadAll();
 const byId = new Map(all.map((item) => [item.id, item]));
 const picture = craft.image?.main;
+const around = craft.trajectory?.around && hasAround(craft) ? craft.trajectory.around : undefined; // 第2幕（目的地のまわりを回る間の図）
 const model = craft.image?.model;
 
 const sourceKeys = Object.keys(craft.sources);
@@ -143,9 +145,9 @@ const signal = firstDestination ? DESTINATION_SIGNAL[firstDestination] : undefin
 const stats: { value: string; unit: string; label: string }[] = [];
 // 運用を終えた機体は、打ち上げから終了までを小数1桁で（19年11か月を「19年」と切り捨てない）。運用中の機体は、打ち上げからの年数
 const endAt = dateOf('end_date');
+if (ended && launchAt) stats.push({ value: String(new Date(launchAt).getUTCFullYear()), unit: '年', label: '打ち上げ' });
 if (ended && launchAt && endAt) stats.push({ value: yearsText(endAt - launchAt), unit: '年', label: '打ち上げから運用終了まで' });
 else if (years !== undefined) stats.push({ value: String(years), unit: '年', label: '打ち上げから' });
-if (ended && launchAt) stats.push({ value: String(new Date(launchAt).getUTCFullYear()), unit: '年', label: '打ち上げ' });
 // 星間空間に出た機体は、最初の目的地までではなく、星間空間までの年数を出す
 const interstellarAt = dateOf('interstellar_date');
 if (launchAt && interstellarAt) stats.push({ value: yearsText(interstellarAt - launchAt), unit: '年', label: `${destinationLabel('interstellar')}までの旅` });
@@ -248,9 +250,24 @@ const media = [
         <section class="entry-trajectory panel" hidden>
           <div class="entry-trajectory-head">
             <h2>{craft.name.ja}の旅の軌道</h2>
-            <button type="button" class="trajectory-close">✕ 写真にもどる</button>
+            <button type="button" class="trajectory-close">閉じる</button>
           </div>
-          <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} more={(craft.events ?? []).some((event) => String(event.date) > String(craft.trajectory!.end))} />
+          {around ? (
+            <>
+              <div class="trajectory-tabs" role="tablist" aria-label="旅の軌道の場面">
+                <button type="button" role="tab" aria-selected="true">① {destinationLabel(around.center)}までの旅</button>
+                <button type="button" role="tab" aria-selected="false">② {around.title}</button>
+              </div>
+              <div class="trajectory-pane">
+                <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} next={around.title} />
+              </div>
+              <div class="trajectory-pane" hidden>
+                <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(around.source)} around={{ center: destinationLabel(around.center), ringsNo: around.rings_source ? sourceNo(around.rings_source) : undefined }} />
+              </div>
+            </>
+          ) : (
+            <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} more={(craft.events ?? []).some((event) => String(event.date) > String(craft.trajectory!.end))} />
+          )}
         </section>
       )}
       <div class="intro">
@@ -319,7 +336,7 @@ const media = [
     </section>
 
     <dialog class="modal" id="skills" aria-labelledby="skills-title">
-      <div class="modal-head"><h2 id="skills-title">{craft.name.ja}の得意技</h2><button type="button" class="modal-close">✕ とじる</button></div>
+      <div class="modal-head"><h2 id="skills-title">{craft.name.ja}の得意技</h2><button type="button" class="modal-close">閉じる</button></div>
       <div class="skills">
         {craft.copy.skills.map((skill) => (
           <div class="skill">
@@ -332,7 +349,7 @@ const media = [
     </dialog>
 
     <dialog class="modal" id="lineage" aria-labelledby="lineage-title">
-      <div class="modal-head"><h2 id="lineage-title">{craft.name.ja}の進化系統</h2><button type="button" class="modal-close">✕ とじる</button></div>
+      <div class="modal-head"><h2 id="lineage-title">{craft.name.ja}の進化系統</h2><button type="button" class="modal-close">閉じる</button></div>
       <div class="panel">
         <div class="lineage">
           <div class="col">
@@ -358,7 +375,7 @@ const media = [
           <div class="arrow" aria-hidden="true">➜</div>
           <div class="col">
             <p class="col-title spacer" aria-hidden="true">&nbsp;</p>
-            <div class="node self">{craft.name.ja}</div>
+            <div class="node self"><NodeThumb craft={craft} /><div class="node-body">{craft.name.ja}</div></div>
           </div>
           <div class="arrow" aria-hidden="true">➜</div>
           <div class="col">
@@ -744,10 +761,24 @@ const media = [
         closeButton.focus({ preventScroll: true });
       } else {
         // 閉じたら再生を止める（裏で進み続けないように）。押したボタンが消えるので、フォーカスを元のボタンへ戻す
-        block.querySelector('.trajectory')?.dispatchEvent(new Event('trajectory-pause'));
+        for (const map of block.querySelectorAll('.trajectory')) map.dispatchEvent(new Event('trajectory-pause'));
         open.focus({ preventScroll: true });
       }
     };
+    // 場面の切り替え（① 目的地までの旅／② 目的地を回る間）
+    const tabs = [...block.querySelectorAll<HTMLButtonElement>('.trajectory-tabs button')];
+    const panes = [...block.querySelectorAll<HTMLElement>('.trajectory-pane')];
+    const pick = (index: number, autoplay = false) => {
+      tabs.forEach((tab, i) => tab.setAttribute('aria-selected', String(i === index)));
+      panes.forEach((pane, i) => {
+        pane.hidden = i !== index;
+        const map = pane.querySelector<HTMLElement>('.trajectory')!;
+        if (i !== index) map.dispatchEvent(new Event('trajectory-pause'));
+        else if (autoplay) { map.dataset.autoplay = '1'; map.dispatchEvent(new Event('trajectory-play')); }
+      });
+    };
+    tabs.forEach((tab, index) => tab.addEventListener('click', () => pick(index)));
+    block.addEventListener('trajectory-next', () => pick(1, true)); // ①の終わりの「つづき」
     open.addEventListener('click', () => show(true));
     closeButton.addEventListener('click', () => show(false));
   }
@@ -792,7 +823,7 @@ const media = [
     button.addEventListener('click', async () => {
       const showing = stage.classList.toggle('show-3d');
       button.setAttribute('aria-pressed', String(showing));
-      button.textContent = showing ? '写真にもどる' : '機体を3Dで見る';
+      button.textContent = showing ? '閉じる' : '機体を3Dで見る';
       if (tools) tools.hidden = !showing;
       if (!showing) help?.close();
       if (!showing || viewer) return;

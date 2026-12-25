@@ -3,6 +3,7 @@
 
 使い方:
     python3 scripts/fetch_trajectory.py <機体ID>
+    python3 scripts/fetch_trajectory.py <機体ID> --around-only   # 第2幕（around）だけ取り直す
 
 機体の yaml の `trajectory` を読む:
     trajectory:
@@ -15,6 +16,22 @@
         - { id: eros, horizons: "433;" }                           # 小惑星・彗星は、Horizons での指定を書く
         - { id: comet, horizons: "DES=19P;CAP", name: ボレリー彗星 }  # name は図に出す名前（省くと id の表示名）
       source: s9
+
+目的地に着いたあとの周回も描くときは、`trajectory.around` を足す（第2幕。中心の天体のまわりの図）:
+      around:
+        title: 土星を回った13年     # 図の題
+        center: saturn              # 中心にする惑星
+        start: 2004-07-01
+        end: 2017-09-15
+        end_time: "10:00"           # 終わりの日の時刻（世界時）。省くと 00:00。Horizons にデータがある時刻まで
+        step_minutes: 10            # 位置を取る間隔（分）。取ったあと、曲がりの小さい所の点は間引く
+        bodies:                     # 一緒に描く衛星
+          - { id: titan, horizons: "606", name: タイタン }
+          - { id: enceladus, horizons: "602", name: エンケラドス, ring_only: true }   # ring_only: 軌道の輪だけ描く
+        rings: [74658, 136780]      # 環の内側と外側の半径（km）。出典は rings_source
+        rings_source: s10
+        source: s9
+    出力は site/src/trajectories/<機体ID>-around.json。座標は中心の天体の赤道面の x, y（1000km 単位）。
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
@@ -42,17 +59,23 @@ ORBIT_POINTS = 120
 INTERVAL_SEC = 1
 
 
-def query(command: str, kind: str, start: str, stop: str, step: str) -> list[list[str]]:
+LAST_TEXT = ""  # 直前の応答の全文（中心の天体の半径を読むのに使う）
+
+
+def query(command: str, kind: str, start: str, stop: str, step: str,
+          center: str = "500@10", plane: str = "ECLIPTIC", units: str = "AU-D") -> list[list[str]]:
     """Horizons に問い合わせ、$$SOE〜$$EOE の行をカンマで分けて返す。kind は VECTORS か ELEMENTS。"""
+    global LAST_TEXT
     params = {
-        "format": "text", "COMMAND": f"'{command}'", "EPHEM_TYPE": f"'{kind}'", "CENTER": "'500@10'",
-        "REF_PLANE": "'ECLIPTIC'", "START_TIME": f"'{start}'", "STOP_TIME": f"'{stop}'", "STEP_SIZE": f"'{step}'",
-        "VEC_TABLE": "'1'", "OUT_UNITS": "'AU-D'", "CSV_FORMAT": "'YES'",
+        "format": "text", "COMMAND": f"'{command}'", "EPHEM_TYPE": f"'{kind}'", "CENTER": f"'{center}'",
+        "REF_PLANE": f"'{plane}'", "START_TIME": f"'{start}'", "STOP_TIME": f"'{stop}'", "STEP_SIZE": f"'{step}'",
+        "VEC_TABLE": "'1'", "OUT_UNITS": f"'{units}'", "CSV_FORMAT": "'YES'",
     }
-    args = ["curl", "--silent", "--max-time", "90", "--get", API]
+    args = ["curl", "--silent", "--max-time", "300", "--get", API]
     for key, value in params.items():
         args += ["--data-urlencode", f"{key}={value}"]
     text = subprocess.run(args, capture_output=True, check=False).stdout.decode("utf-8", "replace")
+    LAST_TEXT = text
     if "$$SOE" not in text:
         tail = " / ".join(line.strip() for line in text.strip().splitlines()[-4:])
         sys.exit(f"Horizons から取得できない（{command}, {kind}, {start}〜{stop}）: {tail}")
@@ -72,8 +95,78 @@ def period_days(command: str, start: date) -> float:
     return float(row[13])
 
 
+def around(craft_id: str, horizons_id: str, conf: dict) -> None:
+    """第2幕：中心の天体（惑星）のまわりを回る間の位置。中心の赤道面の x, y を 1000km 単位で出す。"""
+    import math
+    import re
+
+    start, end = conf["start"], conf["end"]
+    if conf["center"] not in BODIES:
+        sys.exit(f"around.center の {conf['center']} は惑星の名前でない")
+    center = f"500@{BODIES[conf['center']][0]}"
+    minutes = int(conf.get("step_minutes", 10))
+    stop_at = f"{end.isoformat()} {conf.get('end_time', '00:00')}"
+    kw = {"center": center, "plane": "BODY EQUATOR", "units": "KM-S"}
+
+    # 探査機：1年ずつに分けて取り（1回の行数に上限があるため）、通し番号（step_minutes おき）を付ける
+    rows: list[tuple[float, float]] = []
+    cursor = start
+    while cursor < end:
+        nxt = min(date(cursor.year + 1, cursor.month, cursor.day), end)
+        stop = stop_at if nxt == end else nxt.isoformat()
+        part = query(horizons_id, "VECTORS", cursor.isoformat(), stop, f"{minutes} m", **kw)
+        if rows:
+            part = part[1:]  # 区切りの時刻は、前の回の最後と重なる
+        rows += [(float(c[2]) / 1000, float(c[3]) / 1000) for c in part]
+        cursor = nxt
+    radius_text = re.search(r"Center radii\s*:\s*([0-9.]+)", LAST_TEXT)
+    # 間引き：進む向きが6度変わるごと、または中心からの距離が15%変わるごとに1点残す
+    # （曲がる所は細かく、まっすぐ進む所は粗く。遠くで折り返す所も角ばらない）
+    kept = [0]
+    turned = 0.0
+    for i in range(1, len(rows) - 1):
+        (px_, py_), (cx_, cy_), (nx_, ny_) = rows[i - 1], rows[i], rows[i + 1]
+        ax, ay, bx, by = cx_ - px_, cy_ - py_, nx_ - cx_, ny_ - cy_
+        turned += abs(math.atan2(ax * by - ay * bx, ax * bx + ay * by))
+        ra, rb = math.hypot(*rows[kept[-1]]), math.hypot(cx_, cy_)
+        if turned >= math.radians(6) or abs(rb - ra) >= 0.15 * max(ra, 1.0):
+            kept.append(i)
+            turned = 0.0
+    kept.append(len(rows) - 1)
+    craft = [[i, round(rows[i][0], 1), round(rows[i][1], 1)] for i in kept]
+
+    bodies = []
+    body_hours = 24  # 衛星の位置を取る間隔（時間）。図では円に沿って補う
+    for item in conf.get("bodies", []):
+        number = str(item["horizons"])
+        row = query(number, "ELEMENTS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=center, plane="BODY EQUATOR")[0]
+        period = float(row[13])  # 1周の日数
+        ring_minutes = max(1, round(period * 1440 / ORBIT_POINTS))
+        ring_stop = start + timedelta(days=math.ceil(period) + 1)
+        ring = query(number, "VECTORS", start.isoformat(), ring_stop.isoformat(), f"{ring_minutes} m", **kw)[: ORBIT_POINTS + 1]
+        entry = {"id": item["id"], "orbit": [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in ring]}
+        if item.get("name"):
+            entry["name"] = item["name"]
+        if not item.get("ring_only"):
+            path = query(number, "VECTORS", start.isoformat(), (end + timedelta(days=1)).isoformat(), f"{body_hours} h", **kw)
+            entry["path"] = [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in path]
+            entry["every"] = body_hours * 60 // minutes  # 探査機の通し番号で、何個おきか
+        bodies.append(entry)
+    out = {
+        "id": craft_id, "center": conf["center"], "start": start.isoformat(), "end": end.isoformat(), "step_minutes": minutes,
+        "unit": "1000km", "source": "NASA/JPL Horizons", "craft": craft, "bodies": bodies,
+    }
+    if radius_text:
+        out["center_radius"] = round(float(radius_text.group(1)) / 1000, 1)
+    if conf.get("rings"):
+        out["rings"] = [round(float(value) / 1000, 1) for value in conf["rings"]]
+    path = ROOT / "site" / "src" / "trajectories" / f"{craft_id}-around.json"
+    path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    print(f"OK  {path.relative_to(ROOT)}（取得 {len(rows)}点 → 間引いて {len(craft)}点、衛星 {len(bodies)}個、{path.stat().st_size // 1024}KB）")
+
+
 def main() -> int:
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--around-only"):
         print(__doc__)
         return 2
     craft_id = sys.argv[1]
@@ -81,6 +174,11 @@ def main() -> int:
     conf = data.get("trajectory")
     if not conf:
         sys.exit(f"{craft_id}.yaml に trajectory がない")
+    if len(sys.argv) == 3:  # --around-only：第2幕だけ取り直す
+        if not conf.get("around"):
+            sys.exit(f"{craft_id}.yaml に trajectory.around がない")
+        around(craft_id, str(conf["horizons_id"]), conf["around"])
+        return 0
     start, end, step = conf["start"], conf["end"], int(conf.get("step_days", 4))
     if not isinstance(start, date) or not isinstance(end, date) or end <= start:
         sys.exit("trajectory.start / end は日付（YYYY-MM-DD）で、end が後であること")
@@ -114,6 +212,8 @@ def main() -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"OK  {path.relative_to(ROOT)}（探査機 {len(craft)}点、惑星 {len(planets)}個、{path.stat().st_size // 1024}KB）")
+    if conf.get("around"):
+        around(craft_id, str(conf["horizons_id"]), conf["around"])
     return 0
 
 

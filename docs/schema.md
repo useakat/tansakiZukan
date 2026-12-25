@@ -300,4 +300,5 @@ trajectory:
 ```
 
 - 位置のデータは `python3 scripts/fetch_trajectory.py <id>` で取得し、`site/src/trajectories/<id>.json` に保存する（太陽中心・黄道面の x, y、天文単位）。閲覧時に NASA へは問い合わせない。
+- **第2幕（`trajectory.around`）**：目的地の惑星を長く回った機体は、到着後の周回を、その惑星を中心にした図として足せる。書き方は `scripts/fetch_trajectory.py` の冒頭と `database/spacecraft/cassini.yaml`。項目は `title`（図の題）、`center`（惑星）、`start`・`end`・`end_time`、`step_minutes`、`bodies`（衛星。`ring_only: true` は軌道の輪だけ）、`rings`（環の内側・外側の半径 km。出典は `rings_source`）、`source`。出力は `site/src/trajectories/<id>-around.json`（惑星の赤道面の x, y、1000km 単位。点は曲がりに合わせて間引く）。`--around-only` を付けると第2幕だけ取り直す。
 - 図の上の印と説明は、`events` のうち start〜end に入る、日まで分かるものを使う。

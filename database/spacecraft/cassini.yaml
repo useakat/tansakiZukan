@@ -42,6 +42,20 @@ trajectory:
   step_days: 5
   bodies: [venus, earth, mars, jupiter, saturn]
   source: s9
+  around:
+    title: 土星を回った13年
+    center: saturn
+    start: 2004-07-01
+    end: 2017-09-15
+    end_time: "10:00"
+    step_minutes: 10
+    bodies:
+      - { id: titan, horizons: "606", name: タイタン }
+      - { id: enceladus, horizons: "602", name: エンケラドス, ring_only: true }
+    rings: [74658, 136780]
+    rings_source: s10
+    source: s9
+    note: Horizons のカッシーニのデータは 2017-09-15 11:58（TDB）まで。環は主な環（C 環の内側の端〜A 環の外側の端）の半径で、s10 の表による。土星の半径は Horizons の値。
 
 sources:
   s1:
@@ -98,6 +112,12 @@ sources:
     publisher: NASA/JPL
     official: true
     accessed: 2026-12-24
+  s10:
+    url: https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html
+    title: Saturnian Rings Fact Sheet（土星の環の半径の表）
+    publisher: NASA
+    official: true
+    accessed: 2026-12-25
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。

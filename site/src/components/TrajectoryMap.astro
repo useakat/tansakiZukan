@@ -9,10 +9,14 @@ interface Props {
   sourceNo: number;
   /** 図の終わりより後にも、旅の記録にできごとがあるか */
   more?: boolean;
+  /** 第2幕（目的地のまわりを回る間の図）として出すとき：中心の天体の名前と、環の出典番号 */
+  around?: { center: string; ringsNo?: number };
+  /** 第1幕の終わりに出す、第2幕へ進むボタンの文字 */
+  next?: string;
 }
-const { id, name, sourceNo, more } = Astro.props;
+const { id, name, sourceNo, more, around, next } = Astro.props;
 ---
-<div class="trajectory" data-src={withBase(`/trajectories/${id}.json`)}>
+<div class="trajectory" data-src={withBase(`/trajectories/${id}${around ? '-around' : ''}.json`)}>
   <div class="trajectory-clock">
     <p class="trajectory-date" aria-live="off"></p>
     <p class="trajectory-elapsed"></p>
@@ -21,11 +25,6 @@ const { id, name, sourceNo, more } = Astro.props;
     <canvas aria-label={`${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
-    <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
-      <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
-      <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
-      <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
-    </div>
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
   <div class="trajectory-controls">
@@ -35,16 +34,29 @@ const { id, name, sourceNo, more } = Astro.props;
       <span>速さ <b>×1</b></span>
       <input type="range" min="-2" max="3" step="0.5" value="0" aria-label="再生の速さ" />
     </label>
+    <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
+      <span>縮尺</span>
+      <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
+      <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
+      <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
+    </div>
   </div>
-  <p class="trajectory-end" hidden>図はここまでです。{more && <>このあとのできごとは、<a href="#timeline">旅の記録</a>で読めます。</>}</p>
+  <p class="trajectory-end" hidden>
+    図はここまでです。
+    {next ? <button type="button" class="trajectory-next">つづき：{next} ▶</button> : more && <>このあとのできごとは、<a href="#timeline">旅の記録</a>で読めます。</>}
+  </p>
   <p class="trajectory-note">
-    太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
+    {around
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。明るい線は直近60日分の道すじです。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
 
 <script>
-  interface Body { name: string; color: string; path: number[][]; orbit: number[][] }
-  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[] }
+  interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean }
+  // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[];
+    timed?: boolean; center?: { name: string; color: string; radius: number }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -55,7 +67,7 @@ const { id, name, sourceNo, more } = Astro.props;
       status.textContent = '読み込み中…';
       fetch(root.dataset.src!)
         .then((res) => { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
-        .then((data: Payload) => { status.hidden = true; start(root, data); })
+        .then((data: Payload) => { status.hidden = true; start(root, data); if (root.dataset.autoplay) { delete root.dataset.autoplay; root.dispatchEvent(new Event('trajectory-play')); } })
         .catch(() => { asked = false; status.textContent = '読み込めませんでした。'; const retry = Object.assign(document.createElement('button'), { type: 'button', textContent: 'もう一度' }); retry.addEventListener('click', load); status.append(' ', retry); });
     };
     new IntersectionObserver((entries, observer) => {
@@ -76,9 +88,25 @@ const { id, name, sourceNo, more } = Astro.props;
     const speedLabel = root.querySelector<HTMLElement>('.trajectory-speed b')!;
     const css = getComputedStyle(root);
     const accent = css.getPropertyValue('--type').trim() || '#8f9bff';
-    const last = data.craft.length - 1;
+    const count = data.craft.length;
+    // 点の時刻と位置。timed でなければ、時刻は「何点目か」そのもの
+    const timeOf = (i: number) => (data.timed ? data.craft[i][0] : i);
+    const pointOf = (i: number) => (data.timed ? [data.craft[i][1], data.craft[i][2]] : data.craft[i]);
+    const last = timeOf(count - 1); // 最後の時刻
+    // 時刻 f の直前の点の番号
+    const indexAt = (f: number) => {
+      if (!data.timed) return Math.max(0, Math.min(Math.floor(f), count - 2));
+      let lo = 0, hi = count - 2;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (data.craft[mid][0] <= f) lo = mid; else hi = mid - 1; }
+      return lo;
+    };
+    const craftPos = (f: number) => {
+      const i = indexAt(f), a = pointOf(i), b = pointOf(i + 1);
+      const t = Math.max(0, Math.min(1, (f - timeOf(i)) / (timeOf(i + 1) - timeOf(i))));
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
     const startAt = new Date(data.start).getTime();
-    const FULL_SECONDS = 40; // ×1 で、最初から最後までにかける秒数
+    const FULL_SECONDS = data.seconds ?? 40; // ×1 で、最初から最後までにかける秒数
 
     let at = 0; // 今、何点目か（小数）
     let playing = false;
@@ -115,12 +143,38 @@ const { id, name, sourceNo, more } = Astro.props;
       const t = f - i;
       return [path[i][0] + (path[i + 1][0] - path[i][0]) * t, path[i][1] + (path[i + 1][1] - path[i][1]) * t];
     };
-    // その時点までに探査機が行った、いちばん遠い距離。これで縮尺を決める（内側へ戻っても図は縮めない）
+    // 縮尺を決める距離。目的地までの旅では、その時点までに行ったいちばん遠い距離（内側へ戻っても図は縮めない）。
+    // 天体のまわりを回る図では、前後（道すじの長さ分）でいちばん遠い距離（そのときの軌道が入る大きさ）
+    const far = Array.from({ length: count }, (_, i) => Math.hypot(...(pointOf(i) as [number, number])));
     const reach: number[] = [];
-    data.craft.reduce((max, p) => { const m = Math.max(max, Math.hypot(p[0], p[1])); reach.push(m); return m; }, 0);
-    const autoView = (f: number) => Math.max(1.25, reach[Math.min(Math.ceil(f), last)] * 1.22);
+    if (data.timed) {
+      const span = data.trail ?? 0;
+      let from = 0, to = 0;
+      for (let i = 0; i < count; i++) {
+        while (timeOf(from) < timeOf(i) - span) from++;
+        while (to < count - 1 && timeOf(to + 1) <= timeOf(i) + span) to++;
+        let max = 0;
+        for (let k = from; k <= to; k++) if (far[k] > max) max = far[k];
+        reach.push(max);
+      }
+    } else far.reduce((max, r) => { const m = Math.max(max, r); reach.push(m); return m; }, 0);
+    const viewFloor = data.viewMin ?? 1.25;
+    const autoView = (f: number) => Math.max(viewFloor, reach[Math.min(indexAt(f) + 1, count - 1)] * (data.timed ? 1.12 : 1.22));
     const wantView = (f: number) => manualView ?? autoView(f);
-    const MIN_VIEW = 0.4, MAX_VIEW = Math.max(2, reach[last] * 2);
+    const MIN_VIEW = viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
+    // 天体の、ある時点の位置。polar のときは円に沿って補う（位置の間隔が粗いため）
+    const bodyPos = (body: Body, f: number) => {
+      if (!body.path) return undefined;
+      const g = f / (body.every ?? 1);
+      if (!body.polar) return lerp(body.path, g);
+      const i = Math.max(0, Math.min(Math.floor(g), body.path.length - 2)), k = Math.max(0, Math.min(1, g - i));
+      const a = body.path[i], b = body.path[i + 1];
+      const ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
+      let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
+      if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
+      const r = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k;
+      return [r * Math.cos(angle), r * Math.sin(angle)];
+    };
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -136,11 +190,14 @@ const { id, name, sourceNo, more } = Astro.props;
       const scale = (Math.min(w, h) / 2) / view; // 1天文単位あたりの px
       const cx = w / 2, cy = h / 2;
       const px = (p: number[]) => [cx + p[0] * scale, cy - p[1] * scale];
-      const line = (path: number[][], until?: number) => {
+      // 探査機の道すじを、時刻 from から to まで描く
+      const trail = (from: number, to: number) => {
         ctx.beginPath();
-        const n = until === undefined ? path.length - 1 : Math.floor(until);
-        for (let i = 0; i <= n; i++) { const [x, y] = px(path[i]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-        if (until !== undefined && until < path.length - 1) { const [x, y] = px(lerp(path, until)); ctx.lineTo(x, y); }
+        const [x0, y0] = px(craftPos(from));
+        ctx.moveTo(x0, y0);
+        for (let i = indexAt(from) + 1; i < count && timeOf(i) < to; i++) { const [x, y] = px(pointOf(i)); ctx.lineTo(x, y); }
+        const [x1, y1] = px(craftPos(to));
+        ctx.lineTo(x1, y1);
         ctx.stroke();
       };
       ctx.clearRect(0, 0, w, h);
@@ -156,19 +213,37 @@ const { id, name, sourceNo, more } = Astro.props;
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      // 太陽
-      ctx.fillStyle = '#ffd866';
-      ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 14 * ratio;
-      ctx.beginPath(); ctx.arc(cx, cy, 5 * ratio, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
+      if (data.center) {
+        // 中心の天体と環
+        if (data.rings) {
+          ctx.fillStyle = data.center.color + '55';
+          ctx.beginPath();
+          ctx.arc(cx, cy, data.rings[1] * scale, 0, Math.PI * 2);
+          ctx.arc(cx, cy, data.rings[0] * scale, 0, Math.PI * 2, true);
+          ctx.fill();
+        }
+        ctx.fillStyle = data.center.color;
+        ctx.beginPath(); ctx.arc(cx, cy, Math.max(3 * ratio, data.center.radius * scale), 0, Math.PI * 2); ctx.fill();
+      } else {
+        // 太陽
+        ctx.fillStyle = '#ffd866';
+        ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 14 * ratio;
+        ctx.beginPath(); ctx.arc(cx, cy, 5 * ratio, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
 
       // 探査機の道すじ：進んだ分だけ描く（これから進む線は見せない）
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; line(data.craft, at);
+      if (data.timed) {
+        // 回り続ける図では、これまでの道すじを薄く、直近の分を明るく描く
+        const recent = Math.max(0, at - (data.trail ?? last));
+        if (recent > 0) { ctx.strokeStyle = accent + '38'; ctx.lineWidth = 1 * ratio; trail(0, recent); }
+        ctx.strokeStyle = accent; ctx.lineWidth = 2 * ratio; trail(recent, at);
+      } else { ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; trail(0, at); }
 
       // 止まっているできごとの場所を、広がる輪で示す
       if (holdEvent) {
-        const [x, y] = px(lerp(data.craft, holdEvent.at));
+        const [x, y] = px(craftPos(holdEvent.at));
         const phase = (performance.now() / 900) % 1;
         ctx.strokeStyle = `rgba(255, 216, 102, ${1 - phase})`;
         ctx.lineWidth = 2 * ratio;
@@ -177,7 +252,7 @@ const { id, name, sourceNo, more } = Astro.props;
       // 名前が重ならないように置く。先に探査機の名前の場所を決め、惑星の名前は外側の惑星から順に、空いていれば出す
       const placed: number[][] = []; // 置いた名前の範囲 [左, 上, 右, 下]
       const free = (box: number[]) => !placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]);
-      const [sx, sy] = px(lerp(data.craft, at));
+      const [sx, sy] = px(craftPos(at));
       ctx.textBaseline = 'middle';
       ctx.font = `bold ${12 * ratio}px sans-serif`;
       const craftW = ctx.measureText(data.name).width, lineH = 14 * ratio;
@@ -187,11 +262,14 @@ const { id, name, sourceNo, more } = Astro.props;
       placed.push([craftAt[0] - 2 * ratio, craftAt[1] - lineH / 2, craftAt[0] + craftW + 2 * ratio, craftAt[1] + lineH / 2]);
       // 惑星
       ctx.font = `${11 * ratio}px sans-serif`;
-      const dots = data.planets.map((planet) => ({ planet, at: px(lerp(planet.path, at)) }));
-      for (const { planet, at: [x, y] } of dots) {
+      // 位置のない天体（軌道の輪だけ描くもの）は、輪の上の1点に名前を出す
+      const dots = data.planets.map((planet) => ({ planet, dot: Boolean(planet.path), at: px(bodyPos(planet, at) ?? planet.orbit[Math.floor(planet.orbit.length * 0.9)]) }));
+      for (const { planet, dot, at: [x, y] } of dots) {
+        if (!dot) continue;
         ctx.fillStyle = planet.color;
         ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill();
       }
+      if (data.center) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [cx + Math.max(0, data.center.radius * scale - 4 * ratio), cy] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
       for (const { planet, at: [x, y] } of [...dots].sort((a, b) => far(b.at) - far(a.at))) {
         const tw = ctx.measureText(planet.name).width;
@@ -236,7 +314,7 @@ const { id, name, sourceNo, more } = Astro.props;
       endNote.hidden = at < last;
       if (!playing) { play.textContent = at >= last ? '↻' : '▶'; play.setAttribute('aria-label', at >= last ? '最初から再生' : '再生'); }
       // できごとの名前は、探査機に重ならない側に出す（探査機が図の下半分にいれば上、上半分にいれば下）
-      if (holdEvent) banner.classList.toggle('top', lerp(data.craft, holdEvent.at)[1] < 0);
+      if (holdEvent) banner.classList.toggle('top', craftPos(holdEvent.at)[1] < 0);
       draw();
     };
 
@@ -296,8 +374,11 @@ const { id, name, sourceNo, more } = Astro.props;
       speedLabel.textContent = `×${speed >= 1 ? Number(speed.toFixed(1)) : Number(speed.toFixed(2))}`;
     });
 
-    // 「写真にもどる」で図を閉じたら、再生を止める（位置はそのまま）
+    // 図を閉じたり、別の図に切り替えたりしたら、再生を止める（位置はそのまま）
     root.addEventListener('trajectory-pause', () => setPlaying(false));
+    root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) at = 0; setPlaying(true); } });
+    // 「つづき」：次の図へ進む（切り替えは、図を並べているページ側が行う）
+    root.querySelector('.trajectory-next')?.addEventListener('click', () => root.dispatchEvent(new Event('trajectory-next', { bubbles: true })));
 
     view = wantView(0);
     new ResizeObserver(resize).observe(canvas);

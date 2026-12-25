@@ -36,3 +36,66 @@ export function trajectoryPayload(craft: Spacecraft) {
       .map((event) => ({ label: event.label, date: event.date, at: Math.min((new Date(event.date).getTime() - startAt) / DAY / data.step_days, data.craft.length - 1) })),
   };
 }
+
+/** 第2幕（目的地のまわりを回る間の図）のデータがある機体か */
+export function hasAround(craft: Spacecraft): boolean {
+  return Boolean(craft.trajectory?.around && files[`../trajectories/${craft.id}-around.json`]);
+}
+
+/** 第2幕のデータ。中心の天体の赤道面で見た位置（1000km 単位）。探査機の点は [通し番号, x, y]（間引いてある） */
+export function aroundPayload(craft: Spacecraft) {
+  const data = files[`../trajectories/${craft.id}-around.json`];
+  const conf = craft.trajectory?.around;
+  if (!data || !conf) return undefined;
+  const stepDays = data.step_minutes / 1440;
+  const startAt = new Date(data.start).getTime();
+  const points: number[][] = data.craft;
+  const lastT = points[points.length - 1][0];
+  const launch = craft.facts.launch_date?.value;
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: '#cfd3e6', path: body.path, every: body.every, polar: true, orbit: body.orbit }));
+  // 衛星の、ある時点の位置（円に沿って補う）
+  const bodyAt = (body: any, t: number) => {
+    const g = Math.min(t / body.every, body.path.length - 1.001), i = Math.floor(g), k = g - i;
+    const [a, b] = [body.path[i], body.path[i + 1]];
+    const ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
+    let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
+    if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
+    const r = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k;
+    return [r * Math.cos(angle), r * Math.sin(angle)];
+  };
+  // できごとは日付しか分からないので、その日のうちのどの時刻で止めるかを決める：
+  // 名前に衛星が出てくれば、その衛星（または軌道の輪）にいちばん近づいた時刻。なければ正午。最後の日は最後の点
+  const perDay = Math.round(1 / stepDays);
+  const eventAt = (label: string, day0: number) => {
+    if (day0 + perDay >= lastT) return lastT;
+    const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
+    const body = bodies.find((b: any) => label.includes(b.name));
+    if (!body || inDay.length === 0) return day0 + perDay / 2;
+    const ringR = Math.hypot(body.orbit[0][0], body.orbit[0][1]);
+    const gap = (p: number[]) => {
+      if (!body.path) return Math.abs(Math.hypot(p[1], p[2]) - ringR);
+      const at = bodyAt(body, p[0]);
+      return Math.hypot(p[1] - at[0], p[2] - at[1]);
+    };
+    return inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0];
+  };
+  const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
+  return {
+    name: craft.name.ja,
+    start: data.start,
+    launch: launch ? new Date(String(launch)).toISOString().slice(0, 10) : null,
+    step: stepDays,
+    timed: true,
+    craft: points,
+    center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0 },
+    rings: data.rings ?? null,
+    planets: bodies,
+    seconds: 120, // ×1 で、最初から最後までにかける秒数
+    trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
+    viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ
+    events: (craft.events ?? [])
+      .map((event) => ({ date: String(event.date), label: event.label }))
+      .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
+      .map((event) => ({ label: event.label, date: event.date, at: Math.min(eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)), lastT) })),
+  };
+}
