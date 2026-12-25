@@ -25,6 +25,11 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     <canvas aria-label={around ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
+    <div class="trajectory-views" role="group" aria-label="視点" hidden>
+      <button type="button" data-view="follow" aria-pressed="true">探査機を追う</button>
+      <button type="button" data-view="center" aria-pressed="false">{around?.center ?? '天体'}を中心に</button>
+      <button type="button" data-view="ride" aria-pressed="false">探査機上の視点</button>
+    </div>
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
   <div class="trajectory-controls">
@@ -40,7 +45,6 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
       <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
       <button type="button" class="trajectory-names" aria-pressed="true" aria-label="名前の表示を切り替える">名前</button>
-      <button type="button" class="trajectory-ride" aria-pressed="false" aria-label="探査機に乗った視点に切り替える" hidden>乗る</button>
       <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図に切り替える" hidden>3D</button>
     </div>
   </div>
@@ -60,7 +64,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { at: number; span: number; min: number }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -141,7 +145,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const banner = root.querySelector<HTMLElement>('.trajectory-banner')!;
     const zoomAuto = root.querySelector<HTMLButtonElement>('[data-zoom="auto"]')!;
     const zoomIn = root.querySelector<HTMLButtonElement>('[data-zoom="in"]')!, zoomOut = root.querySelector<HTMLButtonElement>('[data-zoom="out"]')!;
-    const rideButton = root.querySelector<HTMLButtonElement>('.trajectory-ride');
+    const viewsBox = root.querySelector<HTMLElement>('.trajectory-views');
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     const endHold = () => { holdUntil = 0; holdEvent = undefined; banner.hidden = true; };
@@ -187,14 +191,16 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     // 最後の見せ場では、中心の天体に近いほどゆっくり進める（すきまを通る所を見せる）
     const closeFar = data.closeup ? Math.max(...far.filter((_, i) => timeOf(i) >= data.closeup!.from)) : 1;
     // できごとのうち見せ場（衛星のそばを通る、環のすきまをくぐる）は、その前後だけさらにゆっくり進める
-    const slows = [...(data.slows ?? []).map((slow) => ({ at: slow.at, slow })), ...data.events.filter((event) => event.slow)];
+    const slows = data.events.filter((event) => event.slow);
+    const CLOSE_RATE = 0.25, NEAR_RATE = 0.0012; // 最後の見せ場の速さと、衛星のすぐそば（1万km 以内）での速さ
     const rateAt = (f: number) => {
-      let rate = 1, factor = 1;
-      if (data.closeup && f >= data.closeup.from) rate = Math.max(1 / 50, Math.min(0.6, 0.6 * (Math.hypot(...craftPos(f)) / closeFar) ** 1.6));
+      const rate = data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1;
+      let factor = 1;
       for (const { at: t, slow } of slows) {
         const x = Math.abs(f - t) / slow!.span;
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
+      if (data.slows?.some((s) => f >= s.from && f <= s.to)) factor = Math.min(factor, NEAR_RATE / rate);
       return rate * factor;
     };
     const GLOW_MS = 1200;
@@ -207,10 +213,11 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const FOV = 0.9; // 視野の角度（ラジアン）
     let camEl = 0.35, camYaw = 0; // 視点を持ち上げる割合と、自分で回した角度
     let camF = [1, 0, 0], camL = [1, 0, 0], camUp = [0, 0, 1]; // 進む向き、見る向き、上の向き（ならした値）
-    let camBody: Body | undefined, rideFrom = 1; // そばにいる衛星と、乗った視点に切り替える前の倍率
+    let camBody: Body | undefined; // そばにいる衛星
+    let viewMode: 'follow' | 'center' | 'ride' = 'follow'; // 立体の図の視点：探査機を追う／中心の天体をまんなかに置く／探査機の上から
     let camNear = 0, camNearBack = 1; // 衛星のそばにいる度合い（ならした値）と、そのときのカメラの距離
-    let zoom3d = 1; // 立体の図で、視点を標準より何倍探査機から離すか（＋／－ で変える）。0 は探査機に乗った視点
-    const ZOOM_NEAR = 1.5 ** -4, ZOOM_FAR = 1.5 ** 6; // これより寄ろうとすると、探査機に乗った視点になる
+    let zoom3d = 1; // 立体の図で、視点を標準より何倍探査機から離すか（＋／－ で変える）
+    const ZOOM_NEAR = 1.5 ** -6, ZOOM_FAR = 1.5 ** 6;
     const unit = (v: number[]) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
     const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const aimCamera = (k: number) => {
@@ -240,16 +247,24 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     const camera = () => {
       const here = craftPos(at);
+      if (viewMode === 'center') {
+        // 中心の天体をまんなかに置く視点：斜め上から見下ろす。離れる距離は、平らな図の縮尺に合わせる。なぞると回る
+        const far = (view / Math.tan(FOV / 2)) * 1.05 * zoom3d, el = Math.max(0.05, Math.min(1.5, 0.2 + camEl)), az = camYaw - Math.PI / 2;
+        const pos = [far * Math.cos(el) * Math.cos(az), far * Math.cos(el) * Math.sin(az), far * Math.sin(el)];
+        const fwd = unit(pos.map((x) => -x)), right = unit(cross(fwd, [0, 0, 1]));
+        return { pos, fwd, right, up: cross(right, fwd), near: far * 0.01, back: far };
+      }
+      const ride = viewMode === 'ride';
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       const usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
-      const back = usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
+      const back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
       const side = cross(camUp, camL);
       const behind = camL.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
       const pos = here.map((x, i) => x + behind[i] * back + camUp[i] * back * camEl);
       // 探査機に乗った視点：探査機の場所から、見る向きへまっすぐ見る（縦になぞると上下に振れる）
-      const fwd = zoom3d === 0 ? unit(behind.map((x, i) => -x - camUp[i] * (camEl - 0.35))) : unit(here.map((x, i) => x - behind[i] * back * 0.8 - pos[i]));
+      const fwd = ride ? unit(behind.map((x, i) => -x - camUp[i] * (camEl - 0.35))) : unit(here.map((x, i) => x - behind[i] * back * 0.8 - pos[i]));
       const right = unit(cross(fwd, camUp));
-      return { pos, fwd, right, up: cross(right, fwd), near: zoom3d === 0 ? (data.center?.radius ?? 1) * 0.002 : back * 0.05, back };
+      return { pos, fwd, right, up: cross(right, fwd), near: ride ? (data.center?.radius ?? 1) * 0.002 : back * 0.05, back };
     };
     const MIN_VIEW = data.center ? data.center.radius * 2.2 : viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
     // 天体の、ある時点の位置。polar のときは円に沿って補う（位置の間隔が粗いため）
@@ -457,7 +472,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         if (glowName && showNames) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.fillText(`${glowName}のそばを通過`, gx + 12 * ratio, gy + 14 * ratio); }
       }
       // 探査機
-      const riding = mode3d && zoom3d === 0; // 探査機に乗った視点では、探査機の絵と名前を出さない
+      const riding = mode3d && viewMode === 'ride'; // 探査機に乗った視点では、探査機の絵と名前を出さない
       ctx.globalAlpha = riding ? 0 : craftAlpha;
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = accent; ctx.shadowBlur = 12 * ratio;
@@ -493,15 +508,19 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.fillStyle = '#ffffff';
       }
       ctx.shadowBlur = 0;
-      if (riding) {
-        // 乗った視点：画面の下に、探査機のアンテナと本体の上のほうだけをのぞかせる
-        const u = Math.min(w, h) / 44;
+      if (riding && cam) {
+        // 探査機上の視点：探査機を大きく、画面の下のふちから半分ほどのぞかせる。向きは進む向き（画面の奥や手前へ進むときは、前の向きのまま）
+        const u = Math.min(w, h) / 30;
+        const gx = dot(camF, cam.right), gy = dot(camF, cam.up);
+        if (Math.hypot(gx, gy) > 0.15) craftTurn = Math.atan2(-gy, gx) + Math.PI / 2;
         ctx.globalAlpha = craftAlpha;
-        ctx.save(); ctx.translate(cx, h + 1.5 * u);
+        ctx.save(); ctx.translate(cx, h - 1 * u); ctx.rotate(craftTurn);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0, -6 * u); ctx.lineTo(0, -9.5 * u); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); ctx.moveTo(0, -6 * u); ctx.lineTo(0, -9.5 * u); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-7.5 * u, -6 * u); ctx.quadraticCurveTo(0, 1.5 * u, 7.5 * u, -6 * u); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#e8c873'; ctx.fillRect(-3 * u, -3 * u, 6 * u, 8.5 * u);
+        ctx.fillStyle = '#9aa3ad';
+        ctx.beginPath(); ctx.moveTo(-1.6 * u, 5.5 * u); ctx.lineTo(1.6 * u, 5.5 * u); ctx.lineTo(3 * u, 9 * u); ctx.lineTo(-3 * u, 9 * u); ctx.closePath(); ctx.fill();
         ctx.restore();
         ctx.globalAlpha = 0; ctx.fillStyle = '#ffffff';
       }
@@ -516,9 +535,9 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (cam && data.unitKm) {
         const km = cam.back * data.unitKm;
         const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
-        const z = 1 / (zoom3d || 1), times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
+        const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(zoom3d === 0 ? '探査機に乗った視点' : `カメラは探査機から約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, h - 14 * ratio);
+        ctx.fillText(viewMode === 'ride' ? '' : `カメラは${viewMode === 'center' ? data.center?.name ?? '中心' : '探査機'}から約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
       }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
@@ -559,9 +578,9 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (!playing) { play.textContent = at >= last ? '↻' : '▶'; play.setAttribute('aria-label', at >= last ? '最初から再生' : '再生'); }
       // できごとの名前は、探査機に重ならない側に出す（探査機が図の下半分にいれば上、上半分にいれば下）
       if (holdEvent) banner.classList.toggle('top', craftPos(holdEvent.at)[1] < 0);
-      rideButton?.setAttribute('aria-pressed', String(mode3d && zoom3d === 0));
-      zoomIn.disabled = mode3d ? zoom3d === 0 : manualView !== undefined && manualView <= MIN_VIEW * 1.001;
-      zoomOut.disabled = mode3d ? zoom3d >= ZOOM_FAR * 0.99 : manualView !== undefined && manualView >= MAX_VIEW * 0.999;
+      const ride = mode3d && viewMode === 'ride';
+      zoomIn.disabled = mode3d ? ride || zoom3d <= ZOOM_NEAR * 1.01 : manualView !== undefined && manualView <= MIN_VIEW * 1.001;
+      zoomOut.disabled = mode3d ? ride || zoom3d >= ZOOM_FAR * 0.99 : manualView !== undefined && manualView >= MAX_VIEW * 0.999;
       zoomAuto.setAttribute('aria-pressed', String(mode3d ? Math.abs(zoom3d - 1) < 0.01 : manualView === undefined));
       draw();
     };
@@ -576,6 +595,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       } else if (playing) {
         const before = at;
         at = Math.max(0, Math.min(last, at + (last / FULL_SECONDS) * speed * dt * rateAt(at) * (mode3d && !(data.closeup && at >= data.closeup.from) ? 0.5 : 1))); // 立体では、向きの変わりを追えるよう半分の速さで進める
+        const gate = data.slows?.find((s) => s.from > before && s.from < at); // 衛星のすぐそばの時間帯は、飛びこえずに入口で止める
+        if (gate) at = gate.from;
         if (mode3d) aimCamera(Math.min(1, dt * 3));
         const passed = data.flybys?.findIndex((t) => t > before && t <= at) ?? -1;
         if (passed >= 0) { glowAt = data.flybys![passed]; glowName = data.flybyNames?.[passed] ?? ''; glowUntil = now + GLOW_MS; }
@@ -618,18 +639,22 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
         const kind = button.dataset.zoom;
-        if (mode3d) zoom3d = kind === 'auto' ? 1 : kind === 'in' ? (zoom3d <= ZOOM_NEAR * 1.01 ? 0 : zoom3d / 1.5) : zoom3d === 0 ? ZOOM_NEAR : Math.min(ZOOM_FAR, zoom3d * 1.5);
+        if (mode3d) zoom3d = kind === 'auto' ? 1 : Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, zoom3d * (kind === 'in' ? 1 / 1.5 : 1.5)));
         else if (kind === 'auto') manualView = undefined;
         else manualView = Math.max(MIN_VIEW, Math.min(MAX_VIEW, (manualView ?? view) * (kind === 'in' ? 1 / 1.5 : 1.5)));
         show();
         kick();
       });
     }
-    // 探査機に乗った視点と、ふだんの視点の切り替え（立体の図のときだけ出す）
-    rideButton?.addEventListener('click', () => {
-      if (zoom3d === 0) zoom3d = rideFrom; else { rideFrom = zoom3d; zoom3d = 0; }
-      show(); kick();
-    });
+    // 立体の図の視点の切り替え（図の右下。立体の図のときだけ出す）
+    for (const button of viewsBox?.querySelectorAll<HTMLButtonElement>('button') ?? []) {
+      button.addEventListener('click', () => {
+        viewMode = button.dataset.view as typeof viewMode;
+        for (const other of viewsBox!.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === button));
+        camYaw = 0; aimCamera(1);
+        show(); kick();
+      });
+    }
     // 名前の表示を消す・出す
     const namesButton = root.querySelector<HTMLButtonElement>('.trajectory-names');
     namesButton?.addEventListener('click', () => { showNames = !showNames; namesButton.setAttribute('aria-pressed', String(showNames)); show(); kick(); });
@@ -641,7 +666,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         mode3d = !mode3d;
         toggle3d.setAttribute('aria-pressed', String(mode3d));
         canvas.classList.toggle('turnable', mode3d);
-        if (rideButton) rideButton.hidden = !mode3d;
+        if (viewsBox) viewsBox.hidden = !mode3d;
         camYaw = 0; aimCamera(1);
         show();
       });

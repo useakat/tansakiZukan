@@ -82,7 +82,7 @@ export function aroundPayload(craft: Spacecraft) {
         // 環の内側の端より中心寄りで環の面を通るなら（すきまをくぐるなら）、面を通る時刻
         for (let i = 0; i < inDay.length - 1; i++) {
           const [a, b] = [inDay[i], inDay[i + 1]];
-          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return { at: Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])), slow: { span: perDay * 0.3, min: 0.025 } };
+          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return { at: Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])), slow: { span: perDay * 0.3, min: 0.0015 } };
         }
         return { at: closest[0] };
       }
@@ -115,6 +115,24 @@ export function aroundPayload(craft: Spacecraft) {
     if (best) push(best.t);
   }
   passes.sort((a, b) => a.t - b.t);
+  // 衛星に 1万km 以内まで近づいている時間帯（再生をゆっくりにする）。通過の前後を 0.1 きざみで調べる
+  const SLOW_NEAR = 10;
+  const craftAt = (t: number) => {
+    let lo = 0, hi = points.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= t) lo = mid; else hi = mid; }
+    const [a, b] = [points[lo], points[hi]], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
+    return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k];
+  };
+  const slows: { from: number; to: number }[] = [];
+  for (const pass of passes) {
+    const body = bodies.find((b: any) => b.name === pass.name);
+    let from: number | undefined, to: number | undefined;
+    for (let t = Math.max(0, pass.t - 40); t <= Math.min(lastT, pass.t + 40); t += 0.1) {
+      const c = craftAt(t), m = bodyAt(body, t);
+      if (Math.hypot(c[0] - m[0], c[1] - m[1], c[2]) < SLOW_NEAR) { from ??= t; to = t; }
+    }
+    if (from !== undefined && to !== undefined) slows.push({ from: Math.round(from * 10) / 10, to: Math.round(to * 10) / 10 });
+  }
   const flybys = passes.map((p) => p.t);
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
@@ -128,8 +146,7 @@ export function aroundPayload(craft: Spacecraft) {
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
     flybyNames: passes.map((p) => p.name),
-    // 衛星のそばを通るときは、その前後1.5日だけ再生をゆっくりにする（衛星ごとの初回は、さらにゆっくり）
-    slows: passes.map((p) => ({ at: p.t, span: perDay * 1.5, min: p.first ? 0.002 : 0.006 })),
+    slows, // 衛星に 1万km 以内まで近づいている時間帯。再生をゆっくりにする
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),
