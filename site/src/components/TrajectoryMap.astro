@@ -74,7 +74,7 @@ const { id, name, sourceNo } = Astro.props;
     const accent = css.getPropertyValue('--type').trim() || '#8f9bff';
     const last = data.craft.length - 1;
     const startAt = new Date(data.start).getTime();
-    const FULL_SECONDS = 80; // ×1 で、最初から最後までにかける秒数
+    const FULL_SECONDS = 40; // ×1 で、最初から最後までにかける秒数
 
     let at = 0; // 今、何点目か（小数）
     let playing = false;

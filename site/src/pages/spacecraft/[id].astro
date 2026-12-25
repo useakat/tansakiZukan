@@ -201,7 +201,7 @@ const media = [
       {craft.trajectory && (
         <section class="entry-trajectory panel" hidden>
           <div class="entry-trajectory-head">
-            <h2>旅の軌道</h2>
+            <h2>{craft.name.ja}の旅の軌道</h2>
             <button type="button" class="trajectory-close">✕ 写真にもどる</button>
           </div>
           <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} />
