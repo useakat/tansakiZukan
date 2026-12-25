@@ -57,7 +57,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、右上の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、左下の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -65,7 +65,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
 <script>
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
-  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean } }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
@@ -311,6 +311,15 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         }
       }
       if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
+      // 環のすきまをくぐる見せ場では、中心の天体ではなく、外側に広がる環のほうを見る（前後でなめらかに向きを移す）
+      const dive = data.rings ? slows.find((event) => event.slow!.rings && Math.abs(at - event.at) < event.slow!.span * 2) : undefined;
+      if (dive && Math.hypot(here[0], here[1]) > 1e-6) {
+        const x = Math.abs(at - dive.at) / (dive.slow!.span * 2), w = (1 - x) * (1 - x) * (1 + 2 * x);
+        const out = unit([here[0], here[1], 0]), mid = (data.rings![0] + data.rings![1]) / 2;
+        const toRing = unit([out[0] * mid - here[0], out[1] * mid - here[1], -here[2]]); // 探査機のいる方角の、環のまんなかあたり
+        look = unit(look.map((v, i) => v + (toRing[i] - v) * w));
+        camRide = unit(camRide.map((v, i) => v + (toRing[i] - v) * w));
+      }
       camL = look;
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
@@ -335,6 +344,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
+    const nearest = data.craft.reduce((least, p) => Math.min(least, Math.hypot(p[1], p[2], p[3] ?? 0)), Infinity); // 中心からいちばん近づいたときの距離
     const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
     let saturnLook = [1, 0, 0]; // 中心の天体から見る方角（探査機が真上にいる間は、前の方角のまま）
     const camera = () => {
@@ -383,9 +393,10 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
 
     // 探査機を追う視点のとき、右上に小さく出す「探査機カメラ」の窓の場所
-    const pipBox = (w: number, ratio: number) => {
+    // 小窓は左下。せまい画面では、右下の視点ボタンに重ならないよう、その上に置く
+    const pipBox = (w: number, h: number, ratio: number) => {
       const pw = Math.round(Math.max(118 * ratio, w * 0.3)), ph = Math.round(pw * 0.72);
-      return { x: w - pw - 8 * ratio, y: 8 * ratio, pw, ph };
+      return { x: 8 * ratio, y: h - ph - (w < 560 * ratio ? 46 : 8) * ratio, pw, ph };
     };
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
     let pipShown = false;
@@ -398,7 +409,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (!pipShown) { paint(ctx, w, h, ratio, false); return; }
       // 探査機を追う視点：同じ場面を「追う視点」と「探査機カメラ」の2通りで描き、片方を右上の小窓に重ねる
       const big = swapped ? 'ride' : 'follow', small = swapped ? 'follow' : 'ride';
-      const { x, y, pw, ph } = pipBox(w, ratio);
+      const { x, y, pw, ph } = pipBox(w, h, ratio);
       if (pipCanvas.width !== pw || pipCanvas.height !== ph) { pipCanvas.width = pw; pipCanvas.height = ph; }
       try {
         viewMode = big; paint(ctx, w, h, ratio, false);
@@ -489,6 +500,12 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         if (ringBands) {
           // 環の画像があれば、内から外へ帯に分けて、それぞれの色と濃さで塗る（すきまは薄く見える）
           for (const [inner, outer, color] of ringBands) { ctx.fillStyle = color; band(inner, outer); }
+          // 環を真横から見ると面が消えるので、外のふちに細い線を引いておく
+          if (cam) {
+            ctx.strokeStyle = 'rgba(232, 222, 206, 0.45)'; ctx.lineWidth = 1 * ratio; ctx.beginPath(); pen = false;
+            for (let i = 0; i <= steps; i++) edge(data.rings[1], i);
+            ctx.stroke();
+          }
           return;
         }
         ctx.fillStyle = data.center.color + '55';
@@ -610,8 +627,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       ctx.font = `bold ${12 * ratio}px sans-serif`;
       const craftW = ctx.measureText(data.name).width, lineH = 14 * ratio;
       // 探査機の名前：右上、だめなら左上・右下・左下（図の外にはみ出さない場所）
-      // 中心の天体からの視点では、近いほど大きく、遠いほど小さく（距離の平方根に合わせて、0.4〜2.5倍）
-      const craftFar = cam && viewMode === 'saturn' ? Math.max(0.4, Math.min(2.5, Math.sqrt(((data.center?.radius ?? 1) * 20) / Math.max(1e-6, Math.hypot(...craftPos(at)))))) : 1;
+      // 中心の天体からの視点では、探査機の絵の大きさを距離に反比例させる（いちばん近づいたときに 1.25 倍。遠くても見えるよう 0.2 倍まで）
+      const craftFar = cam && viewMode === 'saturn' ? Math.max(0.2, (1.25 * nearest) / Math.max(nearest, Math.hypot(...craftPos(at)))) : 1;
       const craftSize = (mode3d ? 2.4 : 1.4) * ratio * craftFar * (pip ? 0.6 : 1); // 探査機の絵の大きさ（実際の縮尺とは関係なく、見やすい大きさ）
       const pad = 4 * ratio + 9 * craftSize;
       const craftSpots = [[sx + pad, sy - 12 * ratio], [sx - pad - craftW, sy - 12 * ratio], [sx + pad, sy + 14 * ratio], [sx - pad - craftW, sy + 14 * ratio]];
@@ -828,7 +845,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (pass) {
         const text = `${pass.name}フライバイ`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, small = pipShown ? pipBox(w, ratio) : undefined, by = small ? small.y + small.ph + 8 * ratio : inset; // 小窓があるときは、その下に出す
+        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = inset; // 小窓があるときは、その下に出す
         const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
         ctx.globalAlpha = lit;
         ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
@@ -843,7 +860,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
         const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
+        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown ? pipBox(w, h, ratio).y - 8 * ratio : h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
       }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
@@ -1009,7 +1026,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       canvas.addEventListener('pointerup', (event) => {
         // 動かさずに小窓を押したら、大きい画面と入れ替える
         if (press && pipShown && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 6) {
-          const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, pipAt = pipBox(canvas.width, k);
+          const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, pipAt = pipBox(canvas.width, canvas.height, k);
           const px2 = (event.clientX - box.left) * k, py2 = (event.clientY - box.top) * k;
           if (px2 >= pipAt.x && px2 <= pipAt.x + pipAt.pw && py2 >= pipAt.y && py2 <= pipAt.y + pipAt.ph) swap();
         }

@@ -77,7 +77,7 @@ export function aroundPayload(craft: Spacecraft) {
   const perDay = Math.round(1 / stepDays);
   // slow：その前後だけ再生をゆっくりにする見せ場（位置のある衛星のそばを通るとき、環のすきまをくぐるとき）。
   // span は前後の長さ、min はいちばん遅い所での速さの割合
-  type Stop = { at: number; slow?: { span: number; min: number } };
+  type Stop = { at: number; slow?: { span: number; min: number; rings?: boolean } };
   const eventAt = (label: string, day0: number): Stop => {
     if (day0 + perDay >= lastT) return { at: lastT };
     const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
@@ -90,7 +90,7 @@ export function aroundPayload(craft: Spacecraft) {
         // 環の内側の端より中心寄りで環の面を通るなら（すきまをくぐるなら）、面を通る時刻
         for (let i = 0; i < inDay.length - 1; i++) {
           const [a, b] = [inDay[i], inDay[i + 1]];
-          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return { at: Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])), slow: { span: perDay * 0.3, min: 0.0015 } };
+          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return { at: Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])), slow: { span: perDay * 0.15, min: 0.0015, rings: true } };
         }
         return { at: closest[0] };
       }
