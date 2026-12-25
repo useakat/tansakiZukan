@@ -6,10 +6,13 @@ import { destinationLabel } from './labels';
 const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 const DAY = 24 * 3600 * 1000;
 const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
+// 環の明るさと濃さ（内から外へ）。from / to は中心の天体の半径を1としたときの範囲
+const RING_MAPS: Record<string, { file: string; from: number; to: number }> = { saturn: { file: 'images/bodies/saturn_rings.png', from: 1.2323, to: 2.3309 } };
 const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff' };
 // 衛星の球に貼る地図（経度0度＝中心の天体を向く面が左右の端、北が上）。利用条件は docs/sources.md
 const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
   titan: { file: 'images/bodies/titan.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute', source: 'https://science.nasa.gov/photojournal/titan-global-map-june-2015/' },
+  saturn: { file: 'images/bodies/saturn.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/saturn-3d-model/' },
   enceladus: { file: 'images/bodies/enceladus.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/' },
 };
 const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', earth: '#5aa9ff', mars: '#e0694a', jupiter: '#d9a066', saturn: '#e6d08a', uranus: '#9ad8de', neptune: '#6f8dff' };
@@ -156,7 +159,7 @@ export function aroundPayload(craft: Spacecraft) {
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),
     craft: points,
-    center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0 },
+    center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
     planets: bodies,
     seconds: 100, // ×1 で、最初から最後までにかける秒数

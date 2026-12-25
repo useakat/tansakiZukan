@@ -42,6 +42,8 @@ title: 公式出典と画像利用規約
 |---|---|---|---|
 | `titan.jpg` | PIA19658 Titan Global Map – June 2015 https://science.nasa.gov/photojournal/titan-global-map-june-2015/ | NASA/JPL-Caltech/Space Science Institute | わくと文字を切り落として縮小。白黒（近赤外）の地図をだいだい色に着色 |
 | `enceladus.jpg` | PIA18435 Color Maps of Enceladus – 2014 https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小し、全体を明るくした。色は紫外〜赤外を含む強調色 |
+| `saturn.jpg` | NASA の土星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/saturn-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | 立方体の展開図の形から、緯度・経度の地図に並べ直して縮小（NASA Media Usage Guidelines。2026-12-26 取得） |
+| `saturn_rings.png` | 同じ3Dモデルに付いている環の画像 | 同上 | 内から外への色と濃さを 128 点にならした |
 
 ### 根拠ページ
 

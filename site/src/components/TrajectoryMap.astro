@@ -38,7 +38,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
     <label class="trajectory-speed">
       <span>速さ <b>×1</b></span>
-      <input type="range" min="-5" max="3" step="0.1" value="0" aria-label="再生の速さ" />
+      <input type="range" min="-6" max="3" step="0.1" value="0" aria-label="再生の速さ" />
     </label>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
@@ -56,7 +56,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます（探査機を追う視点では、図を横になぞると回せます。速さは ×0.1 から始まります）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます（探査機を追う視点では、図を横になぞると回せます。速さは ×0.03 から始まります）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -66,7 +66,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -202,7 +202,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const half = f < near.mid ? near.mid - near.from : near.to - near.mid;
         const x = half > 0 ? Math.min(1, Math.abs(f - near.mid) / half) : 0;
         // 速さを 最小×(1+5x²) とすると、通るのにかかる時間は 長さ×0.5135÷最小
-        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.5)) * (1 + 5 * x * x); // 立体は ×0.1 が標準の速さなので、そのとき1秒。平らな図は ×1 で0.5秒
+        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.5)) * (1 + 5 * x * x); // 立体は ×0.1 で1秒（標準の ×0.03 では約3秒）。平らな図は ×1 で0.5秒
       }
       let factor = 1;
       for (const { at: t, slow } of slows) {
@@ -218,29 +218,45 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const GLOBE_MAX = 220;
     const textures = new Map<string, { w: number; h: number; data: Uint8ClampedArray }>();
     const globe = document.createElement('canvas'), globeCtx = globe.getContext('2d')!;
-    const mapped = data.planets.filter((body) => body.map && body.skin);
-    for (const body of mapped) {
+    let ringBands: [number, number, string][] | undefined;
+    const fetchPicture = (file: string, done: (pixels: { w: number; h: number; data: Uint8ClampedArray }) => void) => {
       const picture = new Image();
       picture.onload = () => {
         const sheet = document.createElement('canvas'); sheet.width = picture.naturalWidth; sheet.height = picture.naturalHeight;
         const sheetCtx = sheet.getContext('2d')!; sheetCtx.drawImage(picture, 0, 0);
-        textures.set(body.skin!, { w: sheet.width, h: sheet.height, data: sheetCtx.getImageData(0, 0, sheet.width, sheet.height).data });
+        done({ w: sheet.width, h: sheet.height, data: sheetCtx.getImageData(0, 0, sheet.width, sheet.height).data });
         draw();
       };
-      picture.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${body.map!.file}`;
+      picture.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
+    };
+    if (data.center?.ring) {
+      const { from, to, file } = data.center.ring, R = data.center.radius, BANDS = 42;
+      fetchPicture(file, (pixels) => {
+        ringBands = Array.from({ length: BANDS }, (_, k) => {
+          // 帯の中の色と濃さをならす
+          const a = Math.floor((k / BANDS) * pixels.w), b = Math.max(a + 1, Math.floor(((k + 1) / BANDS) * pixels.w));
+          const sum = [0, 0, 0, 0];
+          for (let i = a; i < b; i++) for (let c = 0; c < 4; c++) sum[c] += pixels.data[i * 4 + c] / (b - a);
+          const span = (to - from) * R;
+          return [from * R + (span * k) / BANDS, from * R + (span * (k + 1)) / BANDS + span * 0.002, `rgba(${Math.round(sum[0])}, ${Math.round(sum[1])}, ${Math.round(sum[2])}, ${((sum[3] / 255) * 0.85).toFixed(3)})`] as [number, number, string];
+        });
+      });
     }
+    type Mapped = { skin?: string; map?: { file: string; credit: string; source: string; name: string } };
+    const mapped = [...(data.center ? [data.center as Mapped] : []), ...(data.planets as Mapped[])].filter((body) => body.map && body.skin);
+    for (const body of mapped) fetchPicture(body.map!.file, (pixels) => textures.set(body.skin!, pixels));
     if (mapped.length) {
       const note = root.querySelector('.trajectory-note');
       const credit = document.createElement('span');
       credit.className = 'trajectory-credit';
-      credit.append('衛星の表面の画像：');
+      credit.append('天体の表面の画像：');
       mapped.forEach((body, i) => {
         if (i) credit.append('、');
         const link = document.createElement('a'); link.href = body.map!.source; link.target = '_blank'; link.rel = 'noopener';
         link.textContent = `${body.map!.name}（${body.map!.credit}）`;
         credit.append(link);
       });
-      credit.append('。図鑑で縮小し、タイタンは白黒の地図をだいだい色に着色、エンケラドスは明るくしています。');
+      credit.append('。図鑑で縮小し、タイタンは白黒の地図をだいだい色に着色、エンケラドスは明るくしています。土星と環は、3Dモデルに付いている画像を使っています。');
       note?.append(' ', credit);
     }
     let craftTurn = -0.45; // 探査機の絵の向き（平らな図）
@@ -318,11 +334,14 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
+    let saturnLook = [1, 0, 0]; // 中心の天体から見る方角（探査機が真上にいる間は、前の方角のまま）
     const camera = () => {
       const here = craftPos(at);
       if (viewMode === 'saturn') {
-        // 中心の天体からの視点：天体のまんなかから、いつも探査機のほうを見る
-        const fwd = unit(here), right = unit(cross(fwd, [0, 0, 1]));
+        // 中心の天体からの視点：天体のまんなかから、探査機のいる方角を水平に見る。
+        // 上下の向きは北を上に固定するので、環の面（衛星の軌道の面）はいつも画面のまんなかを水平に通る。探査機は上下に動く
+        if (Math.hypot(here[0], here[1]) > 1e-6) saturnLook = unit([here[0], here[1], 0]);
+        const fwd = saturnLook, right = unit(cross(fwd, [0, 0, 1]));
         return { pos: [0, 0, 0], fwd, right, up: cross(right, fwd), near: data.center?.radius ?? 1, back: Math.hypot(...here) };
       }
       if (viewMode === 'ride') { const b = rideBasis(); return { pos: here, ...b, near: (data.center?.radius ?? 1) * 0.002, back: 0 }; }
@@ -451,14 +470,22 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       // 環：平らな図では輪、立体では半分ずつ（奥の半分 → 天体 → 手前の半分の順に重ねる）
       const ringPart = (from: number, to: number) => {
         if (!data.center || !data.rings || origin[3]) return;
-        ctx.fillStyle = data.center.color + '55';
-        ctx.beginPath();
         const steps = 48;
         let pen = false;
         const edge = (radius: number, i: number) => { const a = from + ((to - from) * i) / steps; const q = px([radius * Math.cos(a), radius * Math.sin(a), 0]); if (q[3]) return; if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; } };
-        for (let i = 0; i <= steps; i++) edge(data.rings[1], i);
-        for (let i = steps; i >= 0; i--) edge(data.rings[0], i);
-        ctx.closePath(); ctx.fill();
+        const band = (inner: number, outer: number) => {
+          ctx.beginPath(); pen = false;
+          for (let i = 0; i <= steps; i++) edge(outer, i);
+          for (let i = steps; i >= 0; i--) edge(inner, i);
+          ctx.closePath(); ctx.fill();
+        };
+        if (ringBands) {
+          // 環の画像があれば、内から外へ帯に分けて、それぞれの色と濃さで塗る（すきまは薄く見える）
+          for (const [inner, outer, color] of ringBands) { ctx.fillStyle = color; band(inner, outer); }
+          return;
+        }
+        ctx.fillStyle = data.center.color + '55';
+        band(data.rings[0], data.rings[1]);
       };
       // 探査機の道すじ：進んだ分だけ描く（これから進む線は見せない）
       const trails = () => {
@@ -474,9 +501,52 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
           ctx.strokeStyle = accent; ctx.lineWidth = (close ? 1.5 : 2) * ratio; trail(recent, at);
         } else { ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; trail(0, at); }
       };
+      // 球に地図を貼る：図の上の1点ずつ、球のどこ（緯度・経度）が見えているかを求めて、地図の色を拾う。
+      // where は球の位置、xb は経度0度の面が向く方角。北はいつも上（z）
+      const wrap = (tex: { w: number; h: number; data: Uint8ClampedArray }, x: number, y: number, r: number, where: number[], xb: number[]) => {
+        const zb = [0, 0, 1], yb = cross(zb, xb);
+        const vf = cam ? unit([where[0] - cam.pos[0], where[1] - cam.pos[1], where[2] - cam.pos[2]]) : [0, 0, -1]; // 視点から球へ
+        const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
+        const d3 = (p1: number[], p2: number[]) => p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];
+        // 図の上の [右, 上, 手前] を、球から見た [経度0度, 東, 北] に直す係数
+        const m = [xb, yb, zb].map((axis) => [d3(axis, vr), d3(axis, vu), -d3(axis, vf)]);
+        const n = Math.max(24, Math.min(GLOBE_MAX, Math.ceil(r * 2)));
+        if (globe.width !== n) { globe.width = n; globe.height = n; }
+        const img = globeCtx.createImageData(n, n), out = img.data, src = tex.data, tw = tex.w, th = tex.h;
+        for (let j = 0; j < n; j++) {
+          const v = 1 - ((j + 0.5) / n) * 2;
+          for (let i = 0; i < n; i++) {
+            const u = ((i + 0.5) / n) * 2 - 1, d = u * u + v * v;
+            if (d > 1) continue;
+            const s2 = Math.sqrt(1 - d);
+            const bx = m[0][0] * u + m[0][1] * v + m[0][2] * s2, by = m[1][0] * u + m[1][1] * v + m[1][2] * s2, bz = m[2][0] * u + m[2][1] * v + m[2][2] * s2;
+            let lon = Math.atan2(by, bx) / (Math.PI * 2); if (lon < 0) lon += 1; // 東まわりの経度（0〜1）。地図は左端が経度0度
+            const tx = Math.min(tw - 1, Math.floor(lon * tw)), ty = Math.min(th - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, bz))) / Math.PI) * th));
+            const o = (j * n + i) * 4, q = (ty * tw + tx) * 4;
+            out[o] = src[q]; out[o + 1] = src[q + 1]; out[o + 2] = src[q + 2]; out[o + 3] = 255;
+          }
+        }
+        globeCtx.putImageData(img, 0, 0);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(globe, x - r, y - r, r * 2, r * 2);
+        ctx.restore();
+      };
       const body = () => {
         if (!data.center || origin[3]) return;
         const [bx, by] = origin, r = Math.max(3 * ratio, data.center.radius * scale);
+        const tex = data.center.skin ? textures.get(data.center.skin) : undefined;
+        if (tex && r > 6 * ratio) {
+          // 地図を貼り、立体の図では光と影を重ねる
+          wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0]);
+          if (mode3d) {
+            const shade = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.35, r * 0.1, bx, by, r);
+            shade.addColorStop(0, 'rgba(255,255,255,0.28)'); shade.addColorStop(0.55, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(40, 30, 10, 0.6)');
+            ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+          }
+          return;
+        }
         if (mode3d) {
           const shade = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.35, r * 0.1, bx, by, r);
           shade.addColorStop(0, '#fff3c4'); shade.addColorStop(0.6, data.center.color); shade.addColorStop(1, '#8f7a3a');
@@ -554,31 +624,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const tex = planet.skin ? textures.get(planet.skin) : undefined;
         if (tex) {
           const mp = bodyPos(planet, at) ?? [1, 0];
-          const xb = unit([-mp[0], -mp[1], 0]), zb = [0, 0, 1], yb = cross(zb, xb); // 衛星の向き：xb が中心の天体のほう（経度0度）、yb が東
-          const vf = cam ? unit([mp[0] - cam.pos[0], mp[1] - cam.pos[1], -cam.pos[2]]) : [0, 0, -1]; // 視点から衛星へ
-          const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
-          const d3 = (p1: number[], p2: number[]) => p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];
-          // 図の上の [右, 上, 手前] を、衛星から見た [経度0度, 東, 北] に直す係数
-          const m = [xb, yb, zb].map((axis) => [d3(axis, vr), d3(axis, vu), -d3(axis, vf)]);
-          const n = Math.max(24, Math.min(GLOBE_MAX, Math.ceil(r * 2)));
-          if (globe.width !== n) { globe.width = n; globe.height = n; }
-          const img = globeCtx.createImageData(n, n), out = img.data, src = tex.data, tw = tex.w, th = tex.h;
-          for (let j = 0; j < n; j++) {
-            const v = 1 - ((j + 0.5) / n) * 2;
-            for (let i = 0; i < n; i++) {
-              const u = ((i + 0.5) / n) * 2 - 1, d = u * u + v * v;
-              if (d > 1) continue;
-              const s2 = Math.sqrt(1 - d);
-              const bx = m[0][0] * u + m[0][1] * v + m[0][2] * s2, by = m[1][0] * u + m[1][1] * v + m[1][2] * s2, bz = m[2][0] * u + m[2][1] * v + m[2][2] * s2;
-              let lon = Math.atan2(by, bx) / (Math.PI * 2); if (lon < 0) lon += 1; // 東まわりの経度（0〜1）。地図は左端が経度0度
-              const tx = Math.min(tw - 1, Math.floor(lon * tw)), ty = Math.min(th - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, bz))) / Math.PI) * th));
-              const o = (j * n + i) * 4, q = (ty * tw + tx) * 4;
-              out[o] = src[q]; out[o + 1] = src[q + 1]; out[o + 2] = src[q + 2]; out[o + 3] = 255;
-            }
-          }
-          globeCtx.putImageData(img, 0, 0);
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(globe, x - r, y - r, r * 2, r * 2);
+          wrap(tex, x, y, r, [mp[0], mp[1], 0], unit([-mp[0], -mp[1], 0])); // 経度0度の面を、中心の天体のほうへ向ける
         }
         // 光と影：左上が明るく、ふちが暗い
         const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
@@ -929,8 +975,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         toggle3d.setAttribute('aria-pressed', String(mode3d));
         canvas.classList.toggle('turnable', mode3d);
         if (viewsBox) viewsBox.hidden = !mode3d;
-        // 立体の図は、向きの変わりを追えるよう ×0.1 を標準の速さにする（平らな図に戻すと ×1）
-        speedInput.value = mode3d ? '-3.3' : '0'; speedInput.dispatchEvent(new Event('input'));
+        // 立体の図は、向きの変わりを追えるよう ×0.03 を標準の速さにする（平らな図に戻すと ×1）
+        speedInput.value = mode3d ? '-5.1' : '0'; speedInput.dispatchEvent(new Event('input'));
         camYaw = 0; aimCamera(1);
         show();
       });
