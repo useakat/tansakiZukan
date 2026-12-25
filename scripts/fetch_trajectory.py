@@ -96,7 +96,7 @@ def period_days(command: str, start: date) -> float:
 
 
 def around(craft_id: str, horizons_id: str, conf: dict) -> None:
-    """第2幕：中心の天体（惑星）のまわりを回る間の位置。中心の赤道面の x, y を 1000km 単位で出す。"""
+    """第2幕：中心の天体（惑星）のまわりを回る間の位置。中心の赤道面の x, y と、面からの高さ z を 1000km 単位で出す。"""
     import math
     import re
 
@@ -109,7 +109,7 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
     kw = {"center": center, "plane": "BODY EQUATOR", "units": "KM-S"}
 
     # 探査機：1年ずつに分けて取り（1回の行数に上限があるため）、通し番号（step_minutes おき）を付ける
-    rows: list[tuple[float, float]] = []
+    rows: list[tuple[float, float, float]] = []
     cursor = start
     while cursor < end:
         nxt = min(date(cursor.year + 1, cursor.month, cursor.day), end)
@@ -117,7 +117,7 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         part = query(horizons_id, "VECTORS", cursor.isoformat(), stop, f"{minutes} m", **kw)
         if rows:
             part = part[1:]  # 区切りの時刻は、前の回の最後と重なる
-        rows += [(float(c[2]) / 1000, float(c[3]) / 1000) for c in part]
+        rows += [(float(c[2]) / 1000, float(c[3]) / 1000, float(c[4]) / 1000) for c in part]
         cursor = nxt
     radius_text = re.search(r"Center radii\s*:\s*([0-9.]+)", LAST_TEXT)
     # 間引き：進む向きが6度変わるごと、または中心からの距離が15%変わるごとに1点残す
@@ -125,15 +125,17 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
     kept = [0]
     turned = 0.0
     for i in range(1, len(rows) - 1):
-        (px_, py_), (cx_, cy_), (nx_, ny_) = rows[i - 1], rows[i], rows[i + 1]
-        ax, ay, bx, by = cx_ - px_, cy_ - py_, nx_ - cx_, ny_ - cy_
-        turned += abs(math.atan2(ax * by - ay * bx, ax * bx + ay * by))
-        ra, rb = math.hypot(*rows[kept[-1]]), math.hypot(cx_, cy_)
+        p_, c_, n_ = rows[i - 1], rows[i], rows[i + 1]
+        a = [c_[k] - p_[k] for k in range(3)]
+        b = [n_[k] - c_[k] for k in range(3)]
+        cross = math.sqrt((a[1] * b[2] - a[2] * b[1]) ** 2 + (a[2] * b[0] - a[0] * b[2]) ** 2 + (a[0] * b[1] - a[1] * b[0]) ** 2)
+        turned += abs(math.atan2(cross, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))  # 進む向きの変わり（立体で測る）
+        ra, rb = math.hypot(*rows[kept[-1]]), math.hypot(*c_)
         if turned >= math.radians(6) or abs(rb - ra) >= 0.15 * max(ra, 1.0):
             kept.append(i)
             turned = 0.0
     kept.append(len(rows) - 1)
-    craft = [[i, round(rows[i][0], 1), round(rows[i][1], 1)] for i in kept]
+    craft = [[i, round(rows[i][0], 1), round(rows[i][1], 1), round(rows[i][2], 1)] for i in kept]
 
     bodies = []
     body_hours = 24  # 衛星の位置を取る間隔（時間）。図では円に沿って補う

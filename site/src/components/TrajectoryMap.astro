@@ -39,6 +39,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
       <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
       <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
+      <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図に切り替える" hidden>3D</button>
     </div>
   </div>
   <p class="trajectory-end" hidden>
@@ -48,7 +49,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは過去2年分を描き、直近60日分を明るくしています。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは過去2年分を描き、直近60日分を明るくしています。「3D」を押すと、探査機の後ろの斜め上から見た立体の図になります（図を横になぞると回せます）。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -93,7 +94,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const count = data.craft.length;
     // 点の時刻と位置。timed でなければ、時刻は「何点目か」そのもの
     const timeOf = (i: number) => (data.timed ? data.craft[i][0] : i);
-    const pointOf = (i: number) => (data.timed ? [data.craft[i][1], data.craft[i][2]] : data.craft[i]);
+    const pointOf = (i: number) => (data.timed ? [data.craft[i][1], data.craft[i][2], data.craft[i][3] ?? 0] : data.craft[i]);
+    const has3d = Boolean(data.timed) && data.craft[0].length > 3; // 面からの高さのデータがあれば、立体の図も出せる
     const last = timeOf(count - 1); // 最後の時刻
     // 時刻 f の直前の点の番号
     const indexAt = (f: number) => {
@@ -105,7 +107,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const craftPos = (f: number) => {
       const i = indexAt(f), a = pointOf(i), b = pointOf(i + 1);
       const t = Math.max(0, Math.min(1, (f - timeOf(i)) / (timeOf(i + 1) - timeOf(i))));
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * t];
     };
     const startAt = new Date(data.start).getTime();
     const FULL_SECONDS = data.seconds ?? 40; // ×1 で、最初から最後までにかける秒数
@@ -148,7 +150,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     // 縮尺を決める距離。目的地までの旅では、その時点までに行ったいちばん遠い距離（内側へ戻っても図は縮めない）。
     // 天体のまわりを回る図では、前後（道すじの長さ分）でいちばん遠い距離（そのときの軌道が入る大きさ）
-    const far = Array.from({ length: count }, (_, i) => Math.hypot(...(pointOf(i) as [number, number])));
+    const far = Array.from({ length: count }, (_, i) => Math.hypot(...pointOf(i)));
     const reach: number[] = [];
     if (data.timed) {
       const span = (data.trail ?? 0) * 1.5; // 前後90日：長い周回でも、いちばん遠い所が入る
@@ -184,10 +186,19 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const rateAt = (f: number) => {
       if (!data.closeup || f < data.closeup.from) return 1;
       const p = craftPos(f);
-      return Math.max(1 / 50, Math.min(0.6, 0.6 * (Math.hypot(p[0], p[1]) / closeFar) ** 1.6));
+      return Math.max(1 / 50, Math.min(0.6, 0.6 * (Math.hypot(...p) / closeFar) ** 1.6));
     };
     const GLOW_MS = 1200;
-    let glowUntil = 0, glowAt = 0; // 衛星のそばを通ったあと、衛星を光らせておく時刻
+    let glowUntil = 0, glowAt = 0;
+    // 立体の図：視点は、中心の天体から見て探査機のいる側（＝探査機の後ろ）の斜め上。探査機の向きを、ゆっくり追いかける
+    let mode3d = false;
+    const FOV = 0.7; // 視野の角度（ラジアン）
+    let camEl = 0.42, camYaw = 0; // 見下ろす角度と、自分で回した分
+    const camDir = [1, 0]; // 視点のある向き（ならした値）
+    const aimCamera = (k: number) => {
+      const p = craftPos(at), r = Math.hypot(p[0], p[1]) || 1;
+      camDir[0] += (p[0] / r - camDir[0]) * k; camDir[1] += (p[1] / r - camDir[1]) * k;
+    }; // 衛星のそばを通ったあと、衛星を光らせておく時刻
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
     const MIN_VIEW = data.center ? data.center.radius * 2.2 : viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
     // 天体の、ある時点の位置。polar のときは円に沿って補う（位置の間隔が粗いため）
@@ -215,18 +226,36 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const w = canvas.width, h = canvas.height;
       if (!w || !h) return;
       const ratio = w / canvas.clientWidth;
-      const scale = (Math.min(w, h) / 2) / view; // 1天文単位あたりの px
       const cx = w / 2, cy = h / 2;
-      const px = (p: number[]) => [cx + p[0] * scale, cy - p[1] * scale];
-      // 探査機の道すじを、時刻 from から to まで描く
-      const trail = (from: number, to: number, c: CanvasRenderingContext2D = ctx, at: (p: number[]) => number[] = px) => {
-        c.beginPath();
-        const [x0, y0] = at(craftPos(from));
-        c.moveTo(x0, y0);
-        for (let i = indexAt(from) + 1; i < count && timeOf(i) < to; i++) { const [x, y] = at(pointOf(i)); c.lineTo(x, y); }
-        const [x1, y1] = at(craftPos(to));
-        c.lineTo(x1, y1);
-        c.stroke();
+      // 立体の図では、視点から中心までの距離 camR を、半径 view の球が図に収まるように決める
+      const camR = view / Math.sin(FOV / 2), focal = (Math.min(w, h) / 2) / Math.tan(FOV / 2);
+      const scale = mode3d ? focal / camR : (Math.min(w, h) / 2) / view; // 1単位あたりの px（立体では、中心の天体の位置で）
+      const az = Math.atan2(camDir[1], camDir[0]) + camYaw, ce = Math.cos(camEl), se = Math.sin(camEl);
+      const fwd = [-ce * Math.cos(az), -ce * Math.sin(az), -se], right = [-Math.sin(az), Math.cos(az), 0], up = [-se * Math.cos(az), -se * Math.sin(az), ce];
+      const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * b[2];
+      // 図の上の位置 [x, y, 視点からの奥行き]
+      const px = (p: number[]) => {
+        if (!mode3d) return [cx + p[0] * scale, cy - p[1] * scale, 0];
+        const depth = Math.max(camR * 0.05, camR + dot(p, fwd));
+        return [cx + (focal * dot(p, right)) / depth, cy - (focal * dot(p, up)) / depth, depth, camR + dot(p, fwd) < camR * 0.08 ? 1 : 0]; // 4つ目：視点のすぐそばか後ろ（描かない）
+      };
+      // 探査機の道すじを、時刻 from から to まで描く。side：0 すべて、1 中心の天体より奥だけ、-1 手前だけ
+      let side = 0;
+      const trail = (from: number, to: number) => {
+        ctx.beginPath();
+        let down = false, prev: number[] | undefined;
+        const add = (p: number[]) => {
+          const q = px(p);
+          if (q[3]) { down = false; prev = undefined; return; }
+          const ok = side === 0 || (side === 1) === q[2] > camR;
+          if (ok) { if (!down) { const s0 = prev ?? q; ctx.moveTo(s0[0], s0[1]); down = true; } if (prev || down) ctx.lineTo(q[0], q[1]); }
+          else down = false;
+          prev = q;
+        };
+        add(craftPos(from));
+        for (let i = indexAt(from) + 1; i < count && timeOf(i) < to; i++) add(pointOf(i));
+        add(craftPos(to));
+        ctx.stroke();
       };
       ctx.clearRect(0, 0, w, h);
 
@@ -241,42 +270,65 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      if (data.center) {
-        // 中心の天体と環
-        if (data.rings) {
-          ctx.fillStyle = data.center.color + '55';
-          ctx.beginPath();
-          ctx.arc(cx, cy, data.rings[1] * scale, 0, Math.PI * 2);
-          ctx.arc(cx, cy, data.rings[0] * scale, 0, Math.PI * 2, true);
-          ctx.fill();
-        }
-      } else {
+      // 環：平らな図では輪、立体では半分ずつ（奥の半分 → 天体 → 手前の半分の順に重ねる）
+      const ringPart = (from: number, to: number) => {
+        if (!data.center || !data.rings) return;
+        ctx.fillStyle = data.center.color + '55';
+        ctx.beginPath();
+        const steps = 48;
+        for (let i = 0; i <= steps; i++) { const a = from + ((to - from) * i) / steps; const [x, y] = px([data.rings[1] * Math.cos(a), data.rings[1] * Math.sin(a), 0]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        for (let i = steps; i >= 0; i--) { const a = from + ((to - from) * i) / steps; const [x, y] = px([data.rings[0] * Math.cos(a), data.rings[0] * Math.sin(a), 0]); ctx.lineTo(x, y); }
+        ctx.closePath(); ctx.fill();
+      };
+      // 探査機の道すじ：進んだ分だけ描く（これから進む線は見せない）
+      const trails = () => {
+        ctx.lineJoin = 'round';
+        if (data.timed) {
+          // 描くのは過去2年分だけ：直近60日は明るく、その前の約1年は中くらい、それより前は薄く。
+          // 最後の見せ場では、見せ場に入ってからの道すじをすべて明るく描く
+          const close = Boolean(data.closeup) && at >= data.closeup!.from;
+          const span = data.trail ?? last;
+          const recent = close ? data.closeup!.from : Math.max(0, at - span);
+          const mid = Math.max(0, at - span * 7), old = Math.max(0, at - span * 12);
+          ctx.lineWidth = 1 * ratio;
+          if (mid > old) { ctx.strokeStyle = accent + (close ? '1c' : '30'); trail(old, Math.min(mid, recent)); }
+          if (recent > mid) { ctx.strokeStyle = accent + (close ? '30' : '78'); trail(mid, recent); }
+          ctx.strokeStyle = accent; ctx.lineWidth = (close ? 1.5 : 2) * ratio; trail(recent, at);
+        } else { ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; trail(0, at); }
+      };
+      const body = () => {
+        if (!data.center) return;
+        const r = Math.max(3 * ratio, data.center.radius * scale);
+        if (mode3d) {
+          const shade = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+          shade.addColorStop(0, '#fff3c4'); shade.addColorStop(0.6, data.center.color); shade.addColorStop(1, '#8f7a3a');
+          ctx.fillStyle = shade;
+        } else ctx.fillStyle = data.center.color;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      };
+      if (!data.center) {
         // 太陽
         ctx.fillStyle = '#ffd866';
         ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 14 * ratio;
         ctx.beginPath(); ctx.arc(cx, cy, 5 * ratio, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
       }
-
-      // 探査機の道すじ：進んだ分だけ描く（これから進む線は見せない）
-      ctx.lineJoin = 'round';
-      if (data.timed) {
-        // 回り続ける図では、これまでの道すじを薄く、直近の分を明るく描く
-        // 描くのは過去2年分だけ：直近60日は明るく、その前の約1年は中くらい、それより前は薄く。
-        // 最後の見せ場では、見せ場に入ってからの道すじをすべて明るく描く
-        const close = Boolean(data.closeup) && at >= data.closeup!.from;
-        const span = data.trail ?? last;
-        const recent = close ? data.closeup!.from : Math.max(0, at - span);
-        const mid = Math.max(0, at - span * 7), old = Math.max(0, at - span * 12);
-        ctx.lineWidth = 1 * ratio;
-        if (mid > old) { ctx.strokeStyle = accent + (close ? '1c' : '30'); trail(old, Math.min(mid, recent)); }
-        if (recent > mid) { ctx.strokeStyle = accent + (close ? '30' : '78'); trail(mid, recent); }
-        ctx.strokeStyle = accent; ctx.lineWidth = (close ? 1.5 : 2) * ratio; trail(recent, at);
-      } else { ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; trail(0, at); }
-      // 中心の天体は道すじの上に描く（極の上を通る道すじが、天体を突き抜けて見えないように）
-      if (data.center) {
-        ctx.fillStyle = data.center.color;
-        ctx.beginPath(); ctx.arc(cx, cy, Math.max(3 * ratio, data.center.radius * scale), 0, Math.PI * 2); ctx.fill();
+      if (mode3d) {
+        side = 1; trails();
+        ringPart(az + Math.PI / 2, az + Math.PI * 1.5);
+        body();
+        ringPart(az - Math.PI / 2, az + Math.PI / 2);
+        side = -1; trails();
+        side = 0;
+        // 探査機から環の面へ下ろした線（面からどれだけ離れているかの手がかり）
+        const here = craftPos(at), [fx, fy] = px([here[0], here[1], 0]), [hx, hy] = px(here);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.setLineDash([2 * ratio, 3 * ratio]);
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fx, fy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(fx, fy, 1.8 * ratio, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ringPart(0, Math.PI * 2);
+        trails();
+        body(); // 中心の天体は道すじの上に描く（極の上を通る道すじが、天体を突き抜けて見えないように）
       }
       const nowMs = performance.now();
       // 最後に天体へ突入する図では、着いた所で光って、探査機の点が消える
@@ -319,7 +371,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.fillStyle = planet.color;
         ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill();
       }
-      if (data.center) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [cx + Math.max(0, data.center.radius * scale - 4 * ratio), cy] });
+      if (data.center) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [cx + Math.max(0, data.center.radius * scale - 4 * ratio), cy, 0] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
       for (const { planet, at: [x, y] } of [...dots].sort((a, b) => far(b.at) - far(a.at))) {
         if (!planet.path && planet.orbit.length > 0 && far([x, y]) < 30 * ratio) continue; // 輪だけの天体は、輪が小さく見える縮尺では名前を出さない
@@ -418,6 +470,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       } else if (playing) {
         const before = at;
         at = Math.max(0, Math.min(last, at + (last / FULL_SECONDS) * speed * dt * rateAt(at)));
+        if (mode3d) aimCamera(Math.min(1, dt * 0.8));
         const passed = data.flybys?.find((t) => t > before && t <= at);
         if (passed !== undefined) { glowAt = passed; glowUntil = now + GLOW_MS; }
         if (at >= last && before < last) endedAt = now;
@@ -454,7 +507,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (!playing && at >= last) at = 0; // 最後まで行っていたら、最初から
       setPlaying(!playing);
     });
-    seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; endedAt = -1e9; show(); kick(); });
+    seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; endedAt = -1e9; aimCamera(1); show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
@@ -465,6 +518,29 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         zoomAuto.setAttribute('aria-pressed', String(manualView === undefined));
         kick();
       });
+    }
+    // 立体の図への切り替えと、図をなぞって回す操作
+    const toggle3d = root.querySelector<HTMLButtonElement>('.trajectory-3d');
+    if (toggle3d && has3d) {
+      toggle3d.hidden = false;
+      toggle3d.addEventListener('click', () => {
+        mode3d = !mode3d;
+        toggle3d.setAttribute('aria-pressed', String(mode3d));
+        canvas.classList.toggle('turnable', mode3d);
+        camYaw = 0; aimCamera(1);
+        show();
+      });
+      let grab: { x: number; y: number } | undefined;
+      canvas.addEventListener('pointerdown', (event) => { if (mode3d) { grab = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); } });
+      canvas.addEventListener('pointermove', (event) => {
+        if (!grab) return;
+        camYaw -= (event.clientX - grab.x) * 0.008;
+        // 縦になぞるのは、指ではページを動かす操作にゆずる。マウスなら見下ろす角度を変える
+        if (event.pointerType === 'mouse') camEl = Math.max(0.06, Math.min(1.5, camEl + (event.clientY - grab.y) * 0.006));
+        grab = { x: event.clientX, y: event.clientY };
+        show();
+      });
+      for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { grab = undefined; });
     }
     speedInput.addEventListener('input', () => {
       speed = 2 ** Number(speedInput.value); // つまみを1目盛り動かすと約1.4倍

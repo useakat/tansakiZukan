@@ -71,15 +71,16 @@ export function aroundPayload(craft: Spacecraft) {
     const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
     const body = bodies.find((b: any) => label.includes(b.name));
     if (!body && inDay.length > 0 && data.rings) {
-      // その日に環より内側まで近づくなら、いちばん近づいた時刻。
-      // 図の上で中心の天体に重なる（＝極の上を通る）ときは、重なっている間でいちばん外に出た時刻（環の面を通る時刻にあたる）
-      const dist = (p: number[]) => Math.hypot(p[1], p[2]);
+      // その日に環より内側まで近づくなら、いちばん近づいた時刻
+      const dist = (p: number[]) => Math.hypot(p[1], p[2], p[3] ?? 0);
       const closest = inDay.reduce((best, p) => (dist(p) < dist(best) ? p : best));
       if (dist(closest) < data.rings[1]) {
-        const over = inDay.filter((p) => dist(p) < data.center_radius);
-        if (over.length < 2) return closest[0];
-        const between = inDay.filter((p) => p[0] > over[0][0] && p[0] < over[over.length - 1][0]);
-        return between.length > 0 ? between.reduce((best, p) => (dist(p) > dist(best) ? p : best))[0] : closest[0];
+        // 環の内側の端より中心寄りで環の面を通るなら（すきまをくぐるなら）、面を通る時刻
+        for (let i = 0; i < inDay.length - 1; i++) {
+          const [a, b] = [inDay[i], inDay[i + 1]];
+          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3]));
+        }
+        return closest[0];
       }
     }
     if (!body || inDay.length === 0) return day0 + perDay / 2;
@@ -87,7 +88,7 @@ export function aroundPayload(craft: Spacecraft) {
     const gap = (p: number[]) => {
       if (!body.path) return Math.abs(Math.hypot(p[1], p[2]) - ringR);
       const at = bodyAt(body, p[0]);
-      return Math.hypot(p[1] - at[0], p[2] - at[1]);
+      return Math.hypot(p[1] - at[0], p[2] - at[1], p[3] ?? 0);
     };
     return inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0];
   };
@@ -101,7 +102,7 @@ export function aroundPayload(craft: Spacecraft) {
       for (let t = a[0]; t < b[0]; t++) {
         const k = (t - a[0]) / (b[0] - a[0]);
         const at = bodyAt(body, t);
-        const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1]);
+        const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1], (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k);
         if (gap < NEAR) { if (!best || gap < best.gap) best = { t, gap }; }
         else if (best) { flybys.push(best.t); best = undefined; }
       }
