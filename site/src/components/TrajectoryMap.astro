@@ -311,14 +311,23 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         }
       }
       if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
-      // 環のすきまをくぐる見せ場では、中心の天体ではなく、外側に広がる環のほうを見る（前後でなめらかに向きを移す）
+      // 環のすきまをくぐる見せ場では、中心の天体と環の中間を見る（前後でなめらかに向きを移す）。
+      // 追う視点：くぐる前は進む向きを見る。カメラは探査機の後ろ＝環の面の手前にいるので、面を見下ろす形になり、片側に天体、反対側に環が広がる。
+      // くぐった後は、振り返って面を見上げる。
+      // 探査機カメラ：天体と環を結ぶ向きに対して真横を見る（片側に天体、反対側に環のふち）
       const dive = data.rings ? slows.find((event) => event.slow!.rings && Math.abs(at - event.at) < event.slow!.span * 2) : undefined;
       if (dive && Math.hypot(here[0], here[1]) > 1e-6) {
         const x = Math.abs(at - dive.at) / (dive.slow!.span * 2), w = (1 - x) * (1 - x) * (1 + 2 * x);
-        const out = unit([here[0], here[1], 0]), mid = (data.rings![0] + data.rings![1]) / 2;
-        const toRing = unit([out[0] * mid - here[0], out[1] * mid - here[1], -here[2]]); // 探査機のいる方角の、環のまんなかあたり
-        look = unit(look.map((v, i) => v + (toRing[i] - v) * w));
-        camRide = unit(camRide.map((v, i) => v + (toRing[i] - v) * w));
+        const out = unit([here[0], here[1], 0]), across = cross(camF, out);
+        if (Math.hypot(...across) > 0.05) {
+          const side = unit(across);
+          // 面をくぐった後は、進む向きを見たままだと何も映らないので、天体の側を回って後ろ（くぐってきた面）を振り返る
+          const sgn = (at - dive.at) / (dive.slow!.span * 2), g = Math.max(0, Math.min(1, (sgn + 0.01) / 0.09)), turn = Math.PI * g * g * (3 - 2 * g);
+          const od = out[0] * camF[0] + out[1] * camF[1] + out[2] * camF[2], inward = unit(out.map((v, i) => -(v - camF[i] * od))); // 進む向きに垂直な、天体の側
+          const aim = camF.map((v, i) => v * Math.cos(turn) + inward[i] * Math.sin(turn)); // 天体の側を通って振り返る（途中で何も映らない向きを通らない）
+          look = unit(look.map((v, i) => v + (aim[i] - v) * w));
+          camRide = unit(camRide.map((v, i) => v + (side[i] - v) * w));
+        }
       }
       camL = look;
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
