@@ -27,8 +27,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     <p class="trajectory-banner" hidden><small></small><b></b></p>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
       <button type="button" data-view="saturn" aria-pressed="false">{around?.center ?? '天体'}の視点</button>
-      <button type="button" data-view="follow" aria-pressed="true">探査機を追う</button>
-      <button type="button" data-view="ride" aria-pressed="false">探査機上の視点</button>
+      <button type="button" data-view="craft" aria-pressed="true" aria-label="探査機を追う視点と、探査機カメラを切り替える">探査機を追う ⇄</button>
     </div>
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
@@ -249,7 +248,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       let look = unit(here.map((x) => -x));
       // 衛星のそばを通るあいだは、進む向きを見る（衛星が横を通り過ぎていくのが分かる）
       if (viewMode === 'ride') {
-        // 探査機上の視点：ふだんは中心の天体がまんなか。衛星のすぐそばの時間帯は、いちばん近づく時刻に衛星がまんなかに来るよう、向きを移して戻す
+        // 探査機カメラ：ふだんは中心の天体がまんなか。衛星のすぐそばの時間帯は、いちばん近づく時刻に衛星がまんなかに来るよう、向きを移して戻す
         const near = data.slows?.find((s) => at >= s.from && at <= s.to);
         if (near) {
           const half = at < near.mid ? near.mid - near.from : near.to - near.mid;
@@ -541,7 +540,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.fillStyle = '#ffffff';
       }
       ctx.shadowBlur = 0;
-      // 探査機上の視点：窓わくを描いて、探査機の中から窓ごしに見ている形にする（探査機の絵は出さない）
+      // 探査機カメラ：窓わくを描いて、探査機の中から窓ごしに見ている形にする（探査機の絵は出さない）
       const unitW = Math.min(w, h);
       const pane = riding ? { m: Math.max(24 * ratio, unitW * 0.075), bottom: Math.max(52 * ratio, unitW * 0.075), r: unitW * 0.13 } : undefined;
       if (pane) {
@@ -744,10 +743,16 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       });
     }
     // 立体の図の視点の切り替え（図の右下。立体の図のときだけ出す）
+    // ボタンは2つ：「土星の視点」と、探査機側の視点。探査機側は、押すたびに「探査機を追う」と「探査機カメラ」が入れ替わる
+    let craftView: 'follow' | 'ride' = 'follow';
     for (const button of viewsBox?.querySelectorAll<HTMLButtonElement>('button') ?? []) {
       button.addEventListener('click', () => {
-        viewMode = button.dataset.view as typeof viewMode;
-        for (const other of viewsBox!.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === button));
+        if (button.dataset.view === 'saturn') viewMode = 'saturn';
+        else { if (viewMode !== 'saturn') craftView = craftView === 'follow' ? 'ride' : 'follow'; viewMode = craftView; }
+        for (const other of viewsBox!.querySelectorAll<HTMLButtonElement>('button')) {
+          other.setAttribute('aria-pressed', String((other.dataset.view === 'saturn') === (viewMode === 'saturn')));
+          if (other.dataset.view === 'craft') other.textContent = `${craftView === 'follow' ? '探査機を追う' : '探査機カメラ'} ⇄`;
+        }
         camYaw = 0; aimCamera(1);
         show(); kick();
       });
