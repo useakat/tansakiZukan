@@ -273,7 +273,21 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const ZOOM_NEAR = 1.5 ** -6, ZOOM_FAR = 1.5 ** 6;
     const unit = (v: number[]) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
     const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    // 向き from を to へ、多くても limit（ラジアン）だけ回す。正反対のときは axis のまわりに回す
+    let rideRight = [0, 1, 0], ridePerp = [0, 0, 1]; // 探査機カメラの右の向きと、見ている向き（進む向きに垂直）
+    const turnToward = (from: number[], to: number[], limit: number, axis: number[]) => {
+      const c = Math.max(-1, Math.min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2])), angle = Math.acos(c);
+      if (angle <= limit) return to;
+      let n = cross(from, to);
+      if (Math.hypot(...n) < 1e-6) n = cross(from, axis);
+      if (Math.hypot(...n) < 1e-6) return to;
+      const side = unit(cross(unit(n), from)); // from に垂直で、to の側
+      return unit(from.map((v, i) => v * Math.cos(limit) + side[i] * Math.sin(limit)));
+    };
+    let diveW = 0; // 環のすきまをくぐる見せ場にいる度合い
+    const LOOK_RATE = 0.4, RIDE_RATE = 1.0; // カメラの向きが1秒に回れる角度の上限（ラジアン）：追う視点／探査機カメラ（機体の回転）
     const aimCamera = (k: number) => {
+      const lookStep = k >= 1 ? Infinity : (k / 3) * LOOK_RATE, rideStep = k >= 1 ? Infinity : (k / 3) * RIDE_RATE; // k は「経過秒×3」。1 のときは一気に合わせる（つまみで時刻を動かしたとき）
       const a = craftPos(Math.max(0, at - 3)), b = craftPos(Math.min(last, at + 3));
       const v = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
       camF = unit(camF.map((x, i) => x + (v[i] - x) * k));
@@ -316,8 +330,10 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       // くぐった後は、振り返って面を見上げる。
       // 探査機カメラ：天体と環を結ぶ向きに対して真横を見る（片側に天体、反対側に環のふち）
       const dive = data.rings ? slows.find((event) => event.slow!.rings && Math.abs(at - event.at) < event.slow!.span * 2) : undefined;
+      diveW = 0;
       if (dive && Math.hypot(here[0], here[1]) > 1e-6) {
         const x = Math.abs(at - dive.at) / (dive.slow!.span * 2), w = (1 - x) * (1 - x) * (1 + 2 * x);
+        diveW = w;
         const out = unit([here[0], here[1], 0]), across = cross(camF, out);
         if (Math.hypot(...across) > 0.05) {
           const side = unit(across);
@@ -329,7 +345,15 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
           camRide = unit(camRide.map((v, i) => v + (side[i] - v) * w));
         }
       }
-      camL = look;
+      // 向きの変わり方に上限をつける（天体のすぐそばを回りこむときに、カメラが一気に後ろから前へ回らないように）
+      camL = turnToward(camL, look, lookStep, camUp);
+      {
+        // 探査機カメラは、進む向きを軸に機体ごと回して向ける。機体の回る速さにも上限をつける
+        const d = camRide[0] * camF[0] + camRide[1] * camF[1] + camRide[2] * camF[2], want = camRide.map((x, i) => x - camF[i] * d);
+        const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
+        ridePerp = unit(ridePerp.map((x, i) => x - camF[i] * e));
+        if (Math.hypot(...want) > 0.05) ridePerp = turnToward(ridePerp, unit(want), rideStep, camF);
+      }
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
       if (Math.hypot(...lean) > 0.25) { const u = unit(lean); camUp = unit(camUp.map((x, i) => x + (u[i] - x) * k)); }
@@ -337,15 +361,10 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     // 探査機カメラ：カメラは機体の横に固定で、機体ごと回して見たい天体（camRide）に向ける。
     // 機体ができるのは、進む向きを軸にぐるりと回ることだけ（前後へは傾けない）。
     // そのためカメラは、いつも進む向きの真横を向く。天体のある側へ回すが、前寄り・後ろ寄りの天体は追えない
-    let rideRight = [0, 1, 0], ridePerp = [0, 0, 1];
     const TILT = 0; // 前後へ傾けられる限度（角度のサイン）。0 は傾けない
     const rideLook = () => {
-      const d = camRide[0] * camF[0] + camRide[1] * camF[1] + camRide[2] * camF[2];
-      const p = camRide.map((x, i) => x - camF[i] * d);
-      if (Math.hypot(...p) > 0.05) ridePerp = unit(p);
-      else { const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2]; ridePerp = unit(ridePerp.map((x, i) => x - camF[i] * e)); }
-      const lean = Math.max(-TILT, Math.min(TILT, d));
-      return unit(ridePerp.map((x, i) => x * Math.sqrt(1 - lean * lean) + camF[i] * lean));
+      const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
+      return unit(ridePerp.map((x, i) => x - camF[i] * e));
     };
     const rideBasis = () => {
       const fwd = rideLook(), r = cross(fwd, camUp);
@@ -369,8 +388,15 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const ride = false;
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       const usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
-      const back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
+      let back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
       const look = ride ? camRide : camL;
+      if (!ride && data.center) {
+        // カメラの向きはゆっくりしか変えないので、天体のすぐそばを回りこむと、天体が視野の外へ出てしまう。
+        // そのあいだは、天体が視野に入るところまでカメラを引く（回りこむようすを、向きを変えずに見わたす形になる）
+        const d = Math.hypot(...here), along = -(here[0] * look[0] + here[1] * look[1] + here[2] * look[2]), perp = Math.sqrt(Math.max(0, d * d - along * along));
+        const need = perp / 0.33 + (data.center.radius * perp) / Math.max(d, 1e-6) - along;
+        if (need > back) back += (need - back) * (1 - camNear) * (1 - diveW);
+      }
       const side = cross(camUp, look);
       const behind = look.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
       const pos = here.map((x, i) => x + behind[i] * back + camUp[i] * back * camEl);
