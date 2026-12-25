@@ -208,8 +208,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     const camera = () => {
       const here = craftPos(at);
-      // 後ろへ下がる距離：中心の天体までの距離の15%（近づくほど寄る）。縮尺ボタンで変えられる
-      const back = Math.max((data.center?.radius ?? 1) * 0.4, Math.hypot(...here) * 0.15) * (manualView !== undefined ? manualView / autoView(at) : 1);
+      // 後ろへ下がる距離：中心の天体までの距離の5%（近づくほど寄る）。縮尺ボタンで変えられる
+      const back = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.05) * (manualView !== undefined ? manualView / autoView(at) : 1);
       const side = cross(camUp, camF);
       const behind = camF.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
       const pos = here.map((x, i) => x + behind[i] * back + camUp[i] * back * camEl);
