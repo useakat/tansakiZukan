@@ -579,18 +579,18 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.save();
         // 絵の向き（図の上で向きが決まらないときは、前の向きのまま）
         const p0 = craftPos(at), pa = craftPos(Math.max(0, at - 3)), pb = craftPos(Math.min(last, at + 3));
-        // 平らな図では進む向き、立体の図ではカメラの向き（見ている天体のほう）に合わせる
-        const go = mode3d ? rideLook() : unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
+        // アンテナ側を、図の上での進む向きに合わせる（平らな図も立体の図も同じ）
+        const go = unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
         const step = Math.max(Math.hypot(p0[0], p0[1], p0[2] ?? 0) * 0.02, 1e-6);
         const q0 = px(p0), q1 = px([p0[0] + go[0] * step, p0[1] + go[1] * step, (p0[2] ?? 0) + go[2] * step]);
-        if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + (mode3d ? Math.PI : Math.PI / 2); // 立体：カメラ（絵の左側）を向ける。平ら：アンテナ側を向ける
+        if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + Math.PI / 2;
         ctx.translate(sx, sy); ctx.rotate(craftTurn);
         if (mode3d) {
-          // カメラを天体に向けたうえで、アンテナ側が進む向きの側に来るよう、必要なら絵を裏返す
-          const q2 = px([p0[0] + camF[0] * step, p0[1] + camF[1] * step, (p0[2] ?? 0) + camF[2] * step]);
-          const dish = [Math.sin(craftTurn), -Math.cos(craftTurn)]; // 回したあとの、アンテナ側の向き
-          if (!q2[3] && Math.hypot(q2[0] - q0[0], q2[1] - q0[1]) > 0.5) craftFlip = dish[0] * (q2[0] - q0[0]) + dish[1] * (q2[1] - q0[1]) < 0;
-          if (craftFlip) ctx.scale(1, -1);
+          // 立体の図：カメラ（絵の左側）が、見ている天体の側に来るよう、必要なら絵を左右に裏返す
+          const see = rideLook(), q2 = px([p0[0] + see[0] * step, p0[1] + see[1] * step, (p0[2] ?? 0) + see[2] * step]);
+          const lens = [-Math.cos(craftTurn), -Math.sin(craftTurn)]; // 回したあとの、カメラ側の向き
+          if (!q2[3] && Math.hypot(q2[0] - q0[0], q2[1] - q0[1]) > 0.5) craftFlip = lens[0] * (q2[0] - q0[0]) + lens[1] * (q2[1] - q0[1]) < 0;
+          if (craftFlip) ctx.scale(-1, 1);
         }
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
         ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); // 棒
