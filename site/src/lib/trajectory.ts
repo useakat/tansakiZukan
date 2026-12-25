@@ -123,7 +123,7 @@ export function aroundPayload(craft: Spacecraft) {
     const [a, b] = [points[lo], points[hi]], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
     return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k];
   };
-  const slows: { from: number; to: number; mid: number }[] = [];
+  const slows: { from: number; to: number; mid: number; name: string }[] = [];
   for (const pass of passes) {
     const body = bodies.find((b: any) => b.name === pass.name);
     let from: number | undefined, to: number | undefined;
@@ -131,7 +131,7 @@ export function aroundPayload(craft: Spacecraft) {
       const c = craftAt(t), m = bodyAt(body, t);
       if (Math.hypot(c[0] - m[0], c[1] - m[1], c[2]) < SLOW_NEAR) { from ??= t; to = t; }
     }
-    if (from !== undefined && to !== undefined) slows.push({ from: Math.round(from * 10) / 10, to: Math.round(to * 10) / 10, mid: Math.max(from, Math.min(to, pass.t)) }); // mid：いちばん近づく時刻
+    if (from !== undefined && to !== undefined) slows.push({ from: Math.round(from * 10) / 10, to: Math.round(to * 10) / 10, mid: Math.max(from, Math.min(to, pass.t)), name: pass.name }); // mid：いちばん近づく時刻
   }
   const flybys = passes.map((p) => p.t);
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
