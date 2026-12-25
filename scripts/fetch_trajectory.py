@@ -28,6 +28,10 @@
         bodies:                     # 一緒に描く衛星
           - { id: titan, horizons: "606", name: タイタン }
           - { id: enceladus, horizons: "602", name: エンケラドス }   # ring_only: true を付けると、軌道の輪だけ描く
+        probes:                     # 途中で切り離した子機（着陸機など）。切り離しから終わりまでの位置を取る
+          - { id: huygens, horizons: "-150", name: ホイヘンス, start: 2004-12-25, start_time: "02:10", end: 2005-01-14, end_time: "12:00" }
+                                    # note を付けると、図の注記に出る（データの性質など）
+                                    # start_time / end_time は世界時で、step_minutes の倍数の時刻。Horizons にデータがある範囲で
         rings: [74658, 136780]      # 環の内側と外側の半径（km）。出典は rings_source
         rings_source: s10
         source: s9
@@ -161,12 +165,29 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             entry["path"] = [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in path]
             entry["every"] = body_hours * 60 // minutes  # 探査機の通し番号で、何個おきか
         bodies.append(entry)
+    # 途中で切り離した子機：切り離しから終わりまでの位置を、探査機と同じ間隔で取る（間引かない）。
+    # from は、探査機の通し番号で数えた最初の時刻
+    probes = []
+    for item in conf.get("probes", []):
+        from datetime import datetime
+        clock = lambda day, hm: datetime.fromisoformat(f"{day.isoformat()} {hm}")
+        first, final = clock(item["start"], item.get("start_time", "00:00")), clock(item["end"], item.get("end_time", "00:00"))
+        offset = (first - clock(start, "00:00")).total_seconds() / 60 / minutes
+        if offset != int(offset) or final <= first:
+            sys.exit(f"probes の {item['id']}：start_time は step_minutes（{minutes}分）の倍数の時刻で、end が後であること")
+        part = query(str(item["horizons"]), "VECTORS", first.strftime("%Y-%m-%d %H:%M"), final.strftime("%Y-%m-%d %H:%M"), f"{minutes} m", **kw)
+        entry = {"id": item["id"], "from": int(offset), "path": [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1), round(float(c[4]) / 1000, 1)] for c in part]}
+        if item.get("name"):
+            entry["name"] = item["name"]
+        probes.append(entry)
     out = {
         "id": craft_id, "center": conf["center"], "start": start.isoformat(), "end": end.isoformat(), "step_minutes": minutes,
         "unit": "1000km", "source": "NASA/JPL Horizons", "craft": craft, "bodies": bodies,
     }
     if radius_text:
         out["center_radius"] = round(float(radius_text.group(1)) / 1000, 1)
+    if probes:
+        out["probes"] = probes
     if conf.get("rings"):
         out["rings"] = [round(float(value) / 1000, 1) for value in conf["rings"]]
     path = ROOT / "site" / "src" / "trajectories" / f"{craft_id}-around.json"

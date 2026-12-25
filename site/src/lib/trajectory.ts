@@ -162,6 +162,7 @@ export function aroundPayload(craft: Spacecraft) {
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
     planets: bodies,
+    probes: (data.probes ?? []).map((probe: any) => ({ name: probe.name ?? probe.id, from: probe.from, path: probe.path, note: conf.probes?.find((item: any) => item.id === probe.id)?.note })), // 途中で切り離した子機（切り離しから終わりまでの位置）
     seconds: 100, // ×1 で、最初から最後までにかける秒数
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
     viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ
