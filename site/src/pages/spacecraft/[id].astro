@@ -253,6 +253,7 @@ const media = [
         <p class="catch">{craft.copy.catchcopy}</p>
         <p class="summary">{craft.copy.summary}</p>
         <div class="types">
+          <span class="types-label">タイプ：</span>
           {craft.type.map((type) => <span class="badge type">{TYPE_LABELS[type] ?? type}</span>)}
           <button type="button" class="type-help" aria-expanded="false" aria-controls="type-desc" aria-label="タイプの説明を見る">?</button>
           <dl class="type-desc" id="type-desc" hidden>
@@ -306,17 +307,6 @@ const media = [
         {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
       </div>
     </section>
-
-    {(links.note ?? []).length > 0 && (
-      <section class="block">
-        <h2>もっと深く読む</h2>
-        <div class="note-links">
-          {(links.note ?? []).map((item) => (
-            <a class="note-link" href={item.url} target="_blank" rel="noopener"><small>note の記事</small>{item.title}</a>
-          ))}
-        </div>
-      </section>
-    )}
 
     <dialog class="modal" id="skills" aria-labelledby="skills-title">
       <div class="modal-head"><h2 id="skills-title">{craft.name.ja}の得意技</h2><button type="button" class="modal-close">✕ とじる</button></div>
@@ -567,6 +557,17 @@ const media = [
               <li><small>［公式］</small> <a href={item.url} target="_blank" rel="noopener">{item.title}</a>{item.publisher && <small>　{item.publisher}</small>}</li>
             ))}
           </ul>
+        </div>
+      </section>
+    )}
+
+    {(links.note ?? []).length > 0 && (
+      <section class="block">
+        <h2>もっと深く読む</h2>
+        <div class="note-links">
+          {(links.note ?? []).map((item) => (
+            <a class="note-link" href={item.url} target="_blank" rel="noopener"><small>note の記事</small>{item.title}</a>
+          ))}
         </div>
       </section>
     )}

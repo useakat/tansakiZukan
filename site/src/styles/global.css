@@ -507,3 +507,4 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 .baton-list { display: grid; gap: 14px; }
 .fold-toggle { display: block; width: 100%; margin-top: 8px; padding: 6px 12px; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--type); background: none; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .fold-toggle:hover { border-color: var(--type); }
+.types-label { color: var(--muted); font-size: 0.78rem; }
