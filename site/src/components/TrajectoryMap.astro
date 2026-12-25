@@ -271,10 +271,10 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       if (Math.hypot(...lean) > 0.25) { const u = unit(lean); camUp = unit(camUp.map((x, i) => x + (u[i] - x) * k)); }
     };
     // 探査機カメラ：カメラは機体の横に固定で、機体ごと回して見たい天体（camRide）に向ける。
-    // 機体は、進む向きを軸にぐるりと回れるほか、前後へは45度までしか傾けられないことにする。
-    // そのためカメラは、真横から前後45度までの範囲しか向けない（真正面・真後ろの天体は追えない）
+    // 機体ができるのは、進む向きを軸にぐるりと回ることだけ（前後へは傾けない）。
+    // そのためカメラは、いつも進む向きの真横を向く。天体のある側へ回すが、前寄り・後ろ寄りの天体は追えない
     let rideRight = [0, 1, 0], ridePerp = [0, 0, 1];
-    const TILT = Math.sin(Math.PI / 4);
+    const TILT = 0; // 前後へ傾けられる限度（角度のサイン）。0 は傾けない
     const rideLook = () => {
       const d = camRide[0] * camF[0] + camRide[1] * camF[1] + camRide[2] * camF[2];
       const p = camRide.map((x, i) => x - camF[i] * d);
