@@ -48,7 +48,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。明るい線は直近60日分、薄い線はそれより前の道すじです。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは過去2年分を描き、直近60日分を明るくしています。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -57,7 +57,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; flybyLabel?: string; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -186,14 +186,9 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const p = craftPos(f);
       return Math.max(1 / 50, Math.min(0.6, 0.6 * (Math.hypot(p[0], p[1]) / closeFar) ** 1.6));
     };
-    let glowUntil = 0; // 衛星のそばを通ったあと、衛星を光らせておく時刻
+    const GLOW_MS = 1200;
+    let glowUntil = 0, glowAt = 0; // 衛星のそばを通ったあと、衛星を光らせておく時刻
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
-    // 古い道すじは別の面に描きためて、貼るだけにする（毎回すべて描き直さない）
-    const pastLayer = document.createElement('canvas');
-    const pastCtx = pastLayer.getContext('2d')!;
-    let pastScale = 0, pastUpto = 0;
-    const PAST_MARGIN = 1.3; // 描きためる面は図より広く取る（少し引いても端が切れない）
-    const MID = (data.trail ?? 0) * 12; // 直近の線の前、約2年分は中くらいの濃さで描く
     const MIN_VIEW = data.center ? data.center.radius * 2.2 : viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
     // 天体の、ある時点の位置。polar のときは円に沿って補う（位置の間隔が粗いため）
     const bodyPos = (body: Body, f: number) => {
@@ -267,26 +262,15 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       ctx.lineJoin = 'round';
       if (data.timed) {
         // 回り続ける図では、これまでの道すじを薄く、直近の分を明るく描く
-        // 最後の見せ場では、見せ場に入ってからの道すじをすべて明るく、それより前はさらに薄く描く
+        // 描くのは過去2年分だけ：直近60日は明るく、その前の約1年は中くらい、それより前は薄く。
+        // 最後の見せ場では、見せ場に入ってからの道すじをすべて明るく描く
         const close = Boolean(data.closeup) && at >= data.closeup!.from;
-        const recent = close ? data.closeup!.from : Math.max(0, at - (data.trail ?? last)), old = Math.max(0, recent - MID);
-        if (old > 0) {
-          const lw = Math.round(w * PAST_MARGIN), lh = Math.round(h * PAST_MARGIN);
-          if (pastLayer.width !== lw || pastLayer.height !== lh || scale > pastScale * 1.25 || scale < pastScale / 1.25 || old < pastUpto) {
-            pastLayer.width = lw; pastLayer.height = lh; // 大きさを入れ直すと、面は空になる
-            pastScale = scale; pastUpto = 0;
-          }
-          if (old > pastUpto) {
-            pastCtx.strokeStyle = accent + '2e'; pastCtx.lineWidth = 1 * ratio; pastCtx.lineJoin = 'round';
-            trail(pastUpto, old, pastCtx, (p) => [lw / 2 + p[0] * pastScale, lh / 2 - p[1] * pastScale]);
-            pastUpto = old;
-          }
-          const k = scale / pastScale;
-          ctx.globalAlpha = close ? 0.5 : 1;
-          ctx.drawImage(pastLayer, cx - (lw / 2) * k, cy - (lh / 2) * k, lw * k, lh * k);
-          ctx.globalAlpha = 1;
-        }
-        if (recent > old) { ctx.strokeStyle = accent + (close ? '2a' : '70'); ctx.lineWidth = 1 * ratio; trail(old, recent); }
+        const span = data.trail ?? last;
+        const recent = close ? data.closeup!.from : Math.max(0, at - span);
+        const mid = Math.max(0, at - span * 7), old = Math.max(0, at - span * 12);
+        ctx.lineWidth = 1 * ratio;
+        if (mid > old) { ctx.strokeStyle = accent + (close ? '1c' : '30'); trail(old, Math.min(mid, recent)); }
+        if (recent > mid) { ctx.strokeStyle = accent + (close ? '30' : '78'); trail(mid, recent); }
         ctx.strokeStyle = accent; ctx.lineWidth = (close ? 1.5 : 2) * ratio; trail(recent, at);
       } else { ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * ratio; trail(0, at); }
       // 中心の天体は道すじの上に描く（極の上を通る道すじが、天体を突き抜けて見えないように）
@@ -334,12 +318,6 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         if (!dot) continue;
         ctx.fillStyle = planet.color;
         ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill();
-        // 探査機がそばを通った直後は、光の輪を出す
-        if (nowMs < glowUntil) {
-          const left = (glowUntil - nowMs) / 700;
-          ctx.strokeStyle = `rgba(255, 216, 102, ${left})`; ctx.lineWidth = 2 * ratio;
-          ctx.beginPath(); ctx.arc(x, y, (7 + (1 - left) * 12) * ratio, 0, Math.PI * 2); ctx.stroke();
-        }
       }
       if (data.center) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [cx + Math.max(0, data.center.radius * scale - 4 * ratio), cy] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
@@ -353,6 +331,18 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         placed.push([spot[0] - 2 * ratio, spot[1] - lineH / 2, spot[0] + tw + 2 * ratio, spot[1] + lineH / 2]);
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.fillText(planet.name, spot[0], spot[1]);
+      }
+      // 衛星のそばを通った場所を光らせる（再生が速く、衛星はすぐ離れていくので、通った場所のほうに印を出す）
+      if (nowMs < glowUntil) {
+        const left = (glowUntil - nowMs) / GLOW_MS;
+        const [gx, gy] = px(craftPos(glowAt));
+        ctx.fillStyle = `rgba(255, 216, 102, ${left})`;
+        ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 20 * ratio;
+        ctx.beginPath(); ctx.arc(gx, gy, (3 + 5 * left) * ratio, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(255, 216, 102, ${left})`; ctx.lineWidth = 3 * ratio;
+        ctx.beginPath(); ctx.arc(gx, gy, (8 + (1 - left) * 30) * ratio, 0, Math.PI * 2); ctx.stroke();
+        if (data.flybyLabel) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.fillText(data.flybyLabel, gx + 12 * ratio, gy + 14 * ratio); }
       }
       // 探査機
       ctx.globalAlpha = craftAlpha;
@@ -428,7 +418,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       } else if (playing) {
         const before = at;
         at = Math.max(0, Math.min(last, at + (last / FULL_SECONDS) * speed * dt * rateAt(at)));
-        if (data.flybys?.some((t) => t > before && t <= at)) glowUntil = now + 700;
+        const passed = data.flybys?.find((t) => t > before && t <= at);
+        if (passed !== undefined) { glowAt = passed; glowUntil = now + GLOW_MS; }
         if (at >= last && before < last) endedAt = now;
         // できごとを通り過ぎたら、その場所で少し止まって名前を大きく出す
         const crossed = data.events.find((event) => event.at > before && event.at <= at);

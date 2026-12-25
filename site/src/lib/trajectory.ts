@@ -120,6 +120,7 @@ export function aroundPayload(craft: Spacecraft) {
     timed: true,
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
+    flybyLabel: (() => { const b = data.bodies.find((x: any) => x.path); return b ? `${b.name ?? destinationLabel(b.id)}のそばを通過` : undefined; })(),
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),
