@@ -32,7 +32,10 @@ export function GET() {
     // [どの節か, 文章]
     // 画面に出している文章だけを入れる。進化系統・部品の note（根拠の覚え書き）は画面に出さないので入れない
     texts: [
-      ...texts(craft.copy).map((text) => ['解説', text]),
+      ...texts(Object.entries(craft.copy).filter(([key]) => !['onepoint', 'skills', 'achievements'].includes(key)).map(([, value]) => value)).map((text) => ['解説', text]),
+      ...texts(craft.copy.onepoint).map((text) => ['ワンポイント解説', text]),
+      ...texts(craft.copy.skills).map((text) => ['得意技', text]),
+      ...texts(craft.copy.achievements).map((text) => ['業績', text]),
       ...texts(pick(craft.events, ['label', 'note'])).map((text) => ['旅の記録', text]),
       ...texts(pick(visibleEdges(craft), ['name', 'what'])).map((text) => ['進化系統', text]),
       ...texts([

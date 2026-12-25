@@ -271,6 +271,9 @@ const { id, name, sourceNo } = Astro.props;
       speedLabel.textContent = `×${speed >= 1 ? Number(speed.toFixed(1)) : Number(speed.toFixed(2))}`;
     });
 
+    // 「写真にもどる」で図を閉じたら、再生を止める（位置はそのまま）
+    root.addEventListener('trajectory-pause', () => setPlaying(false));
+
     view = wantView(0);
     new ResizeObserver(resize).observe(canvas);
     show();

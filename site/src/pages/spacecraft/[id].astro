@@ -1,11 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
 import SizeCompare from '../../components/SizeCompare.astro';
 import TrajectoryMap from '../../components/TrajectoryMap.astro';
 import {
   type LineageEdge,
   type Spacecraft,
   entityHref,
+  craftsVisiting,
+  destinationIds,
+  destinationsOf,
   scienceFollowersOf,
   visibleOpenQuestions,
   visibleScience,
@@ -91,6 +95,23 @@ for (const item of openQuestions) {
 const threads = [...threadMap.values()];
 const nodeName = (edge: LineageEdge) => byId.get(edge.from)?.name.ja ?? edge.name ?? edge.from;
 
+// ページの最後に出す「つぎに見る」。進化系統でつながる機体、次に同じ行き先の機体（図鑑にある機体だけ、3機まで）
+const nextCrafts: { craft: Spacecraft; why: string }[] = [];
+const addNext = (item: Spacecraft | undefined, why: string) => {
+  if (item && item.id !== craft.id && !nextCrafts.some((next) => next.craft.id === item.id)) nextCrafts.push({ craft: item, why });
+};
+for (const { craft: next } of successors) addNext(next, 'この機体をもとにした機体');
+for (const edge of pendingSuccessors) addNext(byId.get(edge.to), 'この機体をもとにした機体');
+for (const { craft: child } of passengers) addNext(child, 'この機体が運んだ子機');
+for (const edge of carriers) addNext(byId.get(edge.from), 'この機体を運んだ母船');
+for (const edge of ancestors) addNext(byId.get(edge.from), 'もとになった機体');
+for (const edge of siblings) addNext(byId.get(edge.from), '同型機');
+for (const dest of destinationsOf(craft)) for (const other of craftsVisiting(dest)) addNext(other, `同じ行き先：${destinationLabel(dest)}`);
+const nextShown = nextCrafts.slice(0, 3);
+const destinationPages = new Set(destinationIds());
+// 行き先のページは、ほかの機体も載っている天体だけ出す（この機体しかいないページは行き止まりになる）
+const nextPlaces = destinationsOf(craft).filter((dest) => destinationPages.has(dest) && craftsVisiting(dest).length > 1);
+
 const years = operatingYears(craft);
 // スタッツ（最大4つ）。値を出せないものは並べない。
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
@@ -162,11 +183,12 @@ const media = [
             {picture
               ? <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
               : <div class="photo-empty"><span>写真は準備中</span></div>}
-            {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>部品の名前を隠す</button>}
+            {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>目印を隠す</button>}
+            {model && <button type="button" class="reset3d" hidden>向きをもどす</button>}
             {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
             {(model || craft.trajectory) && (
               <div class="stage-actions">
-                {craft.trajectory && <button type="button" class="trajectory-open">旅の軌道を見る</button>}
+                {craft.trajectory && <button type="button" class="trajectory-open" aria-expanded="false">旅の軌道を見る</button>}
                 {model && <button type="button" class="view3d" aria-pressed="false">機体を3Dで見る</button>}
               </div>
             )}
@@ -244,7 +266,7 @@ const media = [
       </div>
     </div>
 
-    <section class="block onepoint">
+    <section class="block onepoint" id="onepoint">
       <h2>ワンポイント解説</h2>
       <div class="panel">
         {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
@@ -262,7 +284,7 @@ const media = [
       </section>
     )}
 
-    <section class="block">
+    <section class="block" id="skills">
       <h2>得意技</h2>
       <div class="skills">
         {craft.copy.skills.map((skill) => (
@@ -275,13 +297,13 @@ const media = [
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="lineage">
       <h2>進化系統</h2>
       <div class="panel">
         <div class="lineage">
           <div class="col">
             <p class="col-title">もとになった機体</p>
-            {ancestors.length === 0 && <p class="empty">（登録なし）</p>}
+            {ancestors.length === 0 && <p class="empty">（図鑑にまだ登録なし）</p>}
             {ancestors.map((edge) => {
               const target = byId.get(edge.from);
               const Tag = target ? 'a' : 'div';
@@ -304,7 +326,7 @@ const media = [
           <div class="arrow" aria-hidden="true">➜</div>
           <div class="col">
             <p class="col-title">この機体をもとにした機体</p>
-            {successors.length === 0 && pendingSuccessors.length === 0 && <p class="empty">（まだ図鑑に登録なし）</p>}
+            {successors.length === 0 && pendingSuccessors.length === 0 && <p class="empty">（図鑑にまだ登録なし）</p>}
             {successors.map(({ craft: next, edge }) => (
               <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
                 <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
@@ -380,7 +402,7 @@ const media = [
     </section>
 
     {threads.length > 0 && (
-      <section class="block">
+      <section class="block" id="baton">
         <h2>探査のバトン</h2>
         {threads.map(({ topic, known, found, unsolved }) => (
         <div class="panel baton-steps">
@@ -435,7 +457,7 @@ const media = [
 
     <div class="two-col">
       <div class="stack">
-      <section class="block">
+      <section class="block" id="achievements">
         <h2>業績</h2>
         <div class="panel">
           <ul class="achievements">
@@ -478,7 +500,7 @@ const media = [
         </section>
       </div>
       {(craft.events ?? []).length > 0 && (
-        <section class="block">
+        <section class="block" id="timeline">
           <h2>旅の記録</h2>
           <div class="panel">
             <ol class="timeline">
@@ -512,7 +534,31 @@ const media = [
       </section>
     )}
 
-    <section class="block sources">
+    {(
+      <section class="block next">
+        <h2>つぎに見る</h2>
+        {nextShown.length > 0 && (
+          <div class="next-list">
+            {nextShown.map(({ craft: next, why }) => (
+              <div class="next-item">
+                <p class="next-why">{why}</p>
+                <Card craft={next} />
+              </div>
+            ))}
+          </div>
+        )}
+        {nextPlaces.length > 0 && (
+          <div class="place-chips">
+            {nextPlaces.map((dest) => (
+              <a class="place-chip" href={withBase(`/destination/${dest}/`)}>{destinationLabel(dest)}の探査をたどる<small>{craftsVisiting(dest).length}機</small></a>
+            ))}
+          </div>
+        )}
+        <p class="next-back"><a href={withBase('/')}>← 図鑑の一覧にもどる</a></p>
+      </section>
+    )}
+
+    <section class="block sources" id="sources">
       <h2>出典</h2>
       <ol>
         {sourceKeys.map((key, index) => {
@@ -529,24 +575,46 @@ const media = [
 </Base>
 
 <script>
+  // 出典番号を押して出典へ飛んだら、その行に「読んでいた所へもどる」を出す
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#src-"]');
+    if (!link || link.classList.contains('src-back')) return;
+    const row = document.querySelector(link.getAttribute('href')!);
+    if (!row) return;
+    document.getElementById('src-from')?.removeAttribute('id');
+    document.querySelector('.src-back')?.remove();
+    link.id = 'src-from';
+    const back = Object.assign(document.createElement('a'), { className: 'src-back', href: '#src-from', textContent: '↩ 読んでいた所へもどる' });
+    row.append(' ', back);
+  });
   // 「旅の軌道を見る」：写真の段を、動く軌道図に切り替える（PC 幅では段の全幅を使う）
   for (const entry of document.querySelectorAll<HTMLElement>('.entry')) {
     const open = entry.querySelector<HTMLButtonElement>('.trajectory-open');
     const block = entry.querySelector<HTMLElement>('.entry-trajectory');
     if (!open || !block) continue;
+    const closeButton = block.querySelector<HTMLButtonElement>('.trajectory-close')!;
     const show = (value: boolean) => {
       block.hidden = !value;
       entry.classList.toggle('show-trajectory', value);
-      if (value) block.scrollIntoView({ block: 'nearest' });
+      open.setAttribute('aria-expanded', String(value));
+      if (value) {
+        block.scrollIntoView({ block: 'nearest' });
+        closeButton.focus({ preventScroll: true });
+      } else {
+        // 閉じたら再生を止める（裏で進み続けないように）。押したボタンが消えるので、フォーカスを元のボタンへ戻す
+        block.querySelector('.trajectory')?.dispatchEvent(new Event('trajectory-pause'));
+        open.focus({ preventScroll: true });
+      }
     };
     open.addEventListener('click', () => show(true));
-    block.querySelector('.trajectory-close')!.addEventListener('click', () => show(false));
+    closeButton.addEventListener('click', () => show(false));
   }
   // 「機体を3Dで見る」を押したときだけ、3D表示の部品とモデルを読み込む（モデルは数MB あるため）。
   interface Part { name: string; text?: string; position: string; normal?: string; no: number; boxes: number[][] }
   for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
     const button = stage.querySelector<HTMLButtonElement>('.view3d');
     const partsToggle = stage.querySelector<HTMLButtonElement>('.parts-toggle');
+    const reset = stage.querySelector<HTMLButtonElement>('.reset3d');
     if (!button) continue;
     let viewer: HTMLElement | undefined;
 
@@ -574,7 +642,7 @@ const media = [
     partsToggle?.addEventListener('click', () => {
       const hidden = stage.classList.toggle('hide-parts');
       partsToggle.setAttribute('aria-pressed', String(!hidden));
-      partsToggle.textContent = hidden ? '部品の名前を出す' : '部品の名前を隠す';
+      partsToggle.textContent = hidden ? '目印を出す' : '目印を隠す';
     });
 
     button.addEventListener('click', async () => {
@@ -583,6 +651,7 @@ const media = [
       button.textContent = showing ? '写真にもどる' : '機体を3Dで見る';
       if (partsToggle) partsToggle.hidden = !showing;
       if (helpOpen) helpOpen.hidden = !showing;
+      if (reset) reset.hidden = !showing;
       if (!showing) help?.close();
       if (!showing || viewer) return;
       await import('@google/model-viewer');
@@ -597,6 +666,28 @@ const media = [
       // 長いアンテナまで入れると本体が小さくなる機体は、少し寄った位置から始める（指やホイールで拡大・縮小できる）
       if (stage.dataset.camera) viewer.setAttribute('camera-orbit', stage.dataset.camera);
       viewer.setAttribute('min-camera-orbit', 'auto auto 20%');
+      // 「最初の向きにもどす」：向き・中心・大きさを、開いたときの状態にする
+      const firstOrbit = stage.dataset.camera ?? 'auto auto auto';
+      reset?.addEventListener('click', () => {
+        const v = viewer as any;
+        v.cameraTarget = 'auto auto auto';
+        v.cameraOrbit = firstOrbit;
+        v.fieldOfView = 'auto';
+        v.resetTurntableRotation?.();
+      });
+      // 何もない所を押すと、中心が元にもどる（model-viewer の動き）。そのとき機体が遠ざかって小さくならないよう、最初の大きさに合わせる
+      const firstRadius = firstOrbit.trim().split(/\s+/)[2] ?? 'auto';
+      let downAt = [0, 0];
+      viewer.addEventListener('pointerdown', (event) => { downAt = [event.clientX, event.clientY]; });
+      viewer.addEventListener('click', (event) => {
+        const v = viewer as any;
+        if (Math.hypot(event.clientX - downAt[0], event.clientY - downAt[1]) > 4) return; // ドラッグは除く
+        if (v.positionAndNormalFromPoint(event.clientX, event.clientY)) return; // 機体の上を押したときは、そこが中心になる
+        window.setTimeout(() => {
+          const orbit = v.getCameraOrbit();
+          v.cameraOrbit = `${orbit.theta}rad ${orbit.phi}rad ${firstRadius}`;
+        }, 0);
+      });
 
       // 部品の目印。丸を押すと、枠の上の欄に名前と説明が出る。もう一度押すと消える。
       const parts: Part[] = stage.dataset.parts ? JSON.parse(stage.dataset.parts) : [];

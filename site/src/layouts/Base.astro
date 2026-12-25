@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { PREVIEW, destinationsOf, loadAll, withBase } from '../lib/data';
+import { PREVIEW, craftsVisiting, destinationIds, destinationsOf, loadAll, withBase } from '../lib/data';
 import { destinationLabel } from '../lib/labels';
 
 interface Props {
@@ -17,6 +17,8 @@ const searchItems = loadAll().map((craft) => ({
   agencies: craft.agencies,
   href: withBase(`/spacecraft/${craft.id}/`),
 }));
+// 行き先（天体）ごとのページ
+const searchPlaces = destinationIds().map((id) => ({ label: destinationLabel(id), id, count: craftsVisiting(id).length, href: withBase(`/destination/${id}/`) }));
 const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機ずかん`;
 ---
 <!doctype html>
@@ -42,7 +44,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
         <form class="site-search" role="search" autocomplete="off">
           <input type="search" placeholder="探査機をさがす" aria-label="探査機を、名前・行き先・機関でさがす" aria-controls="site-search-list" aria-expanded="false" />
           <ul id="site-search-list" role="listbox" hidden></ul>
-          <script type="application/json" data-index={withBase('/search-index.json')} set:html={JSON.stringify(searchItems)}></script>
+          <script type="application/json" data-index={withBase('/search-index.json')} set:html={JSON.stringify({ items: searchItems, places: searchPlaces })}></script>
         </form>
         {PREVIEW && <span class="preview-tag">プレビュー版</span>}
       </div>
@@ -63,7 +65,9 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
       if (form) {
         const input = form.querySelector('input')!;
         const list = form.querySelector('ul')!;
-        const items: Item[] = JSON.parse(form.querySelector('script')!.textContent!);
+        const { items, places }: { items: Item[]; places: { label: string; id: string; count: number; href: string }[] } = JSON.parse(form.querySelector('script')!.textContent!);
+        // 本文の候補から、その節へ直接飛ぶための目印
+        const ANCHORS: Record<string, string> = { ワンポイント解説: '#onepoint', 得意技: '#skills', 業績: '#achievements', 旅の記録: '#timeline', 進化系統: '#lineage', 探査のバトン: '#baton' };
         // 全角・半角、大文字・小文字、ひらがな・カタカナ、空白や「・」「-」の違いを無視してくらべる
         const norm = (text: string) =>
           text.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・\-‐－ー]/g, '');
@@ -125,6 +129,18 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
           // 本文の検索は2文字から（1文字だと当たりすぎる）
           const inText = query.length >= 2 ? textHits(query) : [];
           if (query.length >= 2 && !pages) loadPages();
+          // 行き先（天体）のページ。名前が当たったら、機体より先に出す
+          const placeRows: HTMLElement[] = places.filter((place) => norm(place.label).includes(query) || place.id.includes(query)).map((place) => {
+            const li = document.createElement('li');
+            li.setAttribute('role', 'option');
+            const link = document.createElement('a');
+            link.href = place.href;
+            const small = document.createElement('small');
+            small.textContent = `行き先のページ（${place.count}機）`;
+            link.append(`${place.label}の探査をたどる`, small);
+            li.append(link);
+            return li;
+          });
           const rows: HTMLElement[] = hits.map(({ item, hit }) => {
             const li = document.createElement('li');
             li.setAttribute('role', 'option');
@@ -136,6 +152,8 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
             li.append(link);
             return li;
           });
+          rows.unshift(...placeRows);
+          const hasLinks = rows.length > 0 || inText.length > 0;
           if (inText.length) {
             rows.push(Object.assign(document.createElement('li'), { className: 'head', textContent: '本文に出てくるページ' }));
             for (const found of inText) {
@@ -143,7 +161,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
               li.setAttribute('role', 'option');
               li.className = 'text';
               const link = document.createElement('a');
-              link.href = found.page.href;
+              link.href = found.page.href + (ANCHORS[found.where] ?? '');
               const title = document.createElement('span');
               const where = document.createElement('small');
               where.textContent = found.where;
@@ -160,9 +178,11 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
           }
           if (!rows.length) rows.push(Object.assign(document.createElement('li'), { className: 'none', textContent: query.length >= 2 && !pages ? 'さがしています…' : '見つかりません' }));
           list.replaceChildren(...rows);
-          active = -1;
+          // 先頭の候補を選んだ状態にしておく（Enter でどこへ進むかが見える）
+          active = hasLinks ? 0 : -1;
           list.hidden = false;
           input.setAttribute('aria-expanded', 'true');
+          if (hasLinks) mark();
         };
         input.addEventListener('input', update);
         input.addEventListener('focus', update);
@@ -184,6 +204,8 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
           if (!list.hidden && target) location.href = target.href;
         });
         document.addEventListener('click', (event) => { if (!form.contains(event.target as Node)) close(); });
+        // Tab で検索の外へ出たら閉じる
+        form.addEventListener('focusout', (event) => { const to = event.relatedTarget as Node | null; if (to && !form.contains(to)) close(); });
       }
     </script>
   </body>

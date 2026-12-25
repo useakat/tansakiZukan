@@ -1,15 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
 import Card from '../components/Card.astro';
-import { loadAll, PREVIEW } from '../lib/data';
+import { craftsVisiting, destinationIds, loadAll, PREVIEW, withBase } from '../lib/data';
+import { destinationLabel } from '../lib/labels';
 
 const crafts = loadAll();
+// 行き先の一覧。訪れた機体が多い順
+const places = destinationIds()
+  .map((id) => ({ id, label: destinationLabel(id), count: craftsVisiting(id).length }))
+  .sort((a, b) => b.count - a.count);
 ---
 <Base title="探査機ずかん" description="宇宙へ旅立った探査機たちを、得意技と進化系統でたどる図鑑。">
   <section class="hero">
     <h1>宇宙へ旅立った探査機たちの図鑑</h1>
     <p>得意技と進化系統で、探査機をたどる。</p>
-    <p class="count">とうろく数：{String(crafts.length).padStart(3, '0')}機</p>
+    <p class="count">とうろく数：{crafts.length}機</p>
   </section>
   <section class="about" aria-label="このサイトについて">
     <div class="about-item">
@@ -31,6 +36,14 @@ const crafts = loadAll();
         <li>「機体を3Dで見る」がある機体は、回して眺められます。丸い目印を押すと、部品の説明が出ます。</li>
         <li>「旅の軌道を見る」がある機体は、目的地までの道のりを動く図で見られます。</li>
       </ul>
+    </div>
+  </section>
+  <section class="places" aria-labelledby="places-title">
+    <h2 id="places-title">行き先でさがす</h2>
+    <div class="place-chips">
+      {places.map((place) => (
+        <a class="place-chip" href={withBase(`/destination/${place.id}/`)}>{place.label}<small>{place.count}機</small></a>
+      ))}
     </div>
   </section>
   <div class="grid">
