@@ -270,17 +270,15 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
       if (Math.hypot(...lean) > 0.25) { const u = unit(lean); camUp = unit(camUp.map((x, i) => x + (u[i] - x) * k)); }
     };
-    // 探査機カメラの向き：探査機の横の窓から外を見る。向けられるのは、進む向きを軸にぐるりと回す方向だけ
-    // （前や後ろは向けない）。画面の右がいつも進む向き。見たい天体（camRide）のある側へ窓を回す
-    let ridePerp = [0, 0, 1];
+    // 探査機カメラ：カメラは機体に固定で、機体ごと回して見たい天体（camRide）に向ける（実際のカッシーニと同じやり方）。
+    // 探査機の絵も、カメラの付いた側がその天体を向くように回す
+    let rideRight = [0, 1, 0];
     const rideBasis = () => {
-      const along = (v: number[]) => v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2];
-      const d = along(camRide), p = camRide.map((x, i) => x - camF[i] * d);
-      if (Math.hypot(...p) > 0.08) ridePerp = unit(p); // 天体が真正面・真後ろにあるときは、前の向きを保つ
-      else { const e = along(ridePerp); ridePerp = unit(ridePerp.map((x, i) => x - camF[i] * e)); }
-      return { fwd: ridePerp, right: camF, up: cross(camF, ridePerp) };
+      const r = cross(camRide, camUp);
+      if (Math.hypot(...r) > 0.05) rideRight = unit(r); // 真上・真下を向くときは、前の向きを保つ
+      return { fwd: camRide, right: rideRight, up: cross(rideRight, camRide) };
     };
-    const RIDE_FOV = 1.2; // 探査機カメラの視野（ラジアン）。横の窓なので広め
+    const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
     const camera = () => {
       const here = craftPos(at);
       if (viewMode === 'saturn') {
@@ -569,12 +567,13 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         // 探査機の絵：おわん形のアンテナ、本体、横にのびる棒、下の噴射口
         const u = craftSize;
         ctx.save();
-        // 絵の向き：アンテナ側を進む向きに合わせる（図の上で向きが決まらないときは、前の向きのまま）
+        // 絵の向き（図の上で向きが決まらないときは、前の向きのまま）
         const p0 = craftPos(at), pa = craftPos(Math.max(0, at - 3)), pb = craftPos(Math.min(last, at + 3));
-        const go = mode3d ? camF : unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
+        // 平らな図では進む向き、立体の図ではカメラの向き（見ている天体のほう）に合わせる
+        const go = mode3d ? camRide : unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
         const step = Math.max(Math.hypot(p0[0], p0[1], p0[2] ?? 0) * 0.02, 1e-6);
         const q0 = px(p0), q1 = px([p0[0] + go[0] * step, p0[1] + go[1] * step, (p0[2] ?? 0) + go[2] * step]);
-        if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + Math.PI / 2;
+        if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + (mode3d ? Math.PI : Math.PI / 2); // 立体：カメラ（絵の左側）を向ける。平ら：アンテナ側を向ける
         ctx.translate(sx, sy); ctx.rotate(craftTurn);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
         ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); // 棒
@@ -583,6 +582,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.beginPath(); ctx.moveTo(-7.5 * u, -6 * u); ctx.quadraticCurveTo(0, 1.5 * u, 7.5 * u, -6 * u); ctx.closePath(); ctx.fill(); // アンテナ
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#e8c873'; ctx.fillRect(-3 * u, -3 * u, 6 * u, 8.5 * u); // 本体
+        ctx.fillStyle = '#2b3144'; ctx.fillRect(-5.6 * u, -0.6 * u, 2.6 * u, 3 * u); ctx.fillStyle = '#8fd0ff'; ctx.fillRect(-6.3 * u, -0.1 * u, 0.9 * u, 2 * u); // カメラ（棒の反対側）
         ctx.fillStyle = '#9aa3ad';
         ctx.beginPath(); ctx.moveTo(-1.6 * u, 5.5 * u); ctx.lineTo(1.6 * u, 5.5 * u); ctx.lineTo(3 * u, 9 * u); ctx.lineTo(-3 * u, 9 * u); ctx.closePath(); ctx.fill(); // 噴射口
         ctx.restore();
