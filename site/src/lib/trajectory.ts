@@ -70,6 +70,18 @@ export function aroundPayload(craft: Spacecraft) {
     if (day0 + perDay >= lastT) return lastT;
     const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
     const body = bodies.find((b: any) => label.includes(b.name));
+    if (!body && inDay.length > 0 && data.rings) {
+      // その日に環より内側まで近づくなら、いちばん近づいた時刻。
+      // 図の上で中心の天体に重なる（＝極の上を通る）ときは、重なっている間でいちばん外に出た時刻（環の面を通る時刻にあたる）
+      const dist = (p: number[]) => Math.hypot(p[1], p[2]);
+      const closest = inDay.reduce((best, p) => (dist(p) < dist(best) ? p : best));
+      if (dist(closest) < data.rings[1]) {
+        const over = inDay.filter((p) => dist(p) < data.center_radius);
+        if (over.length < 2) return closest[0];
+        const between = inDay.filter((p) => p[0] > over[0][0] && p[0] < over[over.length - 1][0]);
+        return between.length > 0 ? between.reduce((best, p) => (dist(p) > dist(best) ? p : best))[0] : closest[0];
+      }
+    }
     if (!body || inDay.length === 0) return day0 + perDay / 2;
     const ringR = Math.hypot(body.orbit[0][0], body.orbit[0][1]);
     const gap = (p: number[]) => {
@@ -79,20 +91,46 @@ export function aroundPayload(craft: Spacecraft) {
     };
     return inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0];
   };
+  // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
+  const NEAR = 20;
+  const flybys: number[] = [];
+  for (const body of data.bodies.filter((b: any) => b.path)) {
+    let best: { t: number; gap: number } | undefined;
+    for (let i = 0; i < points.length - 1; i++) {
+      const [a, b] = [points[i], points[i + 1]];
+      for (let t = a[0]; t < b[0]; t++) {
+        const k = (t - a[0]) / (b[0] - a[0]);
+        const at = bodyAt(body, t);
+        const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1]);
+        if (gap < NEAR) { if (!best || gap < best.gap) best = { t, gap }; }
+        else if (best) { flybys.push(best.t); best = undefined; }
+      }
+    }
+    if (best) flybys.push(best.t);
+  }
+  flybys.sort((a, b) => a - b);
+  const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
   return {
     name: craft.name.ja,
     start: data.start,
-    launch: launch ? new Date(String(launch)).toISOString().slice(0, 10) : null,
+    launch: data.start, // 経過は、着いた日から数える
+    elapsedLabel: `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
     step: stepDays,
     timed: true,
+    unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
+    flybys,
+    // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
+    closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
+    vanish: Boolean(conf.ending),
     craft: points,
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0 },
     rings: data.rings ?? null,
     planets: bodies,
-    seconds: 120, // ×1 で、最初から最後までにかける秒数
+    seconds: 100, // ×1 で、最初から最後までにかける秒数
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
     viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ
+    viewStart: data.rings ? data.rings[1] * 2.4 : undefined, // 最初は中心の天体と環が大きく見える縮尺から始める
     events: (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())

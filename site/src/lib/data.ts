@@ -103,7 +103,7 @@ export interface Spacecraft {
   facts: Record<string, Fact>;
   events?: { date: string; label: string; source: string; note?: string }[];
   /** 動く軌道図。位置のデータは scripts/fetch_trajectory.py が site/src/trajectories/<id>.json に作る */
-  trajectory?: { horizons_id: string; start: string; end: string; step_days?: number; bodies?: (string | { id: string; horizons: string; name?: string })[]; source: string; note?: string; around?: { title: string; center: string; start: string; end: string; end_time?: string; step_minutes?: number; bodies?: { id: string; horizons: string; name?: string; ring_only?: boolean }[]; rings?: number[]; rings_source?: string; source: string; note?: string } };
+  trajectory?: { horizons_id: string; start: string; end: string; step_days?: number; bodies?: (string | { id: string; horizons: string; name?: string })[]; source: string; note?: string; around?: { title: string; center: string; start: string; end: string; end_time?: string; step_minutes?: number; bodies?: { id: string; horizons: string; name?: string; ring_only?: boolean }[]; rings?: number[]; rings_source?: string; /** この日から、中心の天体に寄った縮尺にして、ゆっくり再生する（最後の見せ場） */ closeup_from?: string; /** 図の下に出す、見方のひとこと */ hint?: string; /** 最後に出す締めの文。書くと、最後に探査機の点が消える */ ending?: string; source: string; note?: string } };
   sources: Record<string, Source>;
   copy: {
     catchcopy: string;

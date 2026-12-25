@@ -565,3 +565,20 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 .confirm-bar b { color: var(--gold); }
 .confirm-bar button { font: inherit; font-size: 0.8rem; font-weight: 700; color: #0b1030; background: var(--gold); border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .confirm-bar button[data-do="clear"] { background: none; color: var(--muted); border: 1px solid var(--line); }
+
+/* 得意技：写真の段の下に、小さなカードで並べる（押すと全文と実例のモーダル） */
+.skill-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0 0; position: relative; padding-top: 26px; }
+.skill-cards-title { position: absolute; left: 4px; top: 0; margin: 0; font-size: 0.78rem; font-weight: 800; color: var(--type); letter-spacing: 0.08em; }
+.skill-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--type); border-radius: 12px; background: var(--panel); text-decoration: none; color: var(--text); transition: border-color 0.2s, transform 0.2s; }
+.skill-card:hover { border-color: var(--type); transform: translateY(-1px); }
+.skill-card b { font-size: 1rem; color: var(--type); }
+.skill-card span { font-size: 0.82rem; line-height: 1.55; }
+.skill-card small { margin-top: auto; padding-top: 4px; font-size: 0.72rem; color: var(--muted); }
+@media (max-width: 560px) { .skill-cards { grid-template-columns: 1fr; gap: 6px; } .skill-card { padding: 8px 12px; } .skill-card small { display: none; } }
+/* 回る図：できごとの一覧に下地を敷く（軌道の線と重なっても読める）、見方のひとこと、縮尺ボタン */
+@media (min-width: 761px) { .trajectory-events { background: #080c1ccc; padding: 6px 10px; border-radius: 10px; } .trajectory-events:empty { display: none; } }
+.trajectory-hint { margin: 8px 0 0; font-size: 0.82rem; color: var(--text); }
+.trajectory-zoom button:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 760px) { .trajectory-hint { order: 2; } .trajectory-zoom button { min-width: 40px; min-height: 36px; } }
+/* PC では、できごとの一覧は直近5件だけ出す（図の真ん中を隠さない） */
+@media (min-width: 761px) { .trajectory-events li:nth-last-child(n+6) { display: none; } }

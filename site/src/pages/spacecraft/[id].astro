@@ -272,7 +272,7 @@ const media = [
                 <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} next={around.title} />
               </div>
               <div class="trajectory-pane" hidden>
-                <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(around.source)} around={{ center: destinationLabel(around.center), ringsNo: around.rings_source ? sourceNo(around.rings_source) : undefined }} />
+                <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(around.source)} around={{ center: destinationLabel(around.center), ringsNo: around.rings_source ? sourceNo(around.rings_source) : undefined, hint: around.hint, ending: around.ending }} />
               </div>
             </>
           ) : (
@@ -330,12 +330,15 @@ const media = [
       </nav>
     )}
 
-    <div class="strip skill-strip">
-      <a class="strip-title" href="#skills">得意技</a>
-      <p class="strip-flow">
-        {craft.copy.skills.map((skill, index) => <a class="skill-chip" href="#skills" data-skill={index}>{skill.name}</a>)}
-      </p>
-      <a class="strip-more" href="#skills">くわしく ›</a>
+    <div class="skill-cards">
+      <p class="skill-cards-title">得意技</p>
+      {craft.copy.skills.map((skill, index) => (
+        <a class="skill-card" href="#skills" data-skill={index}>
+          <b>{skill.name}</b>
+          <span>{skill.description}</span>
+          <small>使った場面を見る ›</small>
+        </a>
+      ))}
     </div>
 
     <section class="block onepoint" id="onepoint">
