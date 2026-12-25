@@ -586,7 +586,7 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 @media (min-width: 761px) { .trajectory-events li:nth-last-child(n+6) { display: none; } }
 /* 立体の図：なぞって回せる（縦になぞるのはページの移動のまま） */
 .trajectory canvas.turnable { cursor: grab; touch-action: pan-y; }
-.trajectory-3d[hidden], .trajectory-views[hidden] { display: none; }
+.trajectory-3d[hidden], .trajectory-views[hidden], .trajectory-swap[hidden] { display: none; }
 /* 立体の図の視点の切り替え（図の右下） */
 .trajectory-views { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; }
 .trajectory-views button { font: inherit; font-size: 0.72rem; padding: 6px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35); background: rgba(8,12,28,0.7); color: #fff; cursor: pointer; }
