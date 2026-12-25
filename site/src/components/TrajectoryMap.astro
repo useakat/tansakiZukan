@@ -292,6 +292,27 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return unit(from.map((v, i) => v * Math.cos(limit) + side[i] * Math.sin(limit)));
     };
     let diveW = 0; // 環のすきまをくぐる見せ場にいる度合い
+    // 中心の天体にいちばん近づく時刻の一覧（距離が前後より小さい点）
+    const passes: number[] = [];
+    if (data.center && data.timed) {
+      const far3 = (p: number[]) => Math.hypot(p[1], p[2], p[3] ?? 0);
+      for (let i = 1; i < data.craft.length - 1; i++) if (far3(data.craft[i]) < far3(data.craft[i - 1]) && far3(data.craft[i]) <= far3(data.craft[i + 1])) passes.push(data.craft[i][0]);
+    }
+    // 天体のそばを回りこんでいる度合い（0〜1）：いちばん近づく時刻の前後1日は 1、そこから4日かけて 0 へ。
+    // 周期の短い軌道では、前後の間隔に合わせて短くする。環のすきまをくぐる見せ場では、くぐった後すぐに下げる
+    const passWeight = () => {
+      if (!passes.length) return 0;
+      let lo = 0, hi = passes.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (passes[mid] < at) lo = mid + 1; else hi = mid; }
+      const i = lo > 0 && Math.abs(passes[lo - 1] - at) < Math.abs(passes[lo] - at) ? lo - 1 : lo, t = passes[i];
+      const gap = Math.min(i > 0 ? t - passes[i - 1] : Infinity, i < passes.length - 1 ? passes[i + 1] - t : Infinity);
+      const day = 1 / data.step, full = Math.min(day, gap * 0.08), fade = Math.min(day * 4, gap * 0.3);
+      const x = Math.max(0, Math.min(1, (Math.abs(at - t) - full) / Math.max(1e-6, fade - full)));
+      let w = 1 - x * x * (3 - 2 * x);
+      const dive = slows.find((event) => event.slow!.rings && Math.abs(event.at - t) < event.slow!.span * 2);
+      if (dive && at > dive.at) w *= Math.max(0, 1 - (at - dive.at) / (dive.slow!.span * 0.2));
+      return w;
+    };
     const VIEW_YAW = 0.87; // 追う視点で、進む向きから中心の天体のほうへ振れる角度の上限（約50度）
     const LOOK_RATE = 3, RIDE_RATE = 1.0; // カメラの向きが1秒に回れる角度の上限（ラジアン）：追う視点／探査機カメラ（機体の回転）
     const aimCamera = (k: number) => {
@@ -313,11 +334,17 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       camNear += (nearW - camNear) * Math.min(1, k * 2);
       // 見る向きは、その時点の中心の天体の向きをそのまま使う（ならすと、天体のすぐそばを速く回るときに遅れて、天体が画面から外れる）。
       // ならすのは、衛星のほうへ向きを移す度合いだけ
-      // 追う視点は、いつも探査機の後ろから見る：進む向きを基準に、中心の天体のほうへ多くても VIEW_YAW まで振る。
-      // （中心の天体をまっすぐ見続けると、天体のそばを回りこむ前後で、後ろからの眺めが前からの眺めに入れ替わる）
-      // 天体が視野に入らない向きにあるあいだは、camera() がカメラを引いて天体を視野に入れる
+      // 追う視点：ふだんは中心の天体をまっすぐ見る。天体のそばを回りこむあいだ（いちばん近づく時刻の前後）だけは、
+      // 探査機の後ろから見る（進む向きを基準に、天体のほうへ多くても VIEW_YAW まで振る）。
+      // 天体を見続けると、回りこむ前後で、後ろからの眺めが前からの眺めに一気に入れ替わるため。通り過ぎたあと、ゆっくり天体のほうへ向きを戻す
       const toCenter = unit(here.map((x) => -x));
-      let look = turnToward(camF, toCenter, VIEW_YAW, camUp);
+      let look = toCenter;
+      const pass = passWeight();
+      if (pass > 0) {
+        const behind = turnToward(camF, toCenter, VIEW_YAW, camUp);
+        const gap = Math.acos(Math.max(-1, Math.min(1, toCenter[0] * behind[0] + toCenter[1] * behind[1] + toCenter[2] * behind[2])));
+        look = turnToward(toCenter, behind, gap * pass, camUp);
+      }
       camRide = toCenter;
       {
         // 探査機カメラ：ふだんは中心の天体がまんなか。衛星のすぐそばの時間帯は、いちばん近づく時刻に衛星がまんなかに来るよう、向きを移して戻す
@@ -348,7 +375,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const out = unit([here[0], here[1], 0]), across = cross(camF, out);
         if (Math.hypot(...across) > 0.05) {
           const side = unit(across);
-          // くぐる前は進む向きを見る。くぐった後も向きは変えず、カメラを引いて天体と環を視野に入れる（diveW を早めに下げる）
+          // くぐる前は進む向きを見る（環の面を見下ろす）。くぐった後は、天体を見る向きへ戻す（passWeight も、くぐった後は早めに下がる）
           const sgn = (at - dive.at) / (dive.slow!.span * 2);
           if (sgn > 0) diveW = w * Math.max(0, 1 - sgn / 0.1);
           const od = out[0] * camF[0] + out[1] * camF[1] + out[2] * camF[2], inward = unit(out.map((v, i) => -(v - camF[i] * od))); // 進む向きに垂直な、天体の側
@@ -403,15 +430,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const ride = false;
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       const usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
-      let back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
+      const back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
       const look = ride ? camRide : camL;
-      if (!ride && data.center) {
-        // いつも探査機の後ろから見るので、天体が横や後ろにあるあいだは、天体が視野の外へ出てしまう。
-        // そのあいだは、天体が視野に入るところまでカメラを引く（天体から遠ざかるあいだは、天体ごしに探査機を見送る形になる）
-        const d = Math.hypot(...here), along = -(here[0] * look[0] + here[1] * look[1] + here[2] * look[2]), perp = Math.sqrt(Math.max(0, d * d - along * along));
-        const need = perp / 0.33 + (data.center.radius * perp) / Math.max(d, 1e-6) - along + (along < 0 ? data.center.radius * 3 : 0);
-        if (need > back) back += (need - back) * (1 - camNear) * (1 - diveW);
-      }
       const side = cross(camUp, look);
       const behind = look.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
       const pos = here.map((x, i) => x + behind[i] * back + camUp[i] * back * camEl);
