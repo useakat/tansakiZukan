@@ -57,7 +57,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
 <script>
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
-  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number }[];
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; flybyLabel?: string; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number }; rings?: number[] | null; seconds?: number; trail?: number; viewMin?: number }
 
@@ -183,10 +183,16 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     // 最後の見せ場では、中心の天体に近いほどゆっくり進める（すきまを通る所を見せる）
     const closeFar = data.closeup ? Math.max(...far.filter((_, i) => timeOf(i) >= data.closeup!.from)) : 1;
+    // できごとのうち見せ場（衛星のそばを通る、環のすきまをくぐる）は、その前後だけさらにゆっくり進める
+    const slows = data.events.filter((event) => event.slow);
     const rateAt = (f: number) => {
-      if (!data.closeup || f < data.closeup.from) return 1;
-      const p = craftPos(f);
-      return Math.max(1 / 50, Math.min(0.6, 0.6 * (Math.hypot(...p) / closeFar) ** 1.6));
+      let rate = 1;
+      if (data.closeup && f >= data.closeup.from) rate = Math.max(1 / 50, Math.min(0.6, 0.6 * (Math.hypot(...craftPos(f)) / closeFar) ** 1.6));
+      for (const { at: t, slow } of slows) {
+        const x = Math.abs(f - t) / slow!.span;
+        if (x < 1) rate *= slow!.min + (1 - slow!.min) * x * x;
+      }
+      return rate;
     };
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0;
@@ -354,11 +360,6 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ringPart(az - Math.PI / 2, az + Math.PI / 2);
         side = -1; trails();
         side = 0;
-        // 探査機から環の面へ下ろした線（面からどれだけ離れているかの手がかり）
-        const here = craftPos(at), [fx, fy] = px([here[0], here[1], 0]), [hx, hy] = px(here);
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.setLineDash([2 * ratio, 3 * ratio]);
-        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fx, fy); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(fx, fy, 1.8 * ratio, 0, Math.PI * 2); ctx.fill();
       } else {
         ringPart(0, Math.PI * 2);
         trails();

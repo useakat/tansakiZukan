@@ -66,8 +66,11 @@ export function aroundPayload(craft: Spacecraft) {
   // できごとは日付しか分からないので、その日のうちのどの時刻で止めるかを決める：
   // 名前に衛星が出てくれば、その衛星（または軌道の輪）にいちばん近づいた時刻。なければ正午。最後の日は最後の点
   const perDay = Math.round(1 / stepDays);
-  const eventAt = (label: string, day0: number) => {
-    if (day0 + perDay >= lastT) return lastT;
+  // slow：その前後だけ再生をゆっくりにする見せ場（位置のある衛星のそばを通るとき、環のすきまをくぐるとき）。
+  // span は前後の長さ、min はいちばん遅い所での速さの割合
+  type Stop = { at: number; slow?: { span: number; min: number } };
+  const eventAt = (label: string, day0: number): Stop => {
+    if (day0 + perDay >= lastT) return { at: lastT };
     const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
     const body = bodies.find((b: any) => label.includes(b.name));
     if (!body && inDay.length > 0 && data.rings) {
@@ -78,19 +81,19 @@ export function aroundPayload(craft: Spacecraft) {
         // 環の内側の端より中心寄りで環の面を通るなら（すきまをくぐるなら）、面を通る時刻
         for (let i = 0; i < inDay.length - 1; i++) {
           const [a, b] = [inDay[i], inDay[i + 1]];
-          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3]));
+          if (a[3] !== undefined && a[3] * b[3] <= 0 && dist(a) < data.rings[0] * 1.2 && a[3] !== b[3]) return { at: Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])), slow: { span: perDay * 0.3, min: 0.025 } };
         }
-        return closest[0];
+        return { at: closest[0] };
       }
     }
-    if (!body || inDay.length === 0) return day0 + perDay / 2;
+    if (!body || inDay.length === 0) return { at: day0 + perDay / 2 };
     const ringR = Math.hypot(body.orbit[0][0], body.orbit[0][1]);
     const gap = (p: number[]) => {
       if (!body.path) return Math.abs(Math.hypot(p[1], p[2]) - ringR);
       const at = bodyAt(body, p[0]);
       return Math.hypot(p[1] - at[0], p[2] - at[1], p[3] ?? 0);
     };
-    return inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0];
+    return { at: inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0], slow: body.path ? { span: perDay * 1.5, min: 0.01 } : undefined };
   };
   // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
   const NEAR = 20;
@@ -136,6 +139,6 @@ export function aroundPayload(craft: Spacecraft) {
     events: (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
-      .map((event) => ({ label: event.label, date: event.date, at: Math.min(eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)), lastT) })),
+      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow }; }),
   };
 }
