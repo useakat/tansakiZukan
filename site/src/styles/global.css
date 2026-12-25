@@ -445,3 +445,9 @@ sup a:target { background: var(--gold); color: #0b1030; border-radius: 4px; padd
   .next-item .card .catch { font-size: 0.82rem; }
 }
 .part-info { right: 116px; }
+
+/* 「このサイトについて」は別ページ。トップには題名の上に細いリンクだけ置く */
+.about-link { display: inline-block; margin-bottom: 14px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--gold); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
+.about-link:hover { border-color: var(--gold); }
+.about.about-page { grid-template-columns: 1fr; max-width: 720px; }
+.about.about-page { margin-top: 16px; }
