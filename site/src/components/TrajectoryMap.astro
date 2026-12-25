@@ -270,6 +270,17 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
       if (Math.hypot(...lean) > 0.25) { const u = unit(lean); camUp = unit(camUp.map((x, i) => x + (u[i] - x) * k)); }
     };
+    // 探査機カメラの向き：探査機の横の窓から外を見る。向けられるのは、進む向きを軸にぐるりと回す方向だけ
+    // （前や後ろは向けない）。画面の右がいつも進む向き。見たい天体（camRide）のある側へ窓を回す
+    let ridePerp = [0, 0, 1];
+    const rideBasis = () => {
+      const along = (v: number[]) => v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2];
+      const d = along(camRide), p = camRide.map((x, i) => x - camF[i] * d);
+      if (Math.hypot(...p) > 0.08) ridePerp = unit(p); // 天体が真正面・真後ろにあるときは、前の向きを保つ
+      else { const e = along(ridePerp); ridePerp = unit(ridePerp.map((x, i) => x - camF[i] * e)); }
+      return { fwd: ridePerp, right: camF, up: cross(camF, ridePerp) };
+    };
+    const RIDE_FOV = 1.2; // 探査機カメラの視野（ラジアン）。横の窓なので広め
     const camera = () => {
       const here = craftPos(at);
       if (viewMode === 'saturn') {
@@ -277,7 +288,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const fwd = unit(here), right = unit(cross(fwd, [0, 0, 1]));
         return { pos: [0, 0, 0], fwd, right, up: cross(right, fwd), near: data.center?.radius ?? 1, back: Math.hypot(...here) };
       }
-      const ride = viewMode === 'ride';
+      if (viewMode === 'ride') { const b = rideBasis(); return { pos: here, ...b, near: (data.center?.radius ?? 1) * 0.002, back: 0 }; }
+      const ride = false;
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       const usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
       const back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
@@ -339,7 +351,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       const cx = w / 2, cy = h / 2;
-      const focal = (Math.min(w, h) / 2) / Math.tan(FOV / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
+      const focal = (Math.min(w, h) / 2) / Math.tan((pip ? RIDE_FOV : FOV) / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
       const cam = mode3d ? camera() : undefined;
       const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       // 図の上の位置 [x, y, 視点からの奥行き, 視点のすぐそばか後ろなら 1（描かない）]
@@ -528,6 +540,17 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.shadowBlur = 0;
         ctx.strokeStyle = `rgba(255, 216, 102, ${left})`; ctx.lineWidth = 3 * ratio;
         ctx.beginPath(); ctx.arc(gx, gy, (8 + (1 - left) * 30) * ratio, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 探査機を追う視点：探査機カメラが見ている範囲を、探査機からのびる薄い扇形で示す
+      if (cam && viewMode === 'follow' && !pip) {
+        const here = craftPos(at), b = rideBasis(), reach = cam.back * 0.5, half = RIDE_FOV / 2;
+        const tip = (sign: number) => px(here.map((x, i) => x + (b.fwd[i] * Math.cos(half) + sign * b.right[i] * Math.sin(half)) * reach));
+        const p0 = px(here), p1 = tip(1), p2 = tip(-1);
+        if (!p0[3] && !p1[3] && !p2[3]) {
+          const fan = ctx.createRadialGradient(p0[0], p0[1], 0, p0[0], p0[1], Math.max(1, Math.hypot(p1[0] - p0[0], p1[1] - p0[1])));
+          fan.addColorStop(0, 'rgba(255, 216, 102, 0.38)'); fan.addColorStop(1, 'rgba(255, 216, 102, 0)');
+          ctx.fillStyle = fan; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath(); ctx.fill();
+        }
       }
       // 探査機
       const riding = mode3d && viewMode === 'ride'; // 探査機に乗った視点では、探査機の絵と名前を出さない
