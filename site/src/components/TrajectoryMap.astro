@@ -32,7 +32,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
     <label class="trajectory-speed">
       <span>速さ <b>×1</b></span>
-      <input type="range" min="-2" max="3" step="0.5" value="0" aria-label="再生の速さ" />
+      <input type="range" min="-5" max="3" step="0.5" value="0" aria-label="再生の速さ" />
     </label>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
@@ -114,7 +114,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
 
     let at = 0; // 今、何点目か（小数）
     let playing = false;
-    let speed = 1; // 再生の速さ（倍率）。スライダーで ×0.25〜×8
+    let speed = 1; // 再生の速さ（倍率）。スライダーで ×0.03〜×8
     let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
     let previous = 0;
     const elapsedLabel = root.querySelector<HTMLElement>('.trajectory-elapsed')!;
@@ -208,8 +208,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     };
     const camera = () => {
       const here = craftPos(at);
-      // 後ろへ下がる距離：中心の天体までの距離に合わせる（近づくほど寄る）。縮尺ボタンで変えられる
-      const back = Math.max((data.center?.radius ?? 1) * 3, Math.hypot(...here) * 0.6) * (manualView !== undefined ? manualView / autoView(at) : 1);
+      // 後ろへ下がる距離：中心の天体までの距離の15%（近づくほど寄る）。縮尺ボタンで変えられる
+      const back = Math.max((data.center?.radius ?? 1) * 0.4, Math.hypot(...here) * 0.15) * (manualView !== undefined ? manualView / autoView(at) : 1);
       const side = cross(camUp, camF);
       const behind = camF.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
       const pos = here.map((x, i) => x + behind[i] * back + camUp[i] * back * camEl);
