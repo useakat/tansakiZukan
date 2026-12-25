@@ -7,8 +7,10 @@ interface Props {
   id: string;
   name: string;
   sourceNo: number;
+  /** 図の終わりより後にも、旅の記録にできごとがあるか */
+  more?: boolean;
 }
-const { id, name, sourceNo } = Astro.props;
+const { id, name, sourceNo, more } = Astro.props;
 ---
 <div class="trajectory" data-src={withBase(`/trajectories/${id}.json`)}>
   <div class="trajectory-clock">
@@ -34,6 +36,7 @@ const { id, name, sourceNo } = Astro.props;
       <input type="range" min="-2" max="3" step="0.5" value="0" aria-label="再生の速さ" />
     </label>
   </div>
+  <p class="trajectory-end" hidden>図はここまでです。{more && <>このあとのできごとは、<a href="#timeline">旅の記録</a>で読めます。</>}</p>
   <p class="trajectory-note">
     太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>
   </p>
@@ -64,6 +67,7 @@ const { id, name, sourceNo } = Astro.props;
     const canvas = root.querySelector('canvas')!;
     const ctx = canvas.getContext('2d')!;
     const dateLabel = root.querySelector<HTMLElement>('.trajectory-date')!;
+    const endNote = root.querySelector<HTMLElement>('.trajectory-end')!;
     const eventList = root.querySelector<HTMLElement>('.trajectory-events')!;
     let listed = -1; // 一覧に出しているできごとの数
     const play = root.querySelector<HTMLButtonElement>('.trajectory-play')!;
@@ -170,24 +174,42 @@ const { id, name, sourceNo } = Astro.props;
         ctx.lineWidth = 2 * ratio;
         ctx.beginPath(); ctx.arc(x, y, (6 + phase * 26) * ratio, 0, Math.PI * 2); ctx.stroke();
       }
+      // 名前が重ならないように置く。先に探査機の名前の場所を決め、惑星の名前は外側の惑星から順に、空いていれば出す
+      const placed: number[][] = []; // 置いた名前の範囲 [左, 上, 右, 下]
+      const free = (box: number[]) => !placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]);
+      const [sx, sy] = px(lerp(data.craft, at));
+      ctx.textBaseline = 'middle';
+      ctx.font = `bold ${12 * ratio}px sans-serif`;
+      const craftW = ctx.measureText(data.name).width, lineH = 14 * ratio;
+      // 探査機の名前：右上、だめなら左上・右下・左下（図の外にはみ出さない場所）
+      const craftSpots = [[sx + 9 * ratio, sy - 12 * ratio], [sx - 9 * ratio - craftW, sy - 12 * ratio], [sx + 9 * ratio, sy + 14 * ratio], [sx - 9 * ratio - craftW, sy + 14 * ratio]];
+      const craftAt = craftSpots.find(([x, y]) => x >= 2 && x + craftW <= w - 2 && y - lineH / 2 >= 2 && y + lineH / 2 <= h - 2) ?? craftSpots[0];
+      placed.push([craftAt[0] - 2 * ratio, craftAt[1] - lineH / 2, craftAt[0] + craftW + 2 * ratio, craftAt[1] + lineH / 2]);
       // 惑星
       ctx.font = `${11 * ratio}px sans-serif`;
-      ctx.textBaseline = 'middle';
-      for (const planet of data.planets) {
-        const [x, y] = px(lerp(planet.path, at));
+      const dots = data.planets.map((planet) => ({ planet, at: px(lerp(planet.path, at)) }));
+      for (const { planet, at: [x, y] } of dots) {
         ctx.fillStyle = planet.color;
         ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill();
+      }
+      const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
+      for (const { planet, at: [x, y] } of [...dots].sort((a, b) => far(b.at) - far(a.at))) {
+        const tw = ctx.measureText(planet.name).width;
+        // 右、だめなら左・下・上
+        const spots = [[x + 8 * ratio, y], [x - 8 * ratio - tw, y], [x - tw / 2, y + 13 * ratio], [x - tw / 2, y - 13 * ratio]];
+        const spot = spots.find(([lx, ly]) => free([lx - 2 * ratio, ly - lineH / 2, lx + tw + 2 * ratio, ly + lineH / 2]));
+        if (!spot) continue; // 置く場所がなければ、名前は出さない（点は出ている）
+        placed.push([spot[0] - 2 * ratio, spot[1] - lineH / 2, spot[0] + tw + 2 * ratio, spot[1] + lineH / 2]);
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        ctx.fillText(planet.name, x + 8 * ratio, y);
+        ctx.fillText(planet.name, spot[0], spot[1]);
       }
       // 探査機
-      const [sx, sy] = px(lerp(data.craft, at));
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = accent; ctx.shadowBlur = 12 * ratio;
       ctx.beginPath(); ctx.arc(sx, sy, 4 * ratio, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.font = `bold ${12 * ratio}px sans-serif`;
-      ctx.fillText(data.name, sx + 9 * ratio, sy - 10 * ratio);
+      ctx.fillText(data.name, craftAt[0], craftAt[1]);
     };
 
     const show = () => {
@@ -210,6 +232,9 @@ const { id, name, sourceNo } = Astro.props;
       const latest = passed[passed.length - 1];
       eventList.lastElementChild?.classList.toggle('fresh', Boolean(latest) && at - latest.at < 30 / data.step); // できごとから30日間は強調
       seek.value = String(Math.round((at / last) * 1000));
+      // 最後まで来たら、図がここで終わることを伝え、再生ボタンを「最初から」にする
+      endNote.hidden = at < last;
+      if (!playing) { play.textContent = at >= last ? '↻' : '▶'; play.setAttribute('aria-label', at >= last ? '最初から再生' : '再生'); }
       // できごとの名前は、探査機に重ならない側に出す（探査機が図の下半分にいれば上、上半分にいれば下）
       if (holdEvent) banner.classList.toggle('top', lerp(data.craft, holdEvent.at)[1] < 0);
       draw();
@@ -246,8 +271,8 @@ const { id, name, sourceNo } = Astro.props;
     const setPlaying = (value: boolean) => {
       playing = value;
       if (!value) endHold();
-      play.textContent = value ? '❚❚' : '▶';
-      play.setAttribute('aria-label', value ? '止める' : '再生');
+      play.textContent = value ? '❚❚' : at >= last ? '↻' : '▶';
+      play.setAttribute('aria-label', value ? '止める' : at >= last ? '最初から再生' : '再生');
       if (value) kick();
     };
 

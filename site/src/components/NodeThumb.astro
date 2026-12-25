@@ -1,0 +1,29 @@
+---
+// 進化系統の箱に付ける小さな絵。図鑑にある機体は写真（なければ自作のシルエット）、
+// 図鑑にない機体は「？」のシルエットで予告する。
+import { type Spacecraft, withBase } from '../lib/data';
+
+interface Props {
+  craft?: Spacecraft;
+}
+const { craft } = Astro.props;
+const picture = craft?.image?.main;
+const files = import.meta.glob('../silhouettes/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const raw = craft ? files[`../silhouettes/${craft.id}.svg`] : undefined;
+const silhouette = raw
+  ? { viewBox: raw.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 100 100', inner: raw.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<!--[\s\S]*?-->/g, '') }
+  : undefined;
+---
+{picture ? (
+  <span class="node-thumb"><img src={withBase(`/images/${picture.file}`)} alt="" loading="lazy" style={`object-position:${picture.focus ?? 'center'}`} /></span>
+) : silhouette ? (
+  <span class="node-thumb shape"><svg viewBox={silhouette.viewBox} aria-hidden="true" set:html={silhouette.inner} /></span>
+) : (
+  <span class={`node-thumb mystery ${craft ? '' : 'unlisted'}`} aria-hidden="true">
+    <svg viewBox="0 0 48 48">
+      <!-- どの機体でもない、探査機らしい形（皿のアンテナ・本体・太陽電池の板） -->
+      <path d="M14 10 Q24 2 34 10 L30 14 H18 Z M19 15 H29 V30 H19 Z M4 19 H17 V26 H4 Z M31 19 H44 V26 H31 Z M22 31 H26 V40 H22 Z" fill="currentColor" />
+    </svg>
+    {!craft && <b>？</b>}
+  </span>
+)}

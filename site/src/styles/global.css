@@ -508,3 +508,37 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 .fold-toggle { display: block; width: 100%; margin-top: 8px; padding: 6px 12px; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--type); background: none; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .fold-toggle:hover { border-color: var(--type); }
 .types-label { color: var(--muted); font-size: 0.78rem; }
+
+/* 2回目のレビューを受けた改良（2026-12-25） */
+.card .pic { position: relative; }
+.pic-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.82rem; background: radial-gradient(circle at 50% 40%, #1a2350, #05070f 75%); }
+/* 進化系統の箱の絵 */
+.node { display: flex; align-items: center; gap: 10px; }
+.node.self { display: block; }
+.node-body { flex: 1; min-width: 0; }
+.node-thumb { flex: none; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: #05070f; border: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+.node-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.node-thumb.shape { color: var(--type); padding: 6px; }
+.node-thumb.shape svg { width: 100%; height: 100%; fill: currentColor; }
+.node-thumb.mystery { color: #2f3a70; }
+.node-thumb.mystery svg { width: 40px; height: 40px; }
+.node-thumb.mystery b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.2rem; font-weight: 800; color: var(--muted); }
+/* 3D：操作のボタンは、PC では枠の右上に縦に並べ、スマホでは枠の下に横に並べる（目印に重ならないように） */
+.photo { position: relative; }
+.stage-tools { position: absolute; right: 10px; top: 10px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.stage-tools[hidden] { display: none; }
+.stage-tools button { position: static; }
+.photo > .part-info { right: auto; width: min(360px, calc(100% - 140px)); }
+.photo.hide-parts > .part-info { display: none; }
+@media (max-width: 760px) {
+  .stage-tools { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px 10px 0; background: var(--panel); }
+  .photo > .part-info { position: static; width: auto; margin: 8px 10px 0; }
+  .photo > .part-info[hidden] { display: none; }
+}
+.trajectory-end { margin: 10px 0 0; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--gold); color: var(--text); font-size: 0.86rem; font-weight: 700; }
+.trajectory-end[hidden] { display: none; }
+@media (max-width: 760px) { .trajectory-end { order: 1; } }
+.photo-stage:not(.show-3d) ~ .part-info { display: none; }
+.node-thumb.mystery:not(.unlisted) { color: var(--type); opacity: 0.8; }
+/* PC：部品の説明は枠の左下に出す（上に出すと、機体の上半分に重なりやすい） */
+@media (min-width: 761px) { .photo > .part-info { top: auto; bottom: 46px; } }

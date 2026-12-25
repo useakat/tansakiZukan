@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Card from '../../components/Card.astro';
+import NodeThumb from '../../components/NodeThumb.astro';
 import SizeCompare from '../../components/SizeCompare.astro';
 import TrajectoryMap from '../../components/TrajectoryMap.astro';
 import {
@@ -105,7 +106,9 @@ for (const { craft: child } of passengers) addNext(child, 'この機体が運ん
 for (const edge of carriers) addNext(byId.get(edge.from), 'この機体を運んだ母船');
 for (const edge of ancestors) addNext(byId.get(edge.from), 'もとになった機体');
 for (const edge of siblings) addNext(byId.get(edge.from), '同型機');
-for (const dest of destinationsOf(craft)) for (const other of craftsVisiting(dest)) addNext(other, `同じ行き先：${destinationLabel(dest)}`);
+// 同じ行き先は、どちらの機体にとっても主な目的地（行き先の先頭）である場合だけ。通りすぎただけの天体ではつながない
+const mainDest = destinationsOf(craft)[0];
+if (mainDest) for (const other of craftsVisiting(mainDest)) if (destinationsOf(other)[0] === mainDest) addNext(other, `同じ行き先：${destinationLabel(mainDest)}`);
 const nextShown = nextCrafts.slice(0, 3);
 const destinationPages = new Set(destinationIds());
 // 行き先のページは、ほかの機体も載っている天体だけ出す（この機体しかいないページは行き止まりになる）
@@ -138,8 +141,11 @@ const ended = Boolean(craft.facts.end_date?.value);
 const firstDestination = ((craft.facts.destination?.value as string[] | undefined) ?? [])[0];
 const signal = firstDestination ? DESTINATION_SIGNAL[firstDestination] : undefined;
 const stats: { value: string; unit: string; label: string }[] = [];
-if (years !== undefined) stats.push({ value: String(years), unit: '年', label: ended ? '活動した年数' : '打ち上げから' });
-if (ended && launchAt) stats.push({ value: String(Math.floor((Date.now() - launchAt) / YEAR_MS)), unit: '年前', label: '打ち上げ' });
+// 運用を終えた機体は、打ち上げから終了までを小数1桁で（19年11か月を「19年」と切り捨てない）。運用中の機体は、打ち上げからの年数
+const endAt = dateOf('end_date');
+if (ended && launchAt && endAt) stats.push({ value: yearsText(endAt - launchAt), unit: '年', label: '打ち上げから運用終了まで' });
+else if (years !== undefined) stats.push({ value: String(years), unit: '年', label: '打ち上げから' });
+if (ended && launchAt) stats.push({ value: String(new Date(launchAt).getUTCFullYear()), unit: '年', label: '打ち上げ' });
 // 星間空間に出た機体は、最初の目的地までではなく、星間空間までの年数を出す
 const interstellarAt = dateOf('interstellar_date');
 if (launchAt && interstellarAt) stats.push({ value: yearsText(interstellarAt - launchAt), unit: '年', label: `${destinationLabel('interstellar')}までの旅` });
@@ -197,9 +203,6 @@ const media = [
             {picture
               ? <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
               : <div class="photo-empty"><span>写真は準備中</span></div>}
-            {model?.parts && <button type="button" class="parts-toggle" aria-pressed="true" hidden>目印を隠す</button>}
-            {model && <button type="button" class="reset3d" hidden>向きをもどす</button>}
-            {model && <button type="button" class="help3d-open" aria-haspopup="dialog" hidden>操作方法</button>}
             {(model || craft.trajectory) && (
               <div class="stage-actions">
                 {craft.trajectory && <button type="button" class="trajectory-open" aria-expanded="false">旅の軌道を見る</button>}
@@ -207,6 +210,13 @@ const media = [
               </div>
             )}
           </div>
+          {model && (
+            <div class="stage-tools" hidden>
+              <button type="button" class="help3d-open" aria-haspopup="dialog">操作方法</button>
+              <button type="button" class="reset3d">向きをもどす</button>
+              {model.parts && <button type="button" class="parts-toggle" aria-pressed="true">目印を隠す</button>}
+            </div>
+          )}
           {picture && (
             <figcaption>
               画像：<a href={picture.source_url} target="_blank" rel="noopener">{picture.credit}</a>
@@ -240,7 +250,7 @@ const media = [
             <h2>{craft.name.ja}の旅の軌道</h2>
             <button type="button" class="trajectory-close">✕ 写真にもどる</button>
           </div>
-          <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} />
+          <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} more={(craft.events ?? []).some((event) => String(event.date) > String(craft.trajectory!.end))} />
         </section>
       )}
       <div class="intro">
@@ -303,7 +313,7 @@ const media = [
 
     <section class="block onepoint" id="onepoint">
       <h2>ワンポイント解説</h2>
-      <div class="panel foldable">
+      <div class="panel">
         {craft.copy.onepoint.trim().split(/\n\s*\n/).map((paragraph) => <p>{paragraph.replace(/\n\s*/g, '')}</p>)}
       </div>
     </section>
@@ -333,11 +343,14 @@ const media = [
               const Tag = target ? 'a' : 'div';
               return (
                 <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                  <NodeThumb craft={target} />
+                  <div class="node-body">
                   <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
                   {!edge.confirmed && <span class="tag">候補</span>}
                   {!target && <span class="tag unlisted">図鑑に未登録</span>}
                   <div class="nm">{nodeName(edge)}</div>
                   {edge.what && <div class="what">{edge.what}</div>}
+                </div>
                 </Tag>
               );
             })}
@@ -353,10 +366,13 @@ const media = [
             {successors.length === 0 && pendingSuccessors.length === 0 && <p class="empty">（図鑑にまだ登録なし）</p>}
             {successors.map(({ craft: next, edge }) => (
               <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${next.id}/`)}>
+                <NodeThumb craft={next} />
+                <div class="node-body">
                 <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
                 {!edge.confirmed && <span class="tag">候補</span>}
                 <div class="nm">{next.name.ja}</div>
                 {edge.what && <div class="what">{edge.what}</div>}
+              </div>
               </a>
             ))}
             {pendingSuccessors.map((edge) => {
@@ -364,11 +380,14 @@ const media = [
               const Tag = target ? 'a' : 'div';
               return (
                 <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.to}/`) : undefined}>
+                  <NodeThumb craft={target} />
+                  <div class="node-body">
                   <span class={`rel rel-${edge.relation}`}>{RELATION_LABELS[edge.relation]}</span>
                   {!edge.confirmed && <span class="tag">候補</span>}
                   {!target && <span class="tag unlisted">図鑑に未登録</span>}
                   <div class="nm">{target?.name.ja ?? edge.name}</div>
                   {edge.what && <div class="what">{edge.what}</div>}
+                </div>
                 </Tag>
               );
             })}
@@ -383,8 +402,11 @@ const media = [
                 const Tag = target ? 'a' : 'div';
                 return (
                   <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                    <NodeThumb craft={target} />
+                    <div class="node-body">
                     {!edge.confirmed && <span class="tag first">候補</span>}
                     <div class="nm">{nodeName(edge)}</div>
+                  </div>
                   </Tag>
                 );
               })}
@@ -400,9 +422,12 @@ const media = [
                 const Tag = target ? 'a' : 'div';
                 return (
                   <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
+                    <NodeThumb craft={target} />
+                    <div class="node-body">
                     {!edge.confirmed && <span class="tag first">候補</span>}
                     <div class="nm">{nodeName(edge)}</div>
                     {edge.what && <div class="what">{edge.what}</div>}
+                  </div>
                   </Tag>
                 );
               })}
@@ -415,8 +440,11 @@ const media = [
             <div class="sibling-list">
               {passengers.map(({ craft: child, edge }) => (
                 <a class={`node ${edge.confirmed ? '' : 'candidate'}`} href={withBase(`/spacecraft/${child.id}/`)}>
+                  <NodeThumb craft={child} />
+                  <div class="node-body">
                   {!edge.confirmed && <span class="tag first">候補</span>}
                   <div class="nm">{child.name.ja}</div>
+                </div>
                 </a>
               ))}
             </div>
@@ -486,7 +514,7 @@ const media = [
       <div class="stack">
       <section class="block" id="achievements">
         <h2>業績</h2>
-        <div class="panel foldable">
+        <div class="panel">
           <ul class="achievements">
             {craft.copy.achievements.map((item) => (
               <li>
@@ -507,7 +535,7 @@ const media = [
       </section>
         <section class="block">
           <h2>基本データ</h2>
-          <div class="panel foldable">
+          <div class="panel">
             <dl class="facts">
               {factRows.map((row) => (
                 <>
@@ -529,7 +557,7 @@ const media = [
       {(craft.events ?? []).length > 0 && (
         <section class="block" id="timeline">
           <h2>旅の記録</h2>
-          <div class="panel foldable">
+          <div class="panel foldable" data-total={`全${(craft.events ?? []).length + 1}件`}>
             <ol class="timeline">
               <li><time>{formatDate(craft.facts.launch_date?.value)}</time>打ち上げ</li>
               {(craft.events ?? []).map((event) => (
@@ -618,6 +646,8 @@ const media = [
     const modal = document.getElementById(id);
     if (!(modal instanceof HTMLDialogElement) || !modal.classList.contains('modal')) return false;
     if (!modal.open) modal.showModal();
+    // ブラウザの「戻る」で閉じられるよう、開いたことを履歴に積む
+    if (history.state?.modal !== id) history.pushState({ modal: id }, '', `#${id}`);
     for (const card of modal.querySelectorAll('.skill')) card.classList.remove('picked');
     if (skill !== undefined) {
       const card = modal.querySelectorAll<HTMLElement>('.skill')[Number(skill)];
@@ -629,8 +659,13 @@ const media = [
   for (const modal of document.querySelectorAll<HTMLDialogElement>('dialog.modal')) {
     modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close());
     modal.addEventListener('click', (event) => { if (event.target === modal) modal.close(); }); // 外側（暗い部分）を押したら閉じる
-    modal.addEventListener('close', () => { if (location.hash === `#${modal.id}`) history.replaceState(null, '', location.pathname + location.search); });
+    modal.addEventListener('close', () => { if (history.state?.modal === modal.id) history.back(); });
   }
+  window.addEventListener('popstate', () => {
+    const want = history.state?.modal as string | undefined;
+    for (const modal of document.querySelectorAll<HTMLDialogElement>('dialog.modal[open]')) if (modal.id !== want) modal.close();
+    if (want) openModal(want);
+  });
   document.addEventListener('click', (event) => {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
     if (link && openModal(link.hash.slice(1), link.dataset.skill)) event.preventDefault();
@@ -642,7 +677,7 @@ const media = [
     panel.classList.toggle('folded', !open);
     const toggle = panel.nextElementSibling as HTMLButtonElement;
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'たたむ ▴' : 'つづきを見る ▾';
+    toggle.textContent = open ? 'たたむ ▴' : `つづきを見る${panel.dataset.total ? `（${panel.dataset.total}）` : ''} ▾`;
   };
   for (const panel of document.querySelectorAll<HTMLElement>('.foldable')) {
     if (panel.scrollHeight < FOLD_HEIGHT + 100) continue; // 少しはみ出すだけなら、そのまま全部出す
@@ -658,7 +693,13 @@ const media = [
   // 検索などから節を指定して開いたとき：モーダルの節は開き、たたんである節は広げる
   const openTarget = () => {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (!id || openModal(id)) return;
+    if (!id) return;
+    if (document.getElementById(id)?.matches('dialog.modal')) {
+      // 節の指定つきで開いたとき：指定を外してから開く（閉じたときに、このページにとどまるように）
+      if (history.state?.modal !== id) history.replaceState(null, '', location.pathname + location.search);
+      openModal(id);
+      return;
+    }
     const target = document.getElementById(id);
     const section = target?.closest('section');
     const folded = target?.closest<HTMLElement>('.foldable.folded') ?? (target === section ? section?.querySelector<HTMLElement>('.foldable.folded') : null);
@@ -714,14 +755,15 @@ const media = [
   interface Part { name: string; text?: string; position: string; normal?: string; no: number; boxes: number[][] }
   for (const stage of document.querySelectorAll<HTMLElement>('.photo-stage[data-model]')) {
     const button = stage.querySelector<HTMLButtonElement>('.view3d');
-    const partsToggle = stage.querySelector<HTMLButtonElement>('.parts-toggle');
-    const reset = stage.querySelector<HTMLButtonElement>('.reset3d');
+    const figure = stage.closest<HTMLElement>('.photo');
+    const tools = figure?.querySelector<HTMLElement>('.stage-tools');
+    const partsToggle = tools?.querySelector<HTMLButtonElement>('.parts-toggle');
+    const reset = tools?.querySelector<HTMLButtonElement>('.reset3d');
     if (!button) continue;
     let viewer: HTMLElement | undefined;
 
     // 操作方法。PC では写真の枠の右に出し、せまい画面では画面の中央に出す。
-    const helpOpen = stage.querySelector<HTMLButtonElement>('.help3d-open');
-    const figure = stage.closest<HTMLElement>('.photo');
+    const helpOpen = tools?.querySelector<HTMLButtonElement>('.help3d-open');
     const help = figure?.parentElement?.querySelector<HTMLDialogElement>('.help3d');
     helpOpen?.addEventListener('click', () => {
       if (!help || !figure) return;
@@ -743,6 +785,7 @@ const media = [
     partsToggle?.addEventListener('click', () => {
       const hidden = stage.classList.toggle('hide-parts');
       partsToggle.setAttribute('aria-pressed', String(!hidden));
+      figure?.classList.toggle('hide-parts', hidden);
       partsToggle.textContent = hidden ? '目印を出す' : '目印を隠す';
     });
 
@@ -750,9 +793,7 @@ const media = [
       const showing = stage.classList.toggle('show-3d');
       button.setAttribute('aria-pressed', String(showing));
       button.textContent = showing ? '写真にもどる' : '機体を3Dで見る';
-      if (partsToggle) partsToggle.hidden = !showing;
-      if (helpOpen) helpOpen.hidden = !showing;
-      if (reset) reset.hidden = !showing;
+      if (tools) tools.hidden = !showing;
       if (!showing) help?.close();
       if (!showing || viewer) return;
       await import('@google/model-viewer');
@@ -887,8 +928,9 @@ const media = [
       };
       viewer.addEventListener('load', updateOccluded);
       window.setInterval(updateOccluded, 200);
-      stage.insertBefore(viewer, stage.querySelector('.parts-toggle, .stage-actions'));
-      if (parts.length > 0) stage.insertBefore(info, stage.querySelector('.parts-toggle, .stage-actions'));
+      stage.insertBefore(viewer, stage.querySelector('.stage-actions'));
+      // 部品の説明は、枠の外（すぐ下）に置く。PC では枠の左上に重ね、スマホでは枠の下に出して機体を隠さない
+      if (parts.length > 0) (tools ?? stage).after(info);
     });
   }
 </script>

@@ -1,5 +1,5 @@
 ---
-import { type Spacecraft, withBase, zukanNo } from '../lib/data';
+import { type Spacecraft, withBase } from '../lib/data';
 import { STATE_LABELS, TYPE_LABELS } from '../lib/labels';
 
 interface Props {
@@ -13,10 +13,10 @@ const picture = craft.image?.main;
     {picture && (
       <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} loading="lazy" style={`object-position:${picture.focus ?? 'center'}`} />
     )}
+    {!picture && <span class="pic-empty">写真は準備中</span>}
   </div>
   <div class="body">
     <div class="top">
-      <span class="no">No.{zukanNo(craft)}</span>
       <span>{craft.agencies.join(' / ')}</span>
     </div>
     <h2>{craft.name.ja}</h2>
