@@ -62,7 +62,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
 </div>
 
 <script>
-  interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string }
+  interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number } }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
@@ -214,6 +214,35 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
     let showNames = true; // 天体と探査機の名前を出すか
+    // 衛星の球に貼る地図。読みこめたら使う（読みこめなければ、色だけの球）
+    const GLOBE_MAX = 220;
+    const textures = new Map<string, { w: number; h: number; data: Uint8ClampedArray }>();
+    const globe = document.createElement('canvas'), globeCtx = globe.getContext('2d')!;
+    const mapped = data.planets.filter((body) => body.map && body.skin);
+    for (const body of mapped) {
+      const picture = new Image();
+      picture.onload = () => {
+        const sheet = document.createElement('canvas'); sheet.width = picture.naturalWidth; sheet.height = picture.naturalHeight;
+        const sheetCtx = sheet.getContext('2d')!; sheetCtx.drawImage(picture, 0, 0);
+        textures.set(body.skin!, { w: sheet.width, h: sheet.height, data: sheetCtx.getImageData(0, 0, sheet.width, sheet.height).data });
+        draw();
+      };
+      picture.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${body.map!.file}`;
+    }
+    if (mapped.length) {
+      const note = root.querySelector('.trajectory-note');
+      const credit = document.createElement('span');
+      credit.className = 'trajectory-credit';
+      credit.append('衛星の表面の画像：');
+      mapped.forEach((body, i) => {
+        if (i) credit.append('、');
+        const link = document.createElement('a'); link.href = body.map!.source; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = `${body.map!.name}（${body.map!.credit}）`;
+        credit.append(link);
+      });
+      credit.append('。図鑑で縮小し、タイタンは白黒の地図をだいだい色に着色、エンケラドスは明るくしています。');
+      note?.append(' ', credit);
+    }
     let craftTurn = -0.45; // 探査機の絵の向き（平らな図）
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
     // 立体の図：視点は探査機のすぐそば。探査機ごしに、回っている天体（そばを通るときは、その衛星）のほうを見る
@@ -519,44 +548,37 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         if (size <= 4.5 * ratio) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, 4.5 * ratio, 0, Math.PI * 2); ctx.fill(); continue; }
         const r = size;
         ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        // 表面の模様（特徴をもとにした絵で、実際の地図ではない）。球の中だけに描く
+        // 表面には探査機の画像から作られた地図を貼る。北が上、いつも同じ面を中心の天体に向ける。見る向きに合わせて回る
         ctx.save();
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
-        const dot3 = (p1: number[], p2: number[]) => p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];
-        // 模様は衛星の表面に貼りついている（北が上、いつも同じ面を中心の天体に向ける）。見る向きに合わせて回り、裏側は見えない
-        const mp = bodyPos(planet, at) ?? [1, 0];
-        const xb = unit([-mp[0], -mp[1], 0]), zb = [0, 0, 1], yb = cross(zb, xb); // 衛星の向き：xb が中心の天体のほう
-        const vf = cam ? unit([mp[0] - cam.pos[0], mp[1] - cam.pos[1], -cam.pos[2]]) : [0, 0, -1]; // 視点から衛星へ
-        const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
-        // 表面の点（衛星から見た向き [中心の天体のほう, 横, 北]）の、図の上の位置。3つ目は奥行き（負なら手前＝見える）
-        const spot = (v: number[]) => { const wv = [0, 1, 2].map((i) => xb[i] * v[0] + yb[i] * v[1] + zb[i] * v[2]); return [x + dot3(wv, vr) * r, y - dot3(wv, vu) * r, dot3(wv, vf)]; };
-        const ll = (lat: number, lon: number) => { const a1 = (lat * Math.PI) / 180, a2 = (lon * Math.PI) / 180; return [Math.cos(a1) * Math.cos(a2), Math.cos(a1) * Math.sin(a2), Math.sin(a1)]; };
-        const path = (pts: number[][]) => { // 見えている部分だけをつないだ線
-          ctx.beginPath(); let pen = false;
-          for (const v of pts) { const q = spot(v); if (q[2] > 0.02) { pen = false; continue; } if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; } }
-          ctx.stroke();
-        };
-        const ring = (lat: number) => Array.from({ length: 37 }, (_, i) => ll(lat, i * 10));
-        const arc = (from: number[], to: number[]) => Array.from({ length: 9 }, (_, i) => unit(from.map((c, k) => c + (to[k] - c) * (i / 8))));
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        if (planet.skin === 'titan') {
-          // タイタン：だいだい色のもやに包まれている。緯度に沿ったうすい横じまと、北極の暗いかさ
-          for (const [lat, wide, a] of [[32, 0.2, 0.1], [12, 0.14, 0.07], [-8, 0.18, 0.08], [-28, 0.24, 0.1], [-50, 0.2, 0.08]]) { ctx.strokeStyle = `rgba(120, 58, 10, ${a})`; ctx.lineWidth = wide * r; path(ring(lat)); }
-          ctx.strokeStyle = 'rgba(105, 50, 18, 0.26)';
-          for (const [lat, wide] of [[64, 0.22], [78, 0.3], [88, 0.2]]) { ctx.lineWidth = wide * r; path(ring(lat)); }
-        } else if (planet.skin === 'enceladus') {
-          // エンケラドス：白い氷の表面。南極に青い割れ目が並び、北にはクレーターが多い
-          ctx.strokeStyle = 'rgba(60, 125, 190, 0.8)'; ctx.lineWidth = Math.max(1, r * 0.04);
-          for (let i = 0; i < 4; i++) { const sx2 = -0.3 + i * 0.2, at2 = (sy2: number) => unit([sx2 + sy2 * 0.15, sy2, -Math.sqrt(Math.max(0.05, 1 - sx2 * sx2 - sy2 * sy2))]); path(arc(at2(-0.4), at2(0)).concat(arc(at2(0), at2(0.4)))); }
-          ctx.strokeStyle = 'rgba(120, 150, 190, 0.45)'; ctx.lineWidth = Math.max(0.6, r * 0.015);
-          for (const [la, lo, lb, lp] of [[5, -60, -10, 0], [-20, 20, -5, 80], [10, 100, -15, 160], [0, 190, 15, 250], [-25, 250, -5, 320], [20, -20, 8, 40]]) path(arc(ll(la, lo), ll(lb, lp)));
-          ctx.strokeStyle = 'rgba(130, 145, 170, 0.55)'; ctx.fillStyle = 'rgba(150, 165, 190, 0.18)'; ctx.lineWidth = Math.max(0.6, r * 0.012);
-          for (const [lat, lon, cr] of [[55, 10, 0.1], [70, 120, 0.07], [45, 70, 0.12], [35, -40, 0.06], [60, 220, 0.05], [40, 170, 0.08], [28, 120, 0.04], [50, 290, 0.09], [30, 250, 0.05], [75, -70, 0.06]]) {
-            const q = spot(ll(lat, lon));
-            if (q[2] > -0.08) continue;
-            // 丸いクレーターは、ふちに近いほどつぶれて見える
-            ctx.beginPath(); ctx.ellipse(q[0], q[1], cr * r * -q[2], cr * r, Math.atan2(q[1] - y, q[0] - x), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const tex = planet.skin ? textures.get(planet.skin) : undefined;
+        if (tex) {
+          const mp = bodyPos(planet, at) ?? [1, 0];
+          const xb = unit([-mp[0], -mp[1], 0]), zb = [0, 0, 1], yb = cross(zb, xb); // 衛星の向き：xb が中心の天体のほう（経度0度）、yb が東
+          const vf = cam ? unit([mp[0] - cam.pos[0], mp[1] - cam.pos[1], -cam.pos[2]]) : [0, 0, -1]; // 視点から衛星へ
+          const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
+          const d3 = (p1: number[], p2: number[]) => p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];
+          // 図の上の [右, 上, 手前] を、衛星から見た [経度0度, 東, 北] に直す係数
+          const m = [xb, yb, zb].map((axis) => [d3(axis, vr), d3(axis, vu), -d3(axis, vf)]);
+          const n = Math.max(24, Math.min(GLOBE_MAX, Math.ceil(r * 2)));
+          if (globe.width !== n) { globe.width = n; globe.height = n; }
+          const img = globeCtx.createImageData(n, n), out = img.data, src = tex.data, tw = tex.w, th = tex.h;
+          for (let j = 0; j < n; j++) {
+            const v = 1 - ((j + 0.5) / n) * 2;
+            for (let i = 0; i < n; i++) {
+              const u = ((i + 0.5) / n) * 2 - 1, d = u * u + v * v;
+              if (d > 1) continue;
+              const s2 = Math.sqrt(1 - d);
+              const bx = m[0][0] * u + m[0][1] * v + m[0][2] * s2, by = m[1][0] * u + m[1][1] * v + m[1][2] * s2, bz = m[2][0] * u + m[2][1] * v + m[2][2] * s2;
+              let lon = Math.atan2(by, bx) / (Math.PI * 2); if (lon < 0) lon += 1; // 東まわりの経度（0〜1）。地図は左端が経度0度
+              const tx = Math.min(tw - 1, Math.floor(lon * tw)), ty = Math.min(th - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, bz))) / Math.PI) * th));
+              const o = (j * n + i) * 4, q = (ty * tw + tx) * 4;
+              out[o] = src[q]; out[o + 1] = src[q + 1]; out[o + 2] = src[q + 2]; out[o + 3] = 255;
+            }
           }
+          globeCtx.putImageData(img, 0, 0);
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(globe, x - r, y - r, r * 2, r * 2);
         }
         // 光と影：左上が明るく、ふちが暗い
         const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);

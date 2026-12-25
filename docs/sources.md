@@ -34,6 +34,15 @@ title: 公式出典と画像利用規約
 - 有料の note 記事へのリンクが「商用」と見なされるかは、どの機関の規約にも明記がない。JAXA に申請するときは、有料記事へのリンクがあることを伝えて判断を受ける。
 - 将来アフィリエイトや広告を入れる場合は、JAXA（有償許諾）と ESA の CC 明示なし画像（書面許諾）の扱いが変わるため、この節を見直す。
 
+### 衛星の球に貼る地図（旅の軌道の図）
+
+`site/public/images/bodies/` に置く。どちらも JPL Image Use Policy の対象として使う。クレジットにある Space Science Institute と Lunar and Planetary Institute は、カッシーニの画像チームと地図の作成者の所属で、NASA の公式ページが示すクレジット表記をそのまま載せている（2026-12-25 取得）。
+
+| ファイル | 元の画像 | クレジット | 加工 |
+|---|---|---|---|
+| `titan.jpg` | PIA19658 Titan Global Map – June 2015 https://science.nasa.gov/photojournal/titan-global-map-june-2015/ | NASA/JPL-Caltech/Space Science Institute | わくと文字を切り落として縮小。白黒（近赤外）の地図をだいだい色に着色 |
+| `enceladus.jpg` | PIA18435 Color Maps of Enceladus – 2014 https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小し、全体を明るくした。色は紫外〜赤外を含む強調色 |
+
 ### 根拠ページ
 
 - NASA：https://www.nasa.gov/nasa-brand-center/images-and-media/

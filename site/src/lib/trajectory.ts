@@ -7,6 +7,11 @@ const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 
 const DAY = 24 * 3600 * 1000;
 const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
 const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff' };
+// 衛星の球に貼る地図（経度0度＝中心の天体を向く面が左右の端、北が上）。利用条件は docs/sources.md
+const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
+  titan: { file: 'images/bodies/titan.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute', source: 'https://science.nasa.gov/photojournal/titan-global-map-june-2015/' },
+  enceladus: { file: 'images/bodies/enceladus.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/' },
+};
 const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', earth: '#5aa9ff', mars: '#e0694a', jupiter: '#d9a066', saturn: '#e6d08a', uranus: '#9ad8de', neptune: '#6f8dff' };
 
 /** 位置のデータがある機体か */
@@ -53,7 +58,7 @@ export function aroundPayload(craft: Spacecraft) {
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, radius: body.radius, path: body.path, every: body.every, polar: true, orbit: body.orbit }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, path: body.path, every: body.every, polar: true, orbit: body.orbit }));
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
     const g = Math.min(t / body.every, body.path.length - 1.001), i = Math.floor(g), k = g - i;
