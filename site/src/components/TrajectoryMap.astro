@@ -328,7 +328,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       // 環のすきまをくぐる見せ場では、中心の天体と環の中間を見る（前後でなめらかに向きを移す）。
       // 追う視点：くぐる前は進む向きを見る。カメラは探査機の後ろ＝環の面の手前にいるので、面を見下ろす形になり、片側に天体、反対側に環が広がる。
       // くぐった後は、振り返って面を見上げる。
-      // 探査機カメラ：天体と環を結ぶ向きに対して真横を見る（片側に天体、反対側に環のふち）
+      // 探査機カメラ：天体のふちを見る（窓の半分に天体、もう半分にその向こうの環）
       const dive = data.rings ? slows.find((event) => event.slow!.rings && Math.abs(at - event.at) < event.slow!.span * 2) : undefined;
       diveW = 0;
       if (dive && Math.hypot(here[0], here[1]) > 1e-6) {
@@ -342,7 +342,9 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
           const od = out[0] * camF[0] + out[1] * camF[1] + out[2] * camF[2], inward = unit(out.map((v, i) => -(v - camF[i] * od))); // 進む向きに垂直な、天体の側
           const aim = camF.map((v, i) => v * Math.cos(turn) + inward[i] * Math.sin(turn)); // 天体の側を通って振り返る（途中で何も映らない向きを通らない）
           look = unit(look.map((v, i) => v + (aim[i] - v) * w));
-          camRide = unit(camRide.map((v, i) => v + (side[i] - v) * w));
+          // 探査機カメラは、天体のふちを見る：窓の半分に天体、もう半分にその向こうの環が入る（真横を見ると、どちらも視野に入らない）
+          const rim = Math.asin(Math.min(1, (data.center?.radius ?? 0) / Math.max(1e-6, Math.hypot(...here)))), edge = inward.map((v, i) => v * Math.cos(rim) + side[i] * Math.sin(rim));
+          camRide = unit(camRide.map((v, i) => v + (edge[i] - v) * w));
         }
       }
       // 向きの変わり方に上限をつける（天体のすぐそばを回りこむときに、カメラが一気に後ろから前へ回らないように）
@@ -367,7 +369,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       return unit(ridePerp.map((x, i) => x - camF[i] * e));
     };
     const rideBasis = () => {
-      const fwd = rideLook(), r = cross(fwd, camUp);
+      // 窓の上は、いつも環の面の北（追う視点の上の向きを使うと、追う視点が真下を見るときに窓が横倒しになる）
+      const fwd = rideLook(), r = cross(fwd, [0, 0, 1]);
       if (Math.hypot(...r) > 0.05) rideRight = unit(r); // 真上・真下を向くときは、前の向きを保つ
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
