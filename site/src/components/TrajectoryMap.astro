@@ -39,7 +39,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
     <label class="trajectory-speed">
       <span>速さ <b>×1</b></span>
-      <input type="range" min="-5" max="3" step="0.5" value="0" aria-label="再生の速さ" />
+      <input type="range" min="-5" max="3" step="0.1" value="0" aria-label="再生の速さ" />
     </label>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
@@ -57,7 +57,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます（探査機を追う視点では、図を横になぞると回せます。再生は半分の速さになります）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます（探査機を追う視点では、図を横になぞると回せます。速さは ×0.1 から始まります）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -195,24 +195,22 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
     // できごとのうち見せ場（衛星のそばを通る、環のすきまをくぐる）は、その前後だけさらにゆっくり進める
     const slows = data.events.filter((event) => event.slow);
     const CLOSE_RATE = 0.25; // 最後の見せ場の速さ
-    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（1万km 以内）の時間帯は、全体を NEAR_SECONDS 秒で通る。
+    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（1万km 以内）の時間帯は、全体を決まった秒数で通る。
     // その中では、いちばん近づく時刻へ向けてだんだん遅くし（入口の 1/6 まで）、過ぎたらだんだん速くする
-    const NEAR_SECONDS = 0.5;
     const pace = (f: number) => {
       const near = data.slows?.find((s) => f >= s.from && f <= s.to);
       if (near) {
         const half = f < near.mid ? near.mid - near.from : near.to - near.mid;
         const x = half > 0 ? Math.min(1, Math.abs(f - near.mid) / half) : 0;
         // 速さを 最小×(1+5x²) とすると、通るのにかかる時間は 長さ×0.5135÷最小
-        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / NEAR_SECONDS) * (1 + 5 * x * x);
+        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.5)) * (1 + 5 * x * x); // 立体は ×0.1 が標準の速さなので、そのとき1秒。平らな図は ×1 で0.5秒
       }
       let factor = 1;
       for (const { at: t, slow } of slows) {
         const x = Math.abs(f - t) / slow!.span;
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
-      // 立体では、向きの変わりを追えるよう半分の速さで進める（最後の見せ場をのぞく）
-      return (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : mode3d ? 0.5 : 1) * factor;
+      return (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
     };
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
@@ -245,12 +243,27 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         const w = Math.max(0, Math.min(1, (reach - gap) / (reach * 0.7)));
         if (w > nearW) { nearW = w; camNearBack = Math.max((body.radius ?? R * 0.1) * 8, gap * 2.5); } // カメラは、衛星が画面に入る距離まで下がる
       }
-      camNear += (nearW - camNear) * k;
+      camNear += (nearW - camNear) * Math.min(1, k * 2);
       // 見る向きは、その時点の中心の天体の向きをそのまま使う（ならすと、天体のすぐそばを速く回るときに遅れて、天体が画面から外れる）。
       // ならすのは、衛星のほうへ向きを移す度合いだけ
       let look = unit(here.map((x) => -x));
       // 衛星のそばを通るあいだは、進む向きを見る（衛星が横を通り過ぎていくのが分かる）
-      if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
+      if (viewMode === 'ride') {
+        // 探査機上の視点：ふだんは中心の天体がまんなか。衛星のすぐそばの時間帯は、いちばん近づく時刻に衛星がまんなかに来るよう、向きを移して戻す
+        const near = data.slows?.find((s) => at >= s.from && at <= s.to);
+        if (near) {
+          const half = at < near.mid ? near.mid - near.from : near.to - near.mid;
+          const x = half > 0 ? Math.min(1, Math.abs(at - near.mid) / half) : 0, w = (1 - x) * (1 - x) * (1 + 2 * x);
+          let best: number[] | undefined, bestGap = Infinity;
+          for (const body of data.planets) {
+            const m = bodyPos(body, at);
+            if (!m) continue;
+            const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]], gap = Math.hypot(...to);
+            if (gap < bestGap) { bestGap = gap; best = unit(to); }
+          }
+          if (best) look = unit(look.map((v, i) => v + (best![i] - v) * w));
+        }
+      } else if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
       camL = look;
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
@@ -699,6 +712,8 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         toggle3d.setAttribute('aria-pressed', String(mode3d));
         canvas.classList.toggle('turnable', mode3d);
         if (viewsBox) viewsBox.hidden = !mode3d;
+        // 立体の図は、向きの変わりを追えるよう ×0.1 を標準の速さにする（平らな図に戻すと ×1）
+        speedInput.value = mode3d ? '-3.3' : '0'; speedInput.dispatchEvent(new Event('input'));
         camYaw = 0; aimCamera(1);
         show();
       });
@@ -715,7 +730,7 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { grab = undefined; });
     }
     speedInput.addEventListener('input', () => {
-      speed = 2 ** Number(speedInput.value); // つまみを1目盛り動かすと約1.4倍
+      speed = 2 ** Number(speedInput.value); // つまみを 0.5 動かすと約1.4倍
       speedLabel.textContent = `×${speed >= 1 ? Number(speed.toFixed(1)) : Number(speed.toFixed(2))}`;
     });
 
