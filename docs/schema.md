@@ -300,7 +300,7 @@ trajectory:
 ```
 
 - 位置のデータは `python3 scripts/fetch_trajectory.py <id>` で取得し、`site/src/trajectories/<id>.json` に保存する（太陽中心・黄道面の x, y、天文単位）。閲覧時に NASA へは問い合わせない。
-- **第2幕（`trajectory.around`）**：目的地の惑星を長く回った機体は、到着後の周回を、その惑星を中心にした図として足せる。書き方は `scripts/fetch_trajectory.py` の冒頭と `database/spacecraft/cassini.yaml`。項目は `title`（図の題）、`center`（惑星）、`start`・`end`・`end_time`、`step_minutes`、`bodies`（衛星。`ring_only: true` は軌道の輪だけ）、`rings`（環の内側・外側の半径 km。出典は `rings_source`）、`source`。出力は `site/src/trajectories/<id>-around.json`（惑星の赤道面の x, y と、面からの高さ z、1000km 単位。高さがあると、図に「3D」の切り替えが出る。点は曲がりに合わせて間引く）。`--around-only` を付けると第2幕だけ取り直す。
+- **第2幕（`trajectory.around`）**：目的地の惑星を長く回った機体は、到着後の周回を、その惑星を中心にした図として足せる。書き方は `scripts/fetch_trajectory.py` の冒頭と `database/spacecraft/cassini.yaml`。項目は `title`（図の題）、`center`（惑星）、`start`・`end`・`end_time`、`step_minutes`、`bodies`（衛星。位置は1周の35%以下の間隔で取り、半径も Horizons の値を取り込む。`ring_only: true` は軌道の輪だけ）、`rings`（環の内側・外側の半径 km。出典は `rings_source`）、`source`。出力は `site/src/trajectories/<id>-around.json`（惑星の赤道面の x, y と、面からの高さ z、1000km 単位。高さがあると、図に「3D」の切り替えが出る。点は曲がりに合わせて間引く）。`--around-only` を付けると第2幕だけ取り直す。
   - 見せ方の項目（任意）：`closeup_from`（この日から中心の天体に寄り、近くではゆっくり再生する。最後の見せ場に使う）、`hint`（図の下に出す見方のひとこと）、`ending`（最後に出す締めの文。書くと、最後に探査機の点が消える）。`hint` と `ending` は文章なので、数値は基本情報と一致させる。
   - 第2幕の期間にある `events`（日付が年月日まであるもの）は、図の中で止まるできごとになる。止める時刻は日付から決める：名前に衛星があればその衛星にいちばん近づいた時刻、その日に環より内側まで近づくならその時刻、どちらでもなければ正午。
 - 図の上の印と説明は、`events` のうち start〜end に入る、日まで分かるものを使う。

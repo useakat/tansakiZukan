@@ -27,7 +27,7 @@
         step_minutes: 10            # 位置を取る間隔（分）。取ったあと、曲がりの小さい所の点は間引く
         bodies:                     # 一緒に描く衛星
           - { id: titan, horizons: "606", name: タイタン }
-          - { id: enceladus, horizons: "602", name: エンケラドス, ring_only: true }   # ring_only: 軌道の輪だけ描く
+          - { id: enceladus, horizons: "602", name: エンケラドス }   # ring_only: true を付けると、軌道の輪だけ描く
         rings: [74658, 136780]      # 環の内側と外側の半径（km）。出典は rings_source
         rings_source: s10
         source: s9
@@ -138,7 +138,6 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
     craft = [[i, round(rows[i][0], 1), round(rows[i][1], 1), round(rows[i][2], 1)] for i in kept]
 
     bodies = []
-    body_hours = 24  # 衛星の位置を取る間隔（時間）。図では円に沿って補う
     for item in conf.get("bodies", []):
         number = str(item["horizons"])
         row = query(number, "ELEMENTS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=center, plane="BODY EQUATOR")[0]
@@ -147,9 +146,17 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         ring_stop = start + timedelta(days=math.ceil(period) + 1)
         ring = query(number, "VECTORS", start.isoformat(), ring_stop.isoformat(), f"{ring_minutes} m", **kw)[: ORBIT_POINTS + 1]
         entry = {"id": item["id"], "orbit": [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in ring]}
+        # 衛星の半径（Horizons の値。3つの軸の平均）。図で球として描く。
+        # 半径は「中心にした天体」についてだけ返るので、衛星を中心にした問い合わせを1回する
+        query(BODIES[conf["center"]][0], "VECTORS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=f"500@{number}", plane="BODY EQUATOR", units="KM-S")
+        radii_text = re.search(r"Center radii\s*:\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)", LAST_TEXT)
+        if radii_text:
+            entry["radius"] = round(sum(float(v) for v in radii_text.groups()) / 3 / 1000, 2)
         if item.get("name"):
             entry["name"] = item["name"]
         if not item.get("ring_only"):
+            # 位置を取る間隔（時間）：1周の35%以下で、いちばん長いもの。図では円に沿って補う
+            body_hours = next((h for h in (24, 12, 8, 6, 4, 3, 2, 1) if h <= period * 24 * 0.35), 1)
             path = query(number, "VECTORS", start.isoformat(), (end + timedelta(days=1)).isoformat(), f"{body_hours} h", **kw)
             entry["path"] = [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in path]
             entry["every"] = body_hours * 60 // minutes  # 探査機の通し番号で、何個おきか

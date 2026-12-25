@@ -6,6 +6,7 @@ import { destinationLabel } from './labels';
 const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 const DAY = 24 * 3600 * 1000;
 const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
+const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff' };
 const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', earth: '#5aa9ff', mars: '#e0694a', jupiter: '#d9a066', saturn: '#e6d08a', uranus: '#9ad8de', neptune: '#6f8dff' };
 
 /** 位置のデータがある機体か */
@@ -52,7 +53,7 @@ export function aroundPayload(craft: Spacecraft) {
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: '#cfd3e6', path: body.path, every: body.every, polar: true, orbit: body.orbit }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', radius: body.radius, path: body.path, every: body.every, polar: true, orbit: body.orbit }));
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
     const g = Math.min(t / body.every, body.path.length - 1.001), i = Math.floor(g), k = g - i;
@@ -97,8 +98,9 @@ export function aroundPayload(craft: Spacecraft) {
   };
   // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
   const NEAR = 20;
-  const flybys: number[] = [];
-  for (const body of data.bodies.filter((b: any) => b.path)) {
+  const passes: { t: number; name: string; first: boolean }[] = [];
+  for (const body of bodies.filter((b: any) => b.path)) {
+    const push = (t: number) => passes.push({ t, name: body.name, first: !passes.some((p) => p.name === body.name) });
     let best: { t: number; gap: number } | undefined;
     for (let i = 0; i < points.length - 1; i++) {
       const [a, b] = [points[i], points[i + 1]];
@@ -107,12 +109,13 @@ export function aroundPayload(craft: Spacecraft) {
         const at = bodyAt(body, t);
         const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1], (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k);
         if (gap < NEAR) { if (!best || gap < best.gap) best = { t, gap }; }
-        else if (best) { flybys.push(best.t); best = undefined; }
+        else if (best) { push(best.t); best = undefined; }
       }
     }
-    if (best) flybys.push(best.t);
+    if (best) push(best.t);
   }
-  flybys.sort((a, b) => a - b);
+  passes.sort((a, b) => a.t - b.t);
+  const flybys = passes.map((p) => p.t);
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
   return {
@@ -124,9 +127,9 @@ export function aroundPayload(craft: Spacecraft) {
     timed: true,
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
-    // 衛星のそばを初めて通るときは、その前後1.5日だけ再生をゆっくりにする
-    slows: flybys.length > 0 ? [{ at: flybys[0], span: perDay * 1.5, min: 0.002 }] : [],
-    flybyLabel: (() => { const b = data.bodies.find((x: any) => x.path); return b ? `${b.name ?? destinationLabel(b.id)}のそばを通過` : undefined; })(),
+    flybyNames: passes.map((p) => p.name),
+    // 衛星のそばを通るときは、その前後1.5日だけ再生をゆっくりにする（衛星ごとの初回は、さらにゆっくり）
+    slows: passes.map((p) => ({ at: p.t, span: perDay * 1.5, min: p.first ? 0.002 : 0.006 })),
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),

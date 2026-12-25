@@ -55,7 +55,7 @@ trajectory:
     step_minutes: 10
     bodies:
       - { id: titan, horizons: "606", name: タイタン }
-      - { id: enceladus, horizons: "602", name: エンケラドス, ring_only: true }
+      - { id: enceladus, horizons: "602", name: エンケラドス }
     rings: [74658, 136780]
     rings_source: s10
     closeup_from: 2017-04-24
