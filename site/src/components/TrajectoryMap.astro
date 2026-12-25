@@ -380,7 +380,9 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
       ctx.font = `bold ${12 * ratio}px sans-serif`;
       const craftW = ctx.measureText(data.name).width, lineH = 14 * ratio;
       // 探査機の名前：右上、だめなら左上・右下・左下（図の外にはみ出さない場所）
-      const craftSpots = [[sx + 9 * ratio, sy - 12 * ratio], [sx - 9 * ratio - craftW, sy - 12 * ratio], [sx + 9 * ratio, sy + 14 * ratio], [sx - 9 * ratio - craftW, sy + 14 * ratio]];
+      const craftSize = (mode3d ? 2.4 : 1.4) * ratio; // 探査機の絵の大きさ（実際の縮尺とは関係なく、見やすい大きさ）
+      const pad = 4 * ratio + 9 * craftSize;
+      const craftSpots = [[sx + pad, sy - 12 * ratio], [sx - pad - craftW, sy - 12 * ratio], [sx + pad, sy + 14 * ratio], [sx - pad - craftW, sy + 14 * ratio]];
       const craftAt = craftSpots.find(([x, y]) => x >= 2 && x + craftW <= w - 2 && y - lineH / 2 >= 2 && y + lineH / 2 <= h - 2) ?? craftSpots[0];
       placed.push([craftAt[0] - 2 * ratio, craftAt[1] - lineH / 2, craftAt[0] + craftW + 2 * ratio, craftAt[1] + lineH / 2]);
       // 惑星
@@ -429,8 +431,24 @@ const { id, name, sourceNo, more, around, next } = Astro.props;
         ctx.lineTo(sx + Math.cos(heading + 2.5) * tip, sy + Math.sin(heading + 2.5) * tip);
         ctx.lineTo(sx + Math.cos(heading - 2.5) * tip, sy + Math.sin(heading - 2.5) * tip);
         ctx.closePath();
-      } else ctx.arc(sx, sy, 4 * ratio, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fill();
+      } else {
+        // 探査機の絵：おわん形のアンテナ、本体、横にのびる棒、下の噴射口
+        const u = craftSize;
+        ctx.save();
+        ctx.translate(sx, sy); ctx.rotate(-0.45);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
+        ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); // 棒
+        ctx.moveTo(0, -6 * u); ctx.lineTo(0, -9.5 * u); // アンテナの先
+        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-7.5 * u, -6 * u); ctx.quadraticCurveTo(0, 1.5 * u, 7.5 * u, -6 * u); ctx.closePath(); ctx.fill(); // アンテナ
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#e8c873'; ctx.fillRect(-3 * u, -3 * u, 6 * u, 8.5 * u); // 本体
+        ctx.fillStyle = '#9aa3ad';
+        ctx.beginPath(); ctx.moveTo(-1.6 * u, 5.5 * u); ctx.lineTo(1.6 * u, 5.5 * u); ctx.lineTo(3 * u, 9 * u); ctx.lineTo(-3 * u, 9 * u); ctx.closePath(); ctx.fill(); // 噴射口
+        ctx.restore();
+        ctx.fillStyle = '#ffffff';
+      }
       ctx.shadowBlur = 0;
       ctx.font = `bold ${12 * ratio}px sans-serif`;
       ctx.fillText(data.name, craftAt[0], craftAt[1]);
