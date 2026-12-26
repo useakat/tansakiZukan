@@ -594,3 +594,6 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 
 /* 探査機上の視点（窓わくあり）：PC では、日付とできごとの一覧を窓の内側へずらす */
 @media (min-width: 761px) { .trajectory.riding .trajectory-date, .trajectory.riding .trajectory-elapsed, .trajectory.riding .trajectory-events { transform: translate(46px, 40px); } }
+/* できごとの一覧：押すと、そのできごとの少し前に戻る */
+.trajectory-events button { all: unset; cursor: pointer; pointer-events: auto; }
+.trajectory-events button:hover, .trajectory-events button:focus-visible { text-decoration: underline; color: var(--text); }

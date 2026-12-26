@@ -77,11 +77,19 @@ export function aroundPayload(craft: Spacecraft) {
   const perDay = Math.round(1 / stepDays);
   // slow：その前後だけ再生をゆっくりにする見せ場（位置のある衛星のそばを通るとき、環のすきまをくぐるとき）。
   // span は前後の長さ、min はいちばん遅い所での速さの割合
-  type Stop = { at: number; slow?: { span: number; min: number; rings?: boolean }; plume?: string };
+  type Stop = { at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string };
   const eventAt = (label: string, day0: number): Stop => {
     if (day0 + perDay >= lastT) return { at: lastT };
     const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
     const body = bodies.find((b: any) => label.includes(b.name));
+    // 切り離した子機と衛星の名前が両方あれば、子機がその衛星に着いた時刻（距離が縮まらなくなる所）。
+    // その前の半日は再生をゆっくりにして、探査機カメラで子機を追う
+    const probe = (data.probes ?? []).find((item: any) => item.name && label.includes(item.name));
+    if (probe && body?.path) {
+      const far = probe.path.map((p: number[], n: number) => { const m = bodyAt(body, probe.from + n); return Math.hypot(p[0] - m[0], p[1] - m[1]); });
+      const least = Math.min(...far), n = far.findIndex((d: number) => d <= least + 0.3);
+      return { at: Math.min(probe.from + n, lastT), slow: { span: perDay * 0.5, min: 0.004, lead: true }, probe: probe.name };
+    }
     if (!body && inDay.length > 0 && data.rings) {
       // その日に環より内側まで近づくなら、いちばん近づいた時刻
       const dist = (p: number[]) => Math.hypot(p[1], p[2], p[3] ?? 0);
@@ -150,6 +158,15 @@ export function aroundPayload(craft: Spacecraft) {
     }
     if (from !== undefined && to !== undefined) slows.push({ from: Math.round(from * 10) / 10, to: Math.round(to * 10) / 10, mid: Math.max(from, Math.min(to, pass.t)), name: pass.name }); // mid：いちばん近づく時刻
   }
+  // 子機が衛星に着いて終わるとき：図では衛星を環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
+  // 最後の2日で、子機の高さを少しずつ面へ寄せて、衛星の絵の所に着くようにする
+  const landed = (probe: any): number[][] => {
+    const end = probe.path.length - 1, lastP = probe.path[end];
+    const target = bodies.find((b: any) => { if (!b.path) return false; const m = bodyAt(b, probe.from + end); return Math.hypot(lastP[0] - m[0], lastP[1] - m[1]) < 10; });
+    if (!target) return probe.path;
+    const ramp = perDay * 2;
+    return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lastP[2] * w) * 100) / 100]; });
+  };
   const flybys = passes.map((p) => p.t);
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
@@ -171,7 +188,7 @@ export function aroundPayload(craft: Spacecraft) {
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
     planets: bodies,
-    probes: (data.probes ?? []).map((probe: any) => ({ name: probe.name ?? probe.id, from: probe.from, path: probe.path, note: conf.probes?.find((item: any) => item.id === probe.id)?.note })), // 途中で切り離した子機（切り離しから終わりまでの位置）
+    probes: (data.probes ?? []).map((probe: any) => ({ name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: conf.probes?.find((item: any) => item.id === probe.id)?.note })), // 途中で切り離した子機（切り離しから終わりまでの位置）
     seconds: 100, // ×1 で、最初から最後までにかける秒数
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
     viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ
@@ -179,6 +196,6 @@ export function aroundPayload(craft: Spacecraft) {
     events: (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
-      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume }; }),
+      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe }; }),
   };
 }

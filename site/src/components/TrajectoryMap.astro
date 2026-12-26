@@ -66,7 +66,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 <script>
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
-  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean }; plume?: string }[];
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
@@ -209,6 +209,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       let factor = 1;
       for (const { at: t, slow } of slows) {
         const x = Math.abs(f - t) / slow!.span;
+        if (slow!.lead && f > t) continue; // できごとの前だけゆっくりにする見せ場
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
       return (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
@@ -364,6 +365,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const on = coming ? gap < 20000 / (data.unitKm ?? 1000) : Boolean(passed) && gap < body.radius * dotAt;
           if (on && gap < bestGap) { bestGap = gap; track = unit(to); }
         }
+        // 切り離した子機が着くできごとの前は、着くまで、その子機を追う
+        const landing = data.events.find((event) => event.probe && event.slow && at >= event.at - event.slow.span && at <= event.at);
+        const probe = landing && data.probes?.find((item) => item.name === landing.probe);
+        if (probe) {
+          const g = Math.max(0, Math.min(probe.path.length - 1, at - probe.from)), i = Math.min(probe.path.length - 2, Math.floor(g)), f = g - i;
+          const to = probe.path[i].map((v, n) => v + (probe.path[i + 1][n] - v) * f - here[n]);
+          if (Math.hypot(...to) > 1e-6) track = unit(to);
+        }
       }
       if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
       // 環のすきまをくぐる見せ場では、中心の天体と環の中間を見る（前後でなめらかに向きを移す）。
@@ -472,11 +481,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
 
     // 探査機を追う視点のとき、右上に小さく出す「探査機カメラ」の窓の場所
-    // 小窓の場所は中身で決まる：「探査機カメラ」は左下（せまい画面では、右下の視点ボタンに重ならないよう、その上）、
-    // 入れ替えたときの「探査機を追う」は右上
+    // 小窓の場所は中身で決まる：「探査機カメラ」は右上、
+    // 入れ替えたときの「探査機を追う」は左下（せまい画面では、右下の視点ボタンに重ならないよう、その上）
     const pipBox = (w: number, h: number, ratio: number) => {
       const pw = Math.round(Math.max(118 * ratio, w * 0.3)), ph = Math.round(pw * 0.72);
-      if (swapped) return { x: w - pw - 8 * ratio, y: 8 * ratio, pw, ph };
+      if (!swapped) return { x: w - pw - 8 * ratio, y: 8 * ratio, pw, ph };
       return { x: 8 * ratio, y: h - ph - (w < 560 * ratio ? 46 : 8) * ratio, pw, ph };
     };
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
@@ -1012,7 +1021,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (pass) {
         const text = `${pass.name}フライバイ`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
+        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
         const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
         ctx.globalAlpha = lit;
         ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
@@ -1025,7 +1034,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const slowBy = (last / FULL_SECONDS) / Math.max(1e-9, pace(at));
       if (playing && slowBy >= 1.5) {
         const digits = 10 ** Math.max(0, Math.floor(Math.log10(slowBy)) - 1), text = `1/${Math.round(slowBy / digits) * digits} スロー再生`; // 上から2けたに丸める
-        const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + (pass ? 32 * ratio : 0);
+        const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + (pass ? 32 * ratio : 0);
         ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw;
         ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
@@ -1038,7 +1047,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
         const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown && !swapped ? pipBox(w, h, ratio).y - 8 * ratio : h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
+        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown && swapped ? pipBox(w, h, ratio).y - 8 * ratio : h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
       }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
@@ -1067,7 +1076,16 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const when = document.createElement('time');
           when.dateTime = event.date;
           when.textContent = dateText(event.date);
-          item.append(when, ` ${event.label}`);
+          // 押すと、そのできごとの少し前（いまの速さで約3秒前）に戻る
+          const back = document.createElement('button');
+          back.type = 'button'; back.title = 'このできごとの少し前に戻る';
+          back.append(when, ` ${event.label}`);
+          back.addEventListener('click', () => {
+            let t = event.at;
+            for (let n = 0; n < 150 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
+            endHold(); at = t; endedAt = -1e9; aimCamera(1); show(); kick();
+          });
+          item.append(back);
           return item;
         }));
       }
