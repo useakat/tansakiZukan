@@ -21,6 +21,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   <div class="trajectory-clock">
     <p class="trajectory-date" aria-live="off"></p>
     <p class="trajectory-elapsed"></p>
+    <p class="trajectory-info" aria-live="off"><span class="trajectory-info-pass"></span><span class="trajectory-info-far"></span><span class="trajectory-info-slow"></span></p>
   </div>
   <div class="trajectory-view">
     <canvas aria-label={around ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
@@ -151,7 +152,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const viewsBox = root.querySelector<HTMLElement>('.trajectory-views');
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
-    const endHold = () => { holdUntil = 0; holdEvent = undefined; banner.hidden = true; };
+    let earlyEvent: Payload['events'][number] | undefined; // 手前から名前を出している見せ場
+    const endHold = () => { holdUntil = 0; holdEvent = undefined; earlyEvent = undefined; banner.hidden = true; };
+    // せまい画面では、視点のボタン・フライバイの表示・距離・できごとの名前を、図の外に出す
+    const narrowQuery = window.matchMedia('(max-width: 760px)');
+    const isNarrow = () => narrowQuery.matches;
+    const infoPass = root.querySelector<HTMLElement>('.trajectory-info-pass')!, infoFar = root.querySelector<HTMLElement>('.trajectory-info-far')!, infoSlow = root.querySelector<HTMLElement>('.trajectory-info-slow')!;
+    let hud = { pass: '', far: '', slow: '' }; // 図の外に出す文字（描くたびに決める）
+    const closest = new Map<object, { t: number; gap: number }>(); // 通過ごとの、いちばん近づいた時刻と表面までの距離
 
     const lerp = (path: number[][], f: number) => {
       const i = Math.max(0, Math.min(Math.floor(f), path.length - 2));
@@ -502,7 +510,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const pipBox = (w: number, h: number, ratio: number) => {
       const pw = Math.round(Math.max(118 * ratio, w * 0.3)), ph = Math.round(pw * 0.72);
       if (!swapped) return { x: w - pw - 8 * ratio, y: 8 * ratio, pw, ph };
-      return { x: 8 * ratio, y: h - ph - (w < 560 * ratio ? 46 : 8) * ratio, pw, ph };
+      return { x: 8 * ratio, y: h - ph - (!isNarrow() && w < 560 * ratio ? 46 : 8) * ratio, pw, ph };
     };
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
     let pipShown = false;
@@ -1034,46 +1042,59 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 衛星のすぐそばを通る前後（立体の図で前後1秒ずつ）は、右上に「○○フライバイ」と出す。再生中は点滅する
       const lead = (last / FULL_SECONDS) * speed * (mode3d ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
       let passTall = 0; // フライバイの表示が使った高さ（スロー再生の表示を、その下へずらす）
+      const narrow = isNarrow();
+      hud = { pass: '', far: '', slow: '' };
       const pass = data.slows?.find((s) => at >= s.from - lead && at <= s.to + lead);
       if (pass) {
-        // その衛星の表面までの距離も出す
-        const moon = data.planets.find((planet) => planet.name === pass.name), mAt = moon && bodyPos(moon, at), cAt = craftPos(at);
-        const high = mAt && data.unitKm ? Math.max(0, Math.hypot(mAt[0] - cAt[0], mAt[1] - cAt[1], (mAt[2] ?? 0) - (cAt[2] ?? 0)) - (moon!.radius ?? 0)) * data.unitKm : undefined;
+        // その衛星の表面までの距離も出す。いちばん近づいた後は、そのときの距離（最接近距離）を出したままにする
+        const moon = data.planets.find((planet) => planet.name === pass.name);
+        const highAt = (t: number) => { const m = moon && bodyPos(moon, t), c = craftPos(t); return m ? Math.max(0, Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon!.radius ?? 0)) : Infinity; };
+        let least = closest.get(pass);
+        if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); }
+        const reached = at >= least.t;
+        const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
         const highText = high === undefined || high > 1e5 ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
+        const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
         const text = `${pass.name}フライバイ`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
-        ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
-        const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
-        ctx.globalAlpha = lit;
-        ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
-        ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 12 * ratio;
-        ctx.beginPath(); ctx.moveTo(bx + bh / 2, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, bh / 2); ctx.arcTo(bx + bw, by + bh, bx, by + bh, bh / 2); ctx.arcTo(bx, by + bh, bx, by, bh / 2); ctx.arcTo(bx, by, bx + bw, by, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.shadowBlur = 0; ctx.fillStyle = '#ffd866'; ctx.fillText(text, bx + 11 * ratio, by + bh / 2 + 1 * ratio);
-        ctx.globalAlpha = 1;
-        passTall = 32 * ratio;
-        if (highText) {
-          // 表面までの距離は、名前の下に大きな字で出す（点滅させない）
-          const small = '表面まで', big = `約${highText}`, dy = by + bh + 6 * ratio, dh = 34 * ratio;
-          ctx.font = `bold ${11 * ratio}px sans-serif`; const sw = ctx.measureText(small).width;
-          ctx.font = `bold ${22 * ratio}px sans-serif`; const gw = ctx.measureText(big).width;
-          const dw = sw + gw + 28 * ratio, dx = w - inset - dw;
-          ctx.fillStyle = 'rgba(8, 12, 28, 0.82)'; ctx.strokeStyle = 'rgba(255, 216, 102, 0.6)'; ctx.lineWidth = 1 * ratio;
-          ctx.beginPath(); ctx.moveTo(dx + 10 * ratio, dy); ctx.arcTo(dx + dw, dy, dx + dw, dy + dh, 10 * ratio); ctx.arcTo(dx + dw, dy + dh, dx, dy + dh, 10 * ratio); ctx.arcTo(dx, dy + dh, dx, dy, 10 * ratio); ctx.arcTo(dx, dy, dx + dw, dy, 10 * ratio); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.fillText(big, dx + sw + 18 * ratio, dy + dh / 2 + 1 * ratio);
-          ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(small, dx + 10 * ratio, dy + dh / 2 + 2 * ratio);
-          passTall += dh + 6 * ratio;
+        hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
+        if (!narrow) {
+          ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
+          const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
+          ctx.globalAlpha = lit;
+          ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
+          ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 12 * ratio;
+          ctx.beginPath(); ctx.moveTo(bx + bh / 2, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, bh / 2); ctx.arcTo(bx + bw, by + bh, bx, by + bh, bh / 2); ctx.arcTo(bx, by + bh, bx, by, bh / 2); ctx.arcTo(bx, by, bx + bw, by, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.fillStyle = '#ffd866'; ctx.fillText(text, bx + 11 * ratio, by + bh / 2 + 1 * ratio);
+          ctx.globalAlpha = 1;
+          passTall = 32 * ratio;
+          if (highText) {
+            // 距離は、名前の下に大きな字で出す（点滅させない）
+            const dy = by + bh + 6 * ratio, dh = 34 * ratio;
+            ctx.font = `bold ${11 * ratio}px sans-serif`; const sw = ctx.measureText(small).width;
+            ctx.font = `bold ${22 * ratio}px sans-serif`; const gw = ctx.measureText(big).width;
+            const dw = sw + gw + 28 * ratio, dx = w - inset - dw;
+            ctx.fillStyle = 'rgba(8, 12, 28, 0.82)'; ctx.strokeStyle = 'rgba(255, 216, 102, 0.6)'; ctx.lineWidth = 1 * ratio;
+            ctx.beginPath(); ctx.moveTo(dx + 10 * ratio, dy); ctx.arcTo(dx + dw, dy, dx + dw, dy + dh, 10 * ratio); ctx.arcTo(dx + dw, dy + dh, dx, dy + dh, 10 * ratio); ctx.arcTo(dx, dy + dh, dx, dy, 10 * ratio); ctx.arcTo(dx, dy, dx + dw, dy, 10 * ratio); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.fillText(big, dx + sw + 18 * ratio, dy + dh / 2 + 1 * ratio);
+            ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(small, dx + 10 * ratio, dy + dh / 2 + 2 * ratio);
+            passTall += dh + 6 * ratio;
+          }
         }
       }
       // 見せ場で再生をゆっくりにしているあいだは、右上（フライバイの表示があればその下）に「1/100 スロー再生」と出す
       const slowBy = (last / FULL_SECONDS) / Math.max(1e-9, pace(at));
       if (playing && slowBy >= 1.5) {
         const digits = 10 ** Math.max(0, Math.floor(Math.log10(slowBy)) - 1), text = `1/${Math.round(slowBy / digits) * digits} スロー再生`; // 上から2けたに丸める
-        const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + passTall;
-        ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw;
-        ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
-        ctx.beginPath(); ctx.moveTo(bx + bh / 2, top); ctx.arcTo(bx + bw, top, bx + bw, top + bh, bh / 2); ctx.arcTo(bx + bw, top + bh, bx, top + bh, bh / 2); ctx.arcTo(bx, top + bh, bx, top, bh / 2); ctx.arcTo(bx, top, bx + bw, top, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.fillText(text, bx + 9 * ratio, top + bh / 2 + 1 * ratio);
+        hud.slow = text;
+        if (!narrow) {
+          const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + passTall;
+          ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw;
+          ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
+          ctx.beginPath(); ctx.moveTo(bx + bh / 2, top); ctx.arcTo(bx + bw, top, bx + bw, top + bh, bh / 2); ctx.arcTo(bx + bw, top + bh, bx, top + bh, bh / 2); ctx.arcTo(bx, top + bh, bx, top, bh / 2); ctx.arcTo(bx, top, bx + bw, top, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.fillText(text, bx + 9 * ratio, top + bh / 2 + 1 * ratio);
+        }
       }
       // 立体の図：視点が探査機からどれだけ離れているかと、標準に対する倍率（左下）
       if (cam && data.unitKm) {
@@ -1081,7 +1102,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
         const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown && swapped ? pipBox(w, h, ratio).y - 8 * ratio : h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
+        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown && swapped ? pipBox(w, h, ratio).y - 8 * ratio : h - (!isNarrow() && w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
       }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
@@ -1137,6 +1158,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       zoomOut.disabled = mode3d ? ride || zoom3d >= ZOOM_FAR * 0.99 : manualView !== undefined && manualView >= MAX_VIEW * 0.999;
       zoomAuto.setAttribute('aria-pressed', String(mode3d ? Math.abs(zoom3d - 1) < 0.01 : manualView === undefined));
       draw();
+      // せまい画面：フライバイの名前・スロー再生と、距離を、図の上（日付の右）に出す
+      if (infoPass.textContent !== hud.pass) infoPass.textContent = hud.pass;
+      if (infoSlow.textContent !== hud.slow) infoSlow.textContent = hud.slow;
+      if (infoFar.textContent !== hud.far) infoFar.textContent = hud.far;
     };
 
     const frame = (now: number) => {
@@ -1164,7 +1189,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           banner.querySelector('small')!.textContent = dateText(crossed.date);
           banner.querySelector('b')!.textContent = crossed.label;
           banner.hidden = false;
+          earlyEvent = undefined;
         } else if (at >= last) setPlaying(false);
+        else {
+          // 環のすきまをくぐる見せ場は、ゆっくりになりはじめる所（天体に近づいた所）から、名前を出しておく
+          const early = slows.find((event) => event.slow!.rings && at >= event.at - event.slow!.span && at < event.at);
+          if (early && early !== earlyEvent) {
+            earlyEvent = early;
+            banner.querySelector('small')!.textContent = dateText(early.date);
+            banner.querySelector('b')!.textContent = early.label;
+            banner.classList.remove('top'); // 下に出す（上は、できごとの一覧に重なる）
+            banner.hidden = false;
+          } else if (!early && earlyEvent) { earlyEvent = undefined; banner.hidden = true; }
+        }
       }
       const want = wantView(at);
       // 縮尺は倍率でなめらかに変える（大きく引くときも、同じ調子で動く）

@@ -597,3 +597,20 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 /* できごとの一覧：押すと、そのできごとの少し前に戻る */
 .trajectory-events button { all: unset; cursor: pointer; pointer-events: auto; }
 .trajectory-events button:hover, .trajectory-events button:focus-visible { text-decoration: underline; color: var(--text); }
+/* せまい画面：フライバイの表示と距離は日付の右、視点のボタンとできごとの名前は図の下（どれも図の外） */
+.trajectory-info { display: none; }
+@media (max-width: 760px) {
+  .trajectory-clock { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; min-height: 4rem; align-content: center; }
+  .trajectory-elapsed { white-space: nowrap; }
+  .trajectory-date, .trajectory-elapsed { grid-column: 1; }
+  .trajectory-info { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; grid-column: 2; grid-row: 1 / span 2; margin: 0; text-align: right; line-height: 1.3; }
+  .trajectory-info-pass { font-size: 0.74rem; font-weight: 700; color: var(--gold); }
+  .trajectory-info-slow { font-size: 0.68rem; color: var(--muted); }
+  .trajectory-info-far { font-size: 1.05rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+  .trajectory-view { background: none; overflow: visible; border-radius: 0; display: flex; flex-direction: column; }
+  .trajectory-view .trajectory-banner { order: 2; }
+  .trajectory-view canvas { border-radius: 12px; background: radial-gradient(circle at 50% 50%, #141c40, #05070f 80%); }
+  .trajectory-views { position: static; justify-content: flex-end; margin-top: 6px; }
+  .trajectory-banner, .trajectory-banner.top { position: static; margin: 6px auto 0; min-height: 4.4rem; box-sizing: border-box; }
+  .trajectory-banner[hidden] { display: block; visibility: hidden; }
+}
