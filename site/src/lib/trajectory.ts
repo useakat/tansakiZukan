@@ -211,14 +211,16 @@ export function aroundPayload(craft: Spacecraft) {
         const day0 = Math.round((new Date(String(photo.date)).getTime() - startAt) / DAY / stepDays);
         const body = photo.near ? bodies.find((b: any) => b.skin === photo.near) : undefined;
         let at = day0;
-        if (body?.path) { let least = Infinity; for (let t = day0; t < day0 + perDay; t += 0.25) { const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); if (g < least) { least = g; at = t; } } }
+        if (photo.time) { const [hh, mm] = String(photo.time).split(':').map(Number); at = day0 + (hh * 60 + mm) / (stepDays * 1440); }
+        else if (body?.path) { let least = Infinity; for (let t = day0; t < day0 + perDay; t += 0.25) { const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); if (g < least) { least = g; at = t; } } }
         // できごとと同じ日に撮った写真は、できごとの名前が出るときに一緒に出す
         // （環のすきまへの突入は、名前を手前から出すので、その出はじめ。クライアントの EARLY と同じ割合）
         const event = events.find((item: any) => item.date === String(photo.date));
         // lead_minutes があれば、できごとのその分だけ前に、写真だけで出す
         const lead = Number(photo.lead_minutes ?? 0) / (stepDays * 1440);
         if (event) at = (event.slow?.rings ? event.at - event.slow.span * 0.1 : event.at) - lead;
-        return { event: lead ? undefined : event?.label, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
+        const aim = bodies.find((b: any) => b.skin === (photo.target ?? photo.near));
+        return { event: lead ? undefined : event?.label, target: aim?.name, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
       .sort((a: any, b: any) => a.at - b.at),

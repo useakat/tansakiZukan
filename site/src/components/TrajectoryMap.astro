@@ -72,7 +72,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -155,6 +155,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const viewsBox = root.querySelector<HTMLElement>('.trajectory-views');
     const EARLY = 0.1; // 環のすきまへの突入で、名前を出しはじめる所（ゆっくり進む範囲の何割手前か。くぐる約20分前）
     let holdFrom = 0; // 止まりはじめた時刻
+    // 写真を撮る演出：探査機カメラを天体へ向ける（turn ミリ秒）→ フラッシュ → 写真を出して再生を止める
+    let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; look: number[]; shown: boolean } | undefined;
+    const TURN_MS = 1500, FLASH_UP = 110, FLASH_DOWN = 500;
+    const flashOf = (now: number) => {
+      if (!shoot) return 0;
+      const t = now - shoot.from - shoot.turn;
+      return t < 0 ? 0 : t < FLASH_UP ? t / FLASH_UP : Math.max(0, 1 - (t - FLASH_UP) / FLASH_DOWN);
+    };
+    // 太陽の向き（中心の天体から見た向き。長さ1）
+    const sunAt = (t: number) => {
+      const path = data.sun?.path;
+      if (!path || path.length === 0) return undefined;
+      const k = Math.max(0, Math.min(path.length - 1, t / data.sun!.every)), i = Math.max(0, Math.min(path.length - 2, Math.floor(k))), f = k - i;
+      const a = path[i], b = path[i + 1] ?? a, v = a.map((x, n) => x + (b[n] - x) * f), len = Math.hypot(...v) || 1;
+      return v.map((x) => x / len);
+    };
     let spinning = false; // 環のすきまをくぐる所で止まって、探査機カメラが1周しているか
     const SPIN_SECONDS = 8; // その1周にかける秒数
     // できごとの名前を出す（一覧に足す）時刻：環のすきまへの突入は、くぐる少し前
@@ -165,7 +181,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     let showPhotos = true, photosLoaded = false, pausePhoto = false;
     photoBox.addEventListener('click', () => setPlaying(true));
     const photoUrl = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
-    const endHold = () => { holdUntil = 0; holdEvent = undefined; spinning = false; banner.hidden = true; photoBox.hidden = true; };
+    const endHold = () => { holdUntil = 0; holdEvent = undefined; spinning = false; shoot = undefined; banner.hidden = true; photoBox.hidden = true; };
     // せまい画面では、視点のボタン・フライバイの表示・距離・できごとの名前を、図の外に出す
     const narrowQuery = window.matchMedia('(max-width: 760px)');
     const isNarrow = () => narrowQuery.matches;
@@ -458,6 +474,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // そのためカメラは、いつも進む向きの真横を向く。天体のある側へ回すが、前寄り・後ろ寄りの天体は追えない
     const TILT = 0; // 前後へ傾けられる限度（角度のサイン）。0 は傾けない
     const rideLook = () => {
+      // 写真を撮るときは、写す天体へまっすぐ向ける（このときだけは、機体の向きの決まりを外す）。写真を出しているあいだも向けたまま
+      if (shoot) {
+        const body = shoot.photo.target ? data.planets.find((item) => item.name === shoot!.photo.target) : undefined;
+        const m = body ? bodyPos(body, at) : [0, 0, 0], here = craftPos(at);
+        if (m) {
+          const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - (here[2] ?? 0)];
+          if (Math.hypot(...to) > 1e-6) {
+            const dir = unit(to), p = Math.max(0, Math.min(1, (performance.now() - shoot.from) / Math.max(1, shoot.turn * 0.8))), ease = p * p * (3 - 2 * p);
+            const total = Math.acos(Math.max(-1, Math.min(1, shoot.look[0] * dir[0] + shoot.look[1] * dir[1] + shoot.look[2] * dir[2])));
+            return turnToward(shoot.look, dir, total * ease, camUp);
+          }
+        }
+      }
       if (rideFree) return rideDir; // 衛星を追っているあいだ
       const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
       const side = unit(ridePerp.map((x, i) => x - camF[i] * e));
@@ -559,7 +588,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (!w || !h) return;
       const ratio = w / canvas.clientWidth;
       pipShown = mode3d && viewMode === 'follow';
-      if (!pipShown) { paint(ctx, w, h, ratio, false); return; }
+      const flash = () => {
+        const f = flashOf(performance.now());
+        if (f > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${0.92 * f})`; ctx.fillRect(0, 0, w, h); }
+      };
+      if (!pipShown) { paint(ctx, w, h, ratio, false); flash(); return; }
       // 探査機を追う視点：同じ場面を「追う視点」と「探査機カメラ」の2通りで描き、片方を右上の小窓に重ねる
       const big = swapped ? 'ride' : 'follow', small = swapped ? 'follow' : 'ride';
       const { x, y, pw, ph } = pipBox(w, h, ratio);
@@ -575,6 +608,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (swapped) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph); }
       ctx.font = `bold ${10 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillText(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x + 6 * ratio, y + ph - 5 * ratio);
+      flash();
     };
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       const cx = w / 2, cy = h / 2;
@@ -739,6 +773,37 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.drawImage(globe, x - r, y - r, r * 2, r * 2);
         ctx.restore();
       };
+      // 立体の図の光と影：太陽のある側を明るく、反対側を暗くする（昼と夜の境は、見る向きによって三日月や半月の形になる）。
+      // 太陽の向きがない図では、左上が明るい決まった陰影
+      const lightDir = cam ? sunAt(at) : undefined;
+      const shadeBall = (x: number, y: number, r: number, where: number[], soft: number) => {
+        if (!cam || !lightDir) {
+          const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+          shade.addColorStop(0, `rgba(255,255,255,${soft})`); shade.addColorStop(0.55, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(20, 15, 15, 0.6)');
+          ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          return;
+        }
+        const vf = unit([where[0] - cam.pos[0], where[1] - cam.pos[1], (where[2] ?? 0) - cam.pos[2]]);
+        const vr0 = cross(vf, cam.up), vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
+        const sr = dot(lightDir, vr), su = dot(lightDir, vu), sz = -dot(lightDir, vf); // 太陽の向きの、図の上での [右, 上, 手前]
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(Math.atan2(-su, sr)); // +x が太陽の側
+        // ふちを少し暗く
+        const limb = ctx.createRadialGradient(0, 0, r * 0.55, 0, 0, r);
+        limb.addColorStop(0, 'rgba(0,0,0,0)'); limb.addColorStop(1, 'rgba(10, 8, 16, 0.4)');
+        ctx.fillStyle = limb; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        // 夜の側：太陽と反対の半分に、昼と夜の境（だ円）までを足すか引くかした形。境は、少しずつずらして重ねてぼかす
+        for (let n = 0; n < 9; n++) {
+          const shift = (n / 8 - 0.5) * 0.3, alpha = 0.17;
+          const edge = Math.max(-1, Math.min(1, sz + shift));
+          ctx.beginPath();
+          ctx.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+          ctx.ellipse(0, 0, Math.max(0.001, r * Math.abs(edge)), r, 0, -Math.PI / 2, Math.PI / 2, edge > 0);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(4, 5, 14, ${alpha})`; ctx.fill();
+        }
+        ctx.restore();
+      };
       const body = () => {
         if (!data.center || origin[3]) return;
         const [bx, by] = origin, r = Math.max(3 * ratio, data.center.radius * scale);
@@ -746,11 +811,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (tex && r > 6 * ratio) {
           // 地図を貼り、立体の図では光と影を重ねる
           wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0]);
-          if (mode3d) {
-            const shade = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.35, r * 0.1, bx, by, r);
-            shade.addColorStop(0, 'rgba(255,255,255,0.28)'); shade.addColorStop(0.55, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(40, 30, 10, 0.6)');
-            ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
-          }
+          if (mode3d) shadeBall(bx, by, r, [0, 0, 0], 0.28);
           return;
         }
         if (mode3d) {
@@ -762,9 +823,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       };
       // 太陽の方角（天体のまわりを回る図）：太陽はとても遠いので、方角だけで描く。大きさは実際より大きい
       if (data.sun && data.sun.path.length > 0) {
-        const k = Math.max(0, Math.min(data.sun.path.length - 1, at / data.sun.every)), i0 = Math.min(data.sun.path.length - 2, Math.floor(k)), f = k - i0;
-        const a = data.sun.path[Math.max(0, i0)], b = data.sun.path[Math.max(0, i0) + 1] ?? a;
-        const len = Math.hypot(...a.map((v, n) => v + (b[n] - v) * f)) || 1, dir = a.map((v, n) => (v + (b[n] - v) * f) / len);
+        const dir = sunAt(at)!;
         const glow = (x: number, y: number, r: number) => {
           const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
           halo.addColorStop(0, 'rgba(255, 236, 170, 0.9)'); halo.addColorStop(0.25, 'rgba(255, 216, 102, 0.35)'); halo.addColorStop(1, 'rgba(255, 216, 102, 0)');
@@ -894,9 +953,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit([-mp[0], -mp[1], 0])); // 経度0度の面を、中心の天体のほうへ向ける
         }
         // 光と影：左上が明るく、ふちが暗い
-        const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-        shade.addColorStop(0, 'rgba(255,255,255,0.5)'); shade.addColorStop(0.5, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(10, 8, 20, 0.62)');
-        ctx.fillStyle = shade; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        if (cam && lightDir) shadeBall(x, y, r, [mp3[0], mp3[1], mp3[2] ?? 0], 0.5);
+        else {
+          const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+          shade.addColorStop(0, 'rgba(255,255,255,0.5)'); shade.addColorStop(0.5, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(10, 8, 20, 0.62)');
+          ctx.fillStyle = shade; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
         ctx.restore();
         if (planet.skin === 'titan') { // 大気のうすい青いふち
           ctx.strokeStyle = 'rgba(130, 160, 255, 0.45)'; ctx.lineWidth = Math.max(1, r * 0.035);
@@ -1245,7 +1307,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // クリックを処理した時刻が、次の描画の時刻より後になることがある。そのとき経過時間が負にならないよう 0 で止める
       const dt = Math.max(0, Math.min((now - previous) / 1000, 0.1));
       previous = now;
-      if (playing && holdUntil) {
+      if (playing && shoot) {
+        // 写真を撮る演出のあいだは、時刻を止める。カメラが向いて、フラッシュがいちばん明るくなったところで写真を出し、再生を止める
+        if (!shoot.shown && now >= shoot.from + shoot.turn + FLASH_UP) { shoot.shown = true; photoBox.hidden = false; pausePhoto = true; }
+      } else if (playing && holdUntil) {
         if (mode3d) aimCamera(Math.min(1, dt * 3)); // 止まっているあいだも、カメラは見せたい天体のほうへ寄っていく
         if (now >= holdUntil) { endHold(); if (at >= last) setPlaying(false); }
       } else if (playing) {
@@ -1263,12 +1328,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const gapAt = mode3d ? slows.find((item) => item.slow!.rings && item.at > before && item.at <= at) : undefined;
         const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity, gapAt ? gapAt.at : Infinity);
         const putPhoto = (photo: NonNullable<Payload['photos']>[number]) => {
-          pausePhoto = true; // 写真を出したら、再生を止める（▶ か写真を押すと続きから）
+          // すぐには出さず、撮る演出（探査機カメラを天体へ向ける → フラッシュ）のあとに出す。カメラを向けるのは、探査機カメラが見えているときだけ
+          const look = rideLook();
+          shoot = { photo, from: now, turn: mode3d && viewMode === 'follow' ? TURN_MS : 250, look, shown: false };
           photoBox.querySelector('img')!.src = photoUrl(photo.file);
           photoBox.querySelector('img')!.alt = photo.caption;
           photoBox.querySelector('b')!.textContent = photo.caption;
           photoBox.querySelector('small')!.textContent = `${dateText(photo.date)} 撮影　${photo.credit}　｜　▶ か写真を押すと続きを再生`;
-          photoBox.hidden = false;
         };
         if (event && showAt(event) === first) {
           // できごと：その場所で少し止まって、名前を大きく出す（名前を出すのは、この1回だけ）
@@ -1295,7 +1361,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const want = wantView(at);
       // 縮尺は倍率でなめらかに変える（大きく引くときも、同じ調子で動く）
       const next = Math.abs(Math.log(want / view)) < 0.002 ? want : view * Math.exp(Math.log(want / view) * Math.min(1, dt * 3));
-      const fading = now < glowUntil || (Boolean(data.vanish) && at >= last && now - endedAt < 1700);
+      const fading = flashOf(now) > 0 || (Boolean(shoot) && !shoot!.shown) || now < glowUntil || (Boolean(data.vanish) && at >= last && now - endedAt < 1700);
       if (playing || fading || next !== view) { view = next; show(); }
       if (playing || fading || view !== want) requestAnimationFrame(frame);
       else running = false;
@@ -1305,7 +1371,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const setPlaying = (value: boolean) => {
       playing = value;
       if (!value) endHold();
-      else if (!photoBox.hidden) { photoBox.hidden = true; if (!holdEvent) banner.hidden = true; } // 写真で止まっていたら、写真をしまって続きから
+      else if (!photoBox.hidden) { photoBox.hidden = true; if (!holdEvent) banner.hidden = true; if (shoot) { rideDir = rideLook(); rideFree = true; shoot = undefined; } } // 写真で止まっていたら、写真をしまって続きから
       play.textContent = value ? '❚❚' : at >= last ? '↻' : '▶';
       play.setAttribute('aria-label', value ? '止める' : at >= last ? '最初から再生' : '再生');
       // 写真は、再生をはじめたときに先に読みこんでおく（止まった瞬間に出せるように）
