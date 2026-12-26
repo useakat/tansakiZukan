@@ -574,7 +574,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (spinAt !== undefined && Math.abs(at - spinAt) < SPIN_SPAN / 2) {
         const p = Math.max(0, Math.min(1, (at - spinAt) / SPIN_SPAN + 0.5)), angle = 2 * Math.PI * (p * p * (3 - 2 * p));
         const other = cross(camF, side);
-        return unit(side.map((x, n) => x * Math.cos(angle) + other[n] * Math.sin(angle)));
+        return unit(side.map((x, n) => x * Math.cos(angle) - other[n] * Math.sin(angle))); // 回す向きは、進む向きを軸に左ねじの向き
       }
       return side;
     };
