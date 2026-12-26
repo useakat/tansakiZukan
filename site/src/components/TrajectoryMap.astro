@@ -282,10 +282,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
       if (slows.some(({ at: t, slow }) => slow!.rings && Math.abs(f - t) < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
+      // くぐる前後（SPIN_SPAN のあいだ）は、探査機カメラが1周する。時刻は止めず、1周しおわるまでにそこを抜けてしまわない速さまで遅くする
+      if (mode3d && spinAt !== undefined && Math.abs(f - spinAt) <= SPIN_SPAN / 2) rate = Math.min(rate, SPIN_SPAN / SPIN_SECONDS / (speed * BASE_3D));
       return rate;
     };
     const TURN_RATE = 0.8;
     const RINGS_SLOW = 200;
+    const SPIN_SPAN = 10 / (data.step * 1440); // 探査機カメラが1周するあいだに進む時間（10分ぶん）
+    const spinAt = slows.find((item) => item.slow!.rings)?.at; // 環のすきまをくぐる時刻
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
     let showNames = true; // 天体と探査機の名前を出すか
@@ -565,10 +569,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (rideFree) return rideDir; // 衛星を追っているあいだ
       const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
       const side = unit(ridePerp.map((x, i) => x - camF[i] * e));
-      // 環のすきまをくぐる所で止まっているあいだ、機体が進む向きを軸にぐるりと1周する：
+      // 環のすきまをくぐる前後に、機体が進む向きを軸にぐるりと1周する（時刻は止めない。まんなかで、くぐる）：
       // 探査機カメラに、天体 → 環 → 天体の順に映り、そのあいだを通っているのが分かる
-      if (spinning && holdUntil > holdFrom) {
-        const p = Math.max(0, Math.min(1, (performance.now() - holdFrom) / (holdUntil - holdFrom))), angle = 2 * Math.PI * (p * p * (3 - 2 * p));
+      if (spinAt !== undefined && Math.abs(at - spinAt) < SPIN_SPAN / 2) {
+        const p = Math.max(0, Math.min(1, (at - spinAt) / SPIN_SPAN + 0.5)), angle = 2 * Math.PI * (p * p * (3 - 2 * p));
         const other = cross(camF, side);
         return unit(side.map((x, n) => x * Math.cos(angle) + other[n] * Math.sin(angle)));
       }
@@ -1491,8 +1495,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         // できごと・写真・環のすきまをくぐる所を通り過ぎたら、いちばん手前のものの所で止まる
         const event = data.events.find((item) => showAt(item) > before && showAt(item) <= at);
         const shot = showPhotos ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
-        const gapAt = mode3d ? slows.find((item) => item.slow!.rings && item.at > before && item.at <= at) : undefined;
-        const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity, gapAt ? gapAt.at : Infinity);
+        const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity);
         const putPhoto = (photo: NonNullable<Payload['photos']>[number]) => {
           // すぐには出さず、撮る演出（探査機カメラを天体へ向ける → フラッシュ）のあとに出す。カメラを向けるのは、探査機カメラが見えているときだけ
           const look = rideLook(), ride = mode3d && viewMode === 'follow';
@@ -1525,10 +1528,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           at = first;
           banner.hidden = true;
           putPhoto(shot);
-        } else if (gapAt) {
-          // 環のすきまをくぐる所：止まって、探査機カメラが1周する
-          at = gapAt.at;
-          holdFrom = now; holdUntil = now + SPIN_SECONDS * 1000; spinning = true;
         } else if (at >= last) setPlaying(false);
       }
       if (pausePhoto) { pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生'); }
