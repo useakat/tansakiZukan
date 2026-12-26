@@ -204,7 +204,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const half = f < near.mid ? near.mid - near.from : near.to - near.mid;
         const x = half > 0 ? Math.min(1, Math.abs(f - near.mid) / half) : 0;
         // 速さを 最小×(1+5x²) とすると、通るのにかかる時間は 長さ×0.5135÷最小
-        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.5)) * (1 + 5 * x * x); // 立体は ×1 で約3秒。平らな図は ×1 で0.5秒
+        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.1 + 0.4 * Math.min(1, speed))) * (1 + 5 * x * x); // 立体は ×1 で約3秒。平らな図は ×1 で0.5秒
       }
       let factor = 1;
       for (const { at: t, slow } of slows) {
@@ -217,7 +217,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       let prev: { from: number; to: number } | undefined;
       for (const s of data.slows ?? []) { if (s.to < f) prev = s; else break; }
       if (prev) {
-        const exit = ((Math.max(prev.to - prev.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.5)) * 6, grow = (f - prev.to) / (exit * (mode3d ? BASE_3D * 1 : 0.3));
+        const exit = ((Math.max(prev.to - prev.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.1 + 0.4 * Math.min(1, speed))) * 6, grow = (f - prev.to) / (exit * (mode3d ? BASE_3D * 1 : 0.3));
         if (grow < 12) rate = Math.min(rate, exit * Math.exp(grow));
       }
       // 立体の図：中心の天体のそばを回りこむときは、天体の方角が1秒に TURN_RATE より速く変わらないところまで遅くする（カメラが天体を追えるように）
@@ -1223,8 +1223,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         toggle3d.setAttribute('aria-pressed', String(mode3d));
         canvas.classList.toggle('turnable', mode3d);
         if (viewsBox) viewsBox.hidden = !mode3d;
-        // 図を切り替えたら、速さは ×1 に戻す（立体の図の ×1 は、平らな図の 0.03 倍の進み方）
-        speedInput.value = '0'; speedInput.dispatchEvent(new Event('input'));
+        // 切り替えても、実際の進み方は変えない：平らな図へは、立体の進み方（×BASE_3D）に合わせてつまみを下げる。
+        // 立体へは、同じ進み方になるようつまみを上げる（×1 より速くはしない。向きの変わりを追えなくなるため）
+        const kept = mode3d ? Math.min(1, speed / BASE_3D) : speed * BASE_3D;
+        speedInput.value = String(Math.max(Number(speedInput.min), Math.min(Number(speedInput.max), Math.round(Math.log2(kept) * 10) / 10))); speedInput.dispatchEvent(new Event('input'));
         camYaw = 0; aimCamera(1);
         show();
       });
