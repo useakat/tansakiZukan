@@ -58,6 +58,15 @@ trajectory:
       - { id: enceladus, horizons: "602", name: エンケラドス }
     probes:
       - { id: huygens, horizons: "-150", name: ホイヘンス, start: 2004-12-25, start_time: "02:10", end: 2005-01-14, end_time: "12:00", note: 2005年1月6日時点の予測の軌道で、実際の降下の記録ではありません }
+    # 道すじの上で出す写真。date は公式ページに書かれた撮影日。near があれば、その日にその衛星へいちばん近づいた時刻に出す（なければ、その日のはじめ）
+    photos:
+      - { id: PIA06139, date: 2004-10-26, near: titan, file: cassini/photos/pia06139.jpg, caption: 初めてすぐそばを通った日に撮ったタイタン（紫外線と赤外線で色分けした画像）, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/titan-in-false-color/" }
+      - { id: PIA07758, date: 2005-11-27, near: enceladus, file: cassini/photos/pia07758.jpg, caption: 逆光で見えた、エンケラドスの南極からの噴出, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/fountains-of-enceladus/" }
+      - { id: PIA14599, date: 2012-02-20, near: enceladus, file: cassini/photos/pia14599.jpg, caption: 暗いエンケラドスの下に、逆光で浮かぶ噴出, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/dark-moon-dramatic-plume/" }
+      - { id: PIA17172, date: 2013-07-19, file: cassini/photos/pia17172.jpg, caption: 土星の影の中から撮った土星と環。遠くに地球も写っている, credit: NASA/JPL-Caltech/SSI, source_url: "https://science.nasa.gov/photojournal/the-day-the-earth-smiled/" }
+      - { id: PIA21343, date: 2017-04-26, file: cassini/photos/pia21343.jpg, caption: 環のすきまへの最初の突入に向かう途中で撮った、土星の北極, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/pj-top-of-the-world/" }
+      - { id: PIA21890, date: 2017-09-13, file: cassini/photos/pia21890.jpg, caption: 最後に送られてきた画像のひとつ、タイタン, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/a-last-look-at-titan/" }
+      - { id: PIA21903, date: 2017-09-14, file: cassini/photos/pia21903.jpg, caption: 突入の前日に撮った、土星の夜の側。このあと突入する場所が写っている, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/final-frontier/" }
     rings: [74658, 136780]
     rings_source: s10
     closeup_from: 2017-04-24

@@ -34,6 +34,20 @@ title: 公式出典と画像利用規約
 - 有料の note 記事へのリンクが「商用」と見なされるかは、どの機関の規約にも明記がない。JAXA に申請するときは、有料記事へのリンクがあることを伝えて判断を受ける。
 - 将来アフィリエイトや広告を入れる場合は、JAXA（有償許諾）と ESA の CC 明示なし画像（書面許諾）の扱いが変わるため、この節を見直す。
 
+### 旅の軌道の途中で出す写真（カッシーニ）
+
+NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジットを付けて使う）。撮影日は各ページの説明文で確認した。図鑑では長辺 720px に縮小している（`site/public/images/cassini/photos/`）。
+
+| ファイル | 元画像 | 撮影日 | クレジット |
+|---|---|---|---|
+| pia06139.jpg | [PIA06139 Titan in False Color](https://science.nasa.gov/photojournal/titan-in-false-color/) | 2004-10-26 | NASA/JPL/Space Science Institute |
+| pia07758.jpg | [PIA07758 Fountains of Enceladus](https://science.nasa.gov/photojournal/fountains-of-enceladus/) | 2005-11-27 | NASA/JPL/Space Science Institute |
+| pia14599.jpg | [PIA14599 Dark Moon, Dramatic Plume](https://science.nasa.gov/photojournal/dark-moon-dramatic-plume/) | 2012-02-20 | NASA/JPL-Caltech/Space Science Institute |
+| pia17172.jpg | [PIA17172 The Day the Earth Smiled](https://science.nasa.gov/photojournal/the-day-the-earth-smiled/) | 2013-07-19 | NASA/JPL-Caltech/SSI |
+| pia21343.jpg | [PIA21343 Top of the World](https://science.nasa.gov/photojournal/pj-top-of-the-world/) | 2017-04-26 | NASA/JPL-Caltech/Space Science Institute |
+| pia21890.jpg | [PIA21890 A Last Look at Titan](https://science.nasa.gov/photojournal/a-last-look-at-titan/) | 2017-09-13 | NASA/JPL-Caltech/Space Science Institute |
+| pia21903.jpg | [PIA21903 Final Frontier](https://science.nasa.gov/photojournal/final-frontier/) | 2017-09-14 | NASA/JPL-Caltech/Space Science Institute |
+
 ### 衛星の球に貼る地図（旅の軌道の図）
 
 `site/public/images/bodies/` に置く。どちらも JPL Image Use Policy の対象として使う。クレジットにある Space Science Institute と Lunar and Planetary Institute は、カッシーニの画像チームと地図の作成者の所属で、NASA の公式ページが示すクレジット表記をそのまま載せている（2026-12-25 取得）。

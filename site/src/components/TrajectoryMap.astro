@@ -27,6 +27,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <canvas aria-label={around ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
+    <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
       <button type="button" data-view="saturn" aria-pressed="false">{around?.center ?? '天体'}の視点</button>
       <button type="button" data-view="follow" aria-pressed="true">探査機を追う</button>
@@ -49,6 +50,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
       <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
       <button type="button" class="trajectory-names" aria-pressed="true" aria-label="名前の表示を切り替える">名前</button>
+      <button type="button" class="trajectory-photos" aria-pressed="true" aria-label="写真の表示を切り替える" hidden>写真</button>
       <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図に切り替える" hidden>3D</button>
     </div>
   </div>
@@ -69,7 +71,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -153,7 +155,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     let earlyEvent: Payload['events'][number] | undefined; // 手前から名前を出している見せ場
-    const endHold = () => { holdUntil = 0; holdEvent = undefined; earlyEvent = undefined; banner.hidden = true; };
+    const photoBox = root.querySelector<HTMLElement>('.trajectory-photo')!;
+    let showPhotos = true, photosLoaded = false;
+    const photoUrl = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
+    const endHold = () => { holdUntil = 0; holdEvent = undefined; earlyEvent = undefined; banner.hidden = true; photoBox.hidden = true; };
     // せまい画面では、視点のボタン・フライバイの表示・距離・できごとの名前を、図の外に出す
     const narrowQuery = window.matchMedia('(max-width: 760px)');
     const isNarrow = () => narrowQuery.matches;
@@ -1181,8 +1186,20 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (passed >= 0) { glowAt = data.flybys![passed]; glowName = data.flybyNames?.[passed] ?? ''; glowUntil = now + GLOW_MS; }
         if (at >= last && before < last) endedAt = now;
         // できごとを通り過ぎたら、その場所で少し止まって名前を大きく出す
-        const crossed = data.events.find((event) => event.at > before && event.at <= at);
-        if (crossed) {
+        let crossed = data.events.find((event) => event.at > before && event.at <= at);
+        // 写真を撮った所を通り過ぎたら、3秒止まって写真を出す（できごとより手前なら、写真が先）
+        const shot = showPhotos ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
+        if (shot && (!crossed || shot.at < crossed.at)) {
+          crossed = undefined;
+          at = shot.at;
+          holdUntil = now + 3000;
+          photoBox.querySelector('img')!.src = photoUrl(shot.file);
+          photoBox.querySelector('img')!.alt = shot.caption;
+          photoBox.querySelector('b')!.textContent = shot.caption;
+          photoBox.querySelector('small')!.textContent = `${dateText(shot.date)} 撮影　${shot.credit}`;
+          photoBox.hidden = false;
+          banner.hidden = true; earlyEvent = undefined;
+        } else if (crossed) {
           at = crossed.at;
           holdEvent = crossed;
           holdUntil = now + (HOLD_SECONDS * 1000) / Math.max(1, speed);
@@ -1218,6 +1235,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (!value) endHold();
       play.textContent = value ? '❚❚' : at >= last ? '↻' : '▶';
       play.setAttribute('aria-label', value ? '止める' : at >= last ? '最初から再生' : '再生');
+      // 写真は、再生をはじめたときに先に読みこんでおく（止まった瞬間に出せるように）
+      if (value && showPhotos && !photosLoaded) { photosLoaded = true; for (const photo of data.photos ?? []) new Image().src = photoUrl(photo.file); }
       if (value) kick();
     };
 
@@ -1263,6 +1282,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       });
     }
     // 名前の表示を消す・出す
+    const photosButton = root.querySelector<HTMLButtonElement>('.trajectory-photos');
+    if (photosButton && data.photos?.length) {
+      photosButton.hidden = false;
+      photosButton.addEventListener('click', () => { showPhotos = !showPhotos; photosButton.setAttribute('aria-pressed', String(showPhotos)); if (!showPhotos) photoBox.hidden = true; });
+      // 写真の出典を、注記に足す
+      const credit = document.createElement('span');
+      credit.append('途中で出る写真：');
+      data.photos.forEach((photo, i) => {
+        if (i) credit.append('、');
+        const link = document.createElement('a'); link.href = photo.source; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = `${photo.id}（${photo.credit}）`;
+        credit.append(link);
+      });
+      credit.append('。撮影した日は分かりますが時刻は分からないので、出す時刻は目安です。');
+      root.querySelector('.trajectory-note')?.append(' ', credit);
+    }
     const namesButton = root.querySelector<HTMLButtonElement>('.trajectory-names');
     namesButton?.addEventListener('click', () => { showNames = !showNames; namesButton.setAttribute('aria-pressed', String(showNames)); show(); kick(); });
     // 立体の図への切り替えと、図をなぞって回す操作

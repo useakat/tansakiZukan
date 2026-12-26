@@ -614,3 +614,11 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
   .trajectory-banner, .trajectory-banner.top { position: static; margin: 6px auto 0; min-height: 4.4rem; box-sizing: border-box; }
   .trajectory-banner[hidden] { display: block; visibility: hidden; }
 }
+/* 道すじの途中で出す写真：図のまんなかに重ねる */
+.trajectory-photo { position: absolute; left: 0; right: 0; top: 0; height: min(62vw, 460px); margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; box-sizing: border-box; background: rgba(4, 6, 16, 0.72); pointer-events: none; z-index: 2; }
+.trajectory-photo[hidden] { display: none; }
+.trajectory-photo img { max-width: min(78%, 560px); max-height: calc(100% - 58px); border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); box-shadow: 0 6px 24px #000; }
+.trajectory-photo figcaption { text-align: center; line-height: 1.35; max-width: 92%; }
+.trajectory-photo b { display: block; font-size: 0.92rem; color: var(--text); }
+.trajectory-photo small { font-size: 0.7rem; color: var(--muted); }
+.trajectory-photos[hidden] { display: none; }

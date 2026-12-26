@@ -188,6 +188,17 @@ export function aroundPayload(craft: Spacecraft) {
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
     planets: bodies,
+    // 道すじの上で出す写真：撮影日しか分からないので、衛星の写真はその日にその衛星へいちばん近づいた時刻、ほかはその日のはじめに出す
+    photos: (conf.photos ?? [])
+      .map((photo: any) => {
+        const day0 = Math.round((new Date(String(photo.date)).getTime() - startAt) / DAY / stepDays);
+        const body = photo.near ? bodies.find((b: any) => b.skin === photo.near) : undefined;
+        let at = day0;
+        if (body?.path) { let least = Infinity; for (let t = day0; t < day0 + perDay; t += 0.25) { const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2]); if (g < least) { least = g; at = t; } } }
+        return { at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
+      })
+      .filter((photo: any) => photo.at > 0 && photo.at < lastT)
+      .sort((a: any, b: any) => a.at - b.at),
     probes: (data.probes ?? []).map((probe: any) => ({ name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: conf.probes?.find((item: any) => item.id === probe.id)?.note })), // 途中で切り離した子機（切り離しから終わりまでの位置）
     seconds: 100, // ×1 で、最初から最後までにかける秒数
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
