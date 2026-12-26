@@ -56,6 +56,12 @@ trajectory:
     bodies:
       - { id: titan, horizons: "606", name: タイタン }
       - { id: enceladus, horizons: "602", name: エンケラドス }
+      # quiet: true の衛星は、位置と軌道の線だけを描く（そばを通っても、フライバイの表示やスロー再生にしない）
+      - { id: mimas, horizons: "601", name: ミマス, quiet: true }
+      - { id: tethys, horizons: "603", name: テティス, quiet: true }
+      - { id: dione, horizons: "604", name: ディオネ, quiet: true }
+      - { id: rhea, horizons: "605", name: レア, quiet: true }
+      - { id: iapetus, horizons: "608", name: イアペトゥス, quiet: true }
     probes:
       - { id: huygens, horizons: "-150", name: ホイヘンス, start: 2004-12-25, start_time: "02:10", end: 2005-01-14, end_time: "12:00", note: 2005年1月6日時点の予測の軌道で、実際の降下の記録ではありません }
     # 道すじの上で出す写真。date は公式ページに書かれた撮影日。near があれば、その日にその衛星へいちばん近づいた時刻に出す（なければ、その日のはじめ）。同じ日のできごとがあれば、できごとの名前と一緒に出す。lead_minutes を付けると、できごとのその分だけ前に出す（PIA21343 は、土星の北極の上を通るころ）

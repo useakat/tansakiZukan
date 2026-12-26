@@ -8,7 +8,7 @@ const DAY = 24 * 3600 * 1000;
 const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
 // 環の明るさと濃さ（内から外へ）。from / to は中心の天体の半径を1としたときの範囲
 const RING_MAPS: Record<string, { file: string; from: number; to: number }> = { saturn: { file: 'images/bodies/saturn_rings.png', from: 1.2323, to: 2.3309 } };
-const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff' };
+const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff', mimas: '#c8c8cc', tethys: '#e4e6ea', dione: '#d6d6d8', rhea: '#cdc9c2', iapetus: '#a8957c' };
 // 衛星の球に貼る地図（経度0度＝中心の天体を向く面が左右の端、北が上）。利用条件は docs/sources.md
 const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
   titan: { file: 'images/bodies/titan.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute', source: 'https://science.nasa.gov/photojournal/titan-global-map-june-2015/' },
@@ -61,7 +61,7 @@ export function aroundPayload(craft: Spacecraft) {
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
   const perDayOf = Math.round(1 / stepDays);
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
@@ -135,7 +135,9 @@ export function aroundPayload(craft: Spacecraft) {
   // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
   const NEAR = 20;
   const passes: { t: number; name: string; first: boolean }[] = [];
-  for (const body of bodies.filter((b: any) => b.path)) {
+  // quiet の衛星は数えない（位置と軌道の線だけを描き、フライバイの表示やスロー再生にしない）
+  const quiet = new Set((conf.bodies ?? []).filter((item: any) => item.quiet).map((item: any) => item.id));
+  for (const body of bodies.filter((b: any) => b.path && !quiet.has(b.skin))) {
     const push = (t: number) => passes.push({ t, name: body.name, first: !passes.some((p) => p.name === body.name) });
     let best: { t: number; gap: number } | undefined;
     for (let i = 0; i < points.length - 1; i++) {
@@ -184,7 +186,8 @@ export function aroundPayload(craft: Spacecraft) {
       .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe }; });
   const flybys = passes.map((p) => p.t);
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
-  const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
+  // 平らな図の広さは、静かな衛星（quiet）をのぞいた、いちばん外の衛星の軌道で決める（遠いイアペトゥスに合わせると、探査機の道すじが小さくなる）
+  const maxOrbit = Math.max(...bodies.filter((b: any) => !b.quiet).map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
   return {
     name: craft.name.ja,
     start: data.start,

@@ -82,7 +82,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 </div>
 
 <script>
-  interface Body { name: string; color: string; fine?: { from: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
+  interface Body { name: string; color: string; fine?: { from: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
@@ -434,7 +434,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         let bestGap = Infinity;
         for (const body of data.planets) {
           const m = bodyPos(body, at), m2 = bodyPos(body, soon);
-          if (!m || !m2 || !body.radius) continue;
+          if (!m || !m2 || !body.radius || body.quiet) continue; // 静かな衛星（quiet）は追わない
           const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]], gap = Math.hypot(...to);
           const coming = Math.hypot(m2[0] - ahead[0], m2[1] - ahead[1], (m2[2] ?? 0) - ahead[2]) < gap;
           // 離れていくときは、2万km 以内を通った後（3日以内）だけ
