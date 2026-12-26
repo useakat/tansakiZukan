@@ -523,6 +523,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         return best;
       };
       const near = sun && Math.acos(Math.max(-1, Math.min(1, d3(sun, dir)))) < 0.75;
+      // いまの向きのままで、写す天体（と、そばの太陽）が画面に入っていて探査機の絵に隠れていなければ、向きを変えない
+      {
+        const cam = camera(camL);
+        const spotOn = (v: number[]) => { const depth = d3(v, cam.fwd); return depth > 1e-9 ? [d3(v, cam.right) / depth, d3(v, cam.up) / depth, depth] : undefined; };
+        const craft = spotOn(here.map((x, i) => x - cam.pos[i])), body = spotOn(spot.at.map((x, i) => x - cam.pos[i])), star = near ? spotOn(sun!) : undefined;
+        const seen = (m: number[] | undefined, size: number) => !!m && !!craft && Math.abs(m[0]) < wide * 0.85 && Math.abs(m[1]) < half * 0.85 && Math.hypot(m[0] - craft[0], m[1] - craft[1]) + size > 0.1;
+        if (seen(body, body ? spot.radius / body[2] : 0) && (!near || seen(star, 0))) return camL.slice();
+      }
       return (near ? pick(true) : undefined) ?? pick(false);
     };
     const rideLook = () => {
