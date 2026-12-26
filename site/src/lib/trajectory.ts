@@ -77,7 +77,7 @@ export function aroundPayload(craft: Spacecraft) {
   const perDay = Math.round(1 / stepDays);
   // slow：その前後だけ再生をゆっくりにする見せ場（位置のある衛星のそばを通るとき、環のすきまをくぐるとき）。
   // span は前後の長さ、min はいちばん遅い所での速さの割合
-  type Stop = { at: number; slow?: { span: number; min: number; rings?: boolean } };
+  type Stop = { at: number; slow?: { span: number; min: number; rings?: boolean }; plume?: string };
   const eventAt = (label: string, day0: number): Stop => {
     if (day0 + perDay >= lastT) return { at: lastT };
     const inDay = points.filter((p) => p[0] >= day0 && p[0] < day0 + perDay);
@@ -102,7 +102,16 @@ export function aroundPayload(craft: Spacecraft) {
       const at = bodyAt(body, p[0]);
       return Math.hypot(p[1] - at[0], p[2] - at[1], p[3] ?? 0);
     };
-    return { at: inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0] };
+    const rough = inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0];
+    if (!body.path) return { at: rough };
+    // 位置のある衛星：記録の点と点のあいだも調べて、いちばん近づく時刻で止める（できごとの名前を、最接近のときに出す）
+    let best = rough, bestGap = Infinity;
+    for (let t = Math.max(0, rough - 6); t <= Math.min(lastT, rough + 6); t += 0.01) {
+      const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2]);
+      if (g < bestGap) { bestGap = g; best = t; }
+    }
+    // 名前に「噴出」があれば、そのあいだだけ衛星に噴出を描く
+    return { at: Math.round(best * 100) / 100, plume: label.includes('噴出') ? body.name : undefined };
   };
   // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
   const NEAR = 20;
@@ -170,6 +179,6 @@ export function aroundPayload(craft: Spacecraft) {
     events: (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
-      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow }; }),
+      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume }; }),
   };
 }

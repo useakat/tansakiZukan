@@ -66,7 +66,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 <script>
   interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
-  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean } }[];
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean }; plume?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
@@ -463,9 +463,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
 
     // 探査機を追う視点のとき、右上に小さく出す「探査機カメラ」の窓の場所
-    // 小窓は左下。せまい画面では、右下の視点ボタンに重ならないよう、その上に置く
+    // 小窓の場所は中身で決まる：「探査機カメラ」は左下（せまい画面では、右下の視点ボタンに重ならないよう、その上）、
+    // 入れ替えたときの「探査機を追う」は右上
     const pipBox = (w: number, h: number, ratio: number) => {
       const pw = Math.round(Math.max(118 * ratio, w * 0.3)), ph = Math.round(pw * 0.72);
+      if (swapped) return { x: w - pw - 8 * ratio, y: 8 * ratio, pw, ph };
       return { x: 8 * ratio, y: h - ph - (w < 560 * ratio ? 46 : 8) * ratio, pw, ph };
     };
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
@@ -584,7 +586,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 探査機の道すじ：進んだ分だけ描く（これから進む線は見せない）
       // 途中で切り離した子機（着陸機など）：切り離しから今までの道すじと、今いる場所の点
       const PROBE_COLOR = '#ffb347';
-      const probeMarks: { name: string; at: number[] }[] = [];
+      const probeMarks: { name: string; at: number[]; go: number[] }[] = [];
+      // 衛星の噴出を描く濃さ（0〜1）：噴出の中を通るできごとで、その衛星のそばにいるあいだだけ。入りと出でうすくする
+      const plumeOf = (name: string) => {
+        const event = data.events.find((item) => item.plume === name);
+        if (!event) return 0;
+        const near = data.slows?.find((s) => s.name === name && event.at >= s.from - 1 && event.at <= s.to + 1);
+        const from = near ? near.from : event.at - 1, to = near ? near.to : event.at + 1, edge = Math.max(0.2, (to - from) * 0.5);
+        return Math.max(0, Math.min(1, (at - (from - edge)) / edge, (to + edge - at) / edge));
+      };
       const probes = () => {
         for (const probe of data.probes ?? []) {
           const g = at - probe.from, end = probe.path.length - 1;
@@ -599,7 +609,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           for (let n = 0; n <= i; n += stepBy) add(probe.path[n]);
           add(now);
           ctx.stroke();
-          probeMarks.push({ name: probe.name, at: px(now) });
+          probeMarks.push({ name: probe.name, at: px(now), go: unit(b.map((v, n) => v - a[n])) }); // go：進む向き
         }
       };
       const trails = () => {
@@ -736,13 +746,35 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
         if (size <= dotR) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); continue; }
         const r = size;
+        // 噴出の中を通るできごとの前後だけ、南極から噴き出す氷のつぶを描く（南極が向こう側なら球の後ろ、こちら側なら球の前）
+        const spray = cam ? plumeOf(planet.name) : 0;
+        const mp3 = bodyPos(planet, at) ?? [1, 0];
+        const plume = () => {
+          const R = planet.radius ?? 0, here = [mp3[0], mp3[1], 0];
+          const jet = (lean: number, turn: number, long: number, wide: number, alpha: number) => {
+            const out = [Math.sin(lean) * Math.cos(turn), Math.sin(lean) * Math.sin(turn), -Math.cos(lean)];
+            const foot = px(here.map((v, i) => v + out[i] * R * 0.97)), aim = unit([out[0] * 1.6, out[1] * 1.6, out[2] - 0.6]), tip = px(here.map((v, i) => v + out[i] * R * 0.97 + aim[i] * R * long));
+            if (foot[3] || tip[3]) return;
+            const dx = tip[0] - foot[0], dy = tip[1] - foot[1], len = Math.hypot(dx, dy);
+            if (len < 1) return;
+            const nx = -dy / len, ny = dx / len, w0 = r * wide * 0.25, w1 = r * wide;
+            const fade = ctx.createLinearGradient(foot[0], foot[1], tip[0], tip[1]);
+            fade.addColorStop(0, `rgba(235, 246, 255, ${alpha * spray})`); fade.addColorStop(0.35, `rgba(190, 225, 255, ${alpha * 0.5 * spray})`); fade.addColorStop(1, 'rgba(170, 215, 255, 0)');
+            ctx.fillStyle = fade;
+            ctx.beginPath(); ctx.moveTo(foot[0] + nx * w0, foot[1] + ny * w0); ctx.lineTo(tip[0] + nx * w1, tip[1] + ny * w1); ctx.lineTo(tip[0] - nx * w1, tip[1] - ny * w1); ctx.lineTo(foot[0] - nx * w0, foot[1] - ny * w0); ctx.closePath(); ctx.fill();
+          };
+          jet(0, 0, 5, 1.5, 0.5); // 全体のうすい広がり
+          for (let i = 0; i < 6; i++) jet(0.16 + 0.1 * (i % 2), i * 1.05 + 0.4, 3.2 + 0.7 * Math.sin(nowMs / 260 + i * 2.1), 0.2, 0.95); // 細い噴き出し。長さがゆらぐ
+        };
+        const southFar = cam ? cam.pos[2] > 0 : false; // 視点が環の面の北側にいれば、南極は向こう側
+        if (spray > 0 && southFar) plume();
         ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         // 表面には探査機の画像から作られた地図を貼る。北が上、いつも同じ面を中心の天体に向ける。見る向きに合わせて回る
         ctx.save();
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
         const tex = planet.skin ? textures.get(planet.skin) : undefined;
         if (tex) {
-          const mp = bodyPos(planet, at) ?? [1, 0];
+          const mp = mp3;
           wrap(tex, x, y, r, [mp[0], mp[1], 0], unit([-mp[0], -mp[1], 0])); // 経度0度の面を、中心の天体のほうへ向ける
         }
         // 光と影：左上が明るく、ふちが暗い
@@ -754,6 +786,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.strokeStyle = 'rgba(130, 160, 255, 0.45)'; ctx.lineWidth = Math.max(1, r * 0.035);
           ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, Math.PI * 2); ctx.stroke();
         }
+        if (spray > 0 && !southFar) plume();
       }
       if (data.center && !origin[3]) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [origin[0] + Math.max(0, data.center.radius * scale - 4 * ratio), origin[1], 0, 0] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
@@ -872,11 +905,35 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 切り離した子機の印と名前（探査機の絵に隠れないよう、絵の上に、名前は下側に出す）
       const alphaWas = ctx.globalAlpha;
       ctx.globalAlpha = 1;
-      for (const { name, at: q } of probeMarks) {
+      for (const { name, at: q, go } of probeMarks) {
         if (q[3]) continue;
-        ctx.fillStyle = PROBE_COLOR; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * ratio;
-        ctx.beginPath(); ctx.arc(q[0], q[1], 4 * ratio, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (showNames && !pip) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd9a0'; ctx.fillText(name, q[0] + 7 * ratio, q[1] + 9 * ratio); }
+        // 子機の絵：大気に突入するための、浅いおわん形の盾（進む向きが前）と、後ろの白いふた。
+        // 面をひとつずつ図の上へ写し、奥のものから順に塗る（平らな図は、真上から見た形）
+        const pu = Math.max(0.9 * ratio, craftSize * 1.1); // 盾の直径が、探査機のアンテナの7割ほどになる大きさ
+        const axis = Math.hypot(...go) > 0.5 ? go : [1, 0, 0];
+        const side0 = cross(axis, [0, 0, 1]), sideA = Math.hypot(...side0) > 1e-6 ? unit(side0) : [1, 0, 0], sideB = cross(axis, sideA);
+        const eye = cam ? [cam.right, cam.up, cam.fwd] : [[1, 0, 0], [0, 1, 0], [0, 0, -1]];
+        const spot = (a: number, b: number, d: number) => { const v = [0, 1, 2].map((i) => axis[i] * a + sideA[i] * b + sideB[i] * d); return eye.map((e) => dot(v, e)); };
+        const ring = (a: number, rad: number, n = 14) => Array.from({ length: n }, (_, i) => spot(a, rad * Math.cos((i * 2 * Math.PI) / n), rad * Math.sin((i * 2 * Math.PI) / n)));
+        const sun = unit([-0.5, 0.65, -0.6]);
+        const faces: { z: number; pts: number[][]; rgb: number[] }[] = [];
+        const add = (pts: number[][], rgb: number[]) => faces.push({ z: pts.reduce((sum, v) => sum + v[2], 0) / pts.length, pts, rgb });
+        const rim = ring(0, 5), back = ring(-2.6, 2.6), nose = spot(1.9, 0, 0);
+        for (let i = 0; i < rim.length; i++) {
+          const j = (i + 1) % rim.length;
+          add([nose, rim[i], rim[j]], [224, 168, 84]); // 盾（だいだい色がかった金色）
+          add([rim[i], rim[j], back[j], back[i]], [240, 218, 160]); // 後ろのふた（うすい金色）
+        }
+        add(back, [226, 229, 236]); // ふたの平らな面（銀色）
+        ctx.shadowColor = PROBE_COLOR; ctx.shadowBlur = 8 * ratio;
+        ctx.fillStyle = PROBE_COLOR; ctx.beginPath(); ctx.arc(q[0], q[1], 2.5 * pu, 0, Math.PI * 2); ctx.fill(); // 絵の後ろの光（小さくても見つけやすいように）
+        ctx.shadowBlur = 0;
+        for (const { pts, rgb } of faces.sort((m, n) => n.z - m.z)) {
+          const e1 = pts[1].map((v, i) => v - pts[0][i]), e2 = pts[2].map((v, i) => v - pts[0][i]), k = 0.55 + 0.45 * Math.abs(dot(unit(cross(e1, e2)), sun));
+          ctx.fillStyle = `rgb(${rgb.map((v) => Math.round(v * k)).join(',')})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.5 * ratio;
+          ctx.beginPath(); pts.forEach((v, i) => (i ? ctx.lineTo(q[0] + v[0] * pu, q[1] - v[1] * pu) : ctx.moveTo(q[0] + v[0] * pu, q[1] - v[1] * pu))); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        if (showNames && !pip) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd9a0'; ctx.fillText(name, q[0] + 7 * ratio, q[1] + 6 * ratio + 5 * pu); }
       }
       ctx.globalAlpha = alphaWas; ctx.fillStyle = '#ffffff';
       // 探査機カメラ：窓わくを描いて、探査機の中から窓ごしに見ている形にする（探査機の絵は出さない）
@@ -946,7 +1003,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (pass) {
         const text = `${pass.name}フライバイ`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = inset; // 小窓があるときは、その下に出す
+        const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
         const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
         ctx.globalAlpha = lit;
         ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
@@ -961,7 +1018,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
         const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown ? pipBox(w, h, ratio).y - 8 * ratio : h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
+        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown && !swapped ? pipBox(w, h, ratio).y - 8 * ratio : h - (w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
       }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
