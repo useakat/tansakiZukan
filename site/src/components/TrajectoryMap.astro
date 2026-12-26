@@ -28,6 +28,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
+    <div class="trajectory-guide" hidden><p>ボタンの説明<button type="button" aria-label="説明をしまう">×</button></p><dl></dl></div>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
       <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.center ?? '天体'}のまんなかから、探査機を見る`}>{around?.center ?? '天体'}の視点</button>
       <button type="button" data-view="follow" aria-pressed="true" data-tip="探査機の後ろから、追いかけて見る">探査機を追う</button>
@@ -36,14 +37,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
   <div class="trajectory-controls">
-    <button type="button" class="trajectory-play" aria-label="再生" data-tip="再生／一時停止">▶</button>
+    <button type="button" class="trajectory-play" aria-label="再生" data-name="▶ / ❚❚" data-tip="再生／一時停止">▶</button>
     <button type="button" class="trajectory-step" data-step="-1" aria-label="少し戻る" data-tip="少し戻る">‹</button>
     <button type="button" class="trajectory-step" data-step="1" aria-label="少し進む" data-tip="少し進む">›</button>
-    <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" data-tip="つまみを動かして、見たい日付へ移る" />
-    <label class="trajectory-speed" data-tip="再生の速さを変える（左で遅く、右で速く）">
+    <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" data-name="長いつまみ" data-tip="つまみを動かして、見たい日付へ移る" />
+    <label class="trajectory-speed" data-name="速さ" data-tip="再生の速さを変える（左で遅く、右で速く）">
       <span>速さ <b>×1</b></span>
       <input type="range" min="-5" max="3" step="0.1" value="0" aria-label="再生の速さ" />
     </label>
+    <button type="button" class="trajectory-help" aria-pressed="false" aria-label="ボタンの説明" data-tip="ボタンの説明をまとめて出す／しまう">？</button>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
       <button type="button" data-zoom="out" aria-label="広い範囲を見る" data-tip="引いて、広い範囲を見る">－</button>
@@ -762,7 +764,16 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ring = ring.map((p) => [p[0] * grow, p[1] * grow, lift * Math.cos(Math.atan2(p[1], p[0]) - angle)]);
           ring[n] = [moon[0], moon[1], lift]; // いちばん近い点は、衛星の位置そのものにする
         }
-        for (const p of [...ring, ring[0]]) { const q = px(p); if (q[3]) { pen = false; continue; } if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; } }
+        // 線の点は間があらい（タイタンで約6万km おき）。片方の端が視点の後ろにある区間は、捨てずに、見える所までを描く
+        const depthOf = (p: number[]) => cam ? (p[0] - cam.pos[0]) * cam.fwd[0] + (p[1] - cam.pos[1]) * cam.fwd[1] + ((p[2] ?? 0) - cam.pos[2]) * cam.fwd[2] : 1;
+        const cut = (a: number[], b: number[]) => { const da = depthOf(a), db = depthOf(b), k = (cam!.near * 1.02 - da) / (db - da); return px([0, 1, 2].map((i) => (a[i] ?? 0) + ((b[i] ?? 0) - (a[i] ?? 0)) * k)); };
+        let last: number[] | undefined;
+        for (const p of [...ring, ring[0]]) {
+          const q = px(p);
+          if (q[3]) { if (pen && last) { const e = cut(last, p); ctx.lineTo(e[0], e[1]); } pen = false; }
+          else { if (!pen) { if (last && cam) { const e = cut(last, p); ctx.moveTo(e[0], e[1]); ctx.lineTo(q[0], q[1]); } else ctx.moveTo(q[0], q[1]); pen = true; } else ctx.lineTo(q[0], q[1]); }
+          last = p;
+        }
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -796,13 +807,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 途中で切り離した子機（着陸機など）：切り離しから今までの道すじと、今いる場所の点
       const PROBE_COLOR = '#ffb347';
       const probeMarks: { name: string; at: number[]; go: number[] }[] = [];
-      // 衛星の噴出を描く濃さ（0〜1）：噴出の中を通るできごとで、その衛星のそばにいるあいだだけ。入りと出でうすくする
+      // 衛星の噴出を描く濃さ（0〜1）：噴出の中を通るできごとのある衛星は、いつも描く（球として見える大きさのときだけ）
       const plumeOf = (name: string) => {
-        const event = data.events.find((item) => item.plume === name);
-        if (!event) return 0;
-        const near = data.slows?.find((s) => s.name === name && event.at >= s.from - 1 && event.at <= s.to + 1);
-        const from = near ? near.from : event.at - 1, to = near ? near.to : event.at + 1, edge = Math.max(0.2, (to - from) * 0.5);
-        return Math.max(0, Math.min(1, (at - (from - edge)) / edge, (to + edge - at) / edge));
+        return data.events.some((item) => item.plume === name) ? 1 : 0;
       };
       const probes = () => {
         for (const probe of data.probes ?? []) {
@@ -1015,7 +1022,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
         if (size <= dotR) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); continue; }
         const r = size;
-        // 噴出の中を通るできごとの前後だけ、南極から噴き出す氷のつぶを描く（南極が向こう側なら球の後ろ、こちら側なら球の前）
+        // 南極から噴き出す氷のつぶを描く（南極が向こう側なら球の後ろ、こちら側なら球の前）
         const spray = cam ? plumeOf(planet.name) : 0;
         const mp3 = bodyPos(planet, at) ?? [1, 0];
         const plume = () => {
@@ -1547,6 +1554,26 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         target.addEventListener('pointerdown', close);
         target.addEventListener('focusin', (event) => { if ((event.target as HTMLElement).matches(':focus-visible')) open(target); });
         target.addEventListener('focusout', close);
+      }
+    }
+    // 「？」：ボタンの説明を、図の上にまとめて出す（指でさわる画面でも読めるように）。いま出ているボタンの分だけを並べる
+    {
+      const help = root.querySelector<HTMLButtonElement>('.trajectory-help'), guide = root.querySelector<HTMLElement>('.trajectory-guide');
+      if (help && guide) {
+        const setGuide = (on: boolean) => {
+          if (on) {
+            const list = guide.querySelector('dl')!; list.textContent = '';
+            for (const target of root.querySelectorAll<HTMLElement>('[data-tip]')) {
+              if (target === help || target.closest('[hidden]')) continue;
+              const name = document.createElement('dt'), text = document.createElement('dd');
+              name.textContent = target.dataset.name ?? target.textContent?.trim() ?? ''; text.textContent = target.dataset.tip ?? '';
+              list.append(name, text);
+            }
+          }
+          guide.hidden = !on; help.setAttribute('aria-pressed', String(on));
+        };
+        help.addEventListener('click', () => setGuide(guide.hidden));
+        guide.addEventListener('click', () => setGuide(false));
       }
     }
     // 立体の図への切り替えと、図をなぞって回す操作

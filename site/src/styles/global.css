@@ -640,3 +640,15 @@ html.full-open { overflow: hidden; }
 /* 操作のボタンの説明（マウスを乗せると出る） */
 .trajectory-tip { position: absolute; z-index: 30; width: max-content; pointer-events: none; max-width: min(340px, calc(100% - 8px)); padding: 5px 9px; border-radius: 8px; font-size: 0.74rem; line-height: 1.4; color: #fff; background: rgba(8, 12, 28, 0.95); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
 .trajectory-tip[hidden] { display: none; }
+/* 「？」で出す、ボタンの説明のまとめ（図の上に重ねる。押すとしまう） */
+.trajectory-guide { position: absolute; inset: 8px; z-index: 6; overflow-y: auto; padding: 10px 14px; border-radius: 10px; background: rgba(8, 12, 28, 0.94); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; font-size: 0.8rem; line-height: 1.5; cursor: pointer; }
+.trajectory-guide[hidden] { display: none; }
+.trajectory-guide p { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; font-weight: 700; }
+.trajectory-guide p button { font: inherit; color: #fff; background: none; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; width: 30px; height: 30px; cursor: pointer; }
+.trajectory-guide dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.trajectory-guide dt { font-weight: 700; color: var(--type); white-space: nowrap; }
+.trajectory-guide dd { margin: 0; }
+.trajectory-help { order: 9; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; min-width: 32px; height: 30px; padding: 0 9px; cursor: pointer; }
+.trajectory-help[aria-pressed="true"] { background: var(--type); border-color: var(--type); color: #08101f; }
+@media (max-width: 760px) { .trajectory-help { order: 0; margin-left: auto; min-width: 40px; height: 36px; } }
+@media (max-width: 760px) { .trajectory-zoom { flex-wrap: wrap; } .trajectory-zoom button { white-space: nowrap; padding: 0 7px; } }
