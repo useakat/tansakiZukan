@@ -67,7 +67,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 </div>
 
 <script>
-  interface Body { name: string; color: string; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
+  interface Body { name: string; color: string; fine?: { from: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
@@ -499,7 +499,17 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
       if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
       const r = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k;
-      return [r * Math.cos(angle), r * Math.sin(angle)];
+      const rough = [r * Math.cos(angle), r * Math.sin(angle), 0];
+      // 探査機がそばを通る前後は、細かく取った位置（fine。面からの高さも入る）を使う。端の1時間で、粗い位置からなめらかに移す
+      const list = body.fine;
+      if (!list?.length) return rough;
+      let lo = 0, hi = list.length - 1;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (list[mid].from <= f) lo = mid; else hi = mid - 1; }
+      const span = list[lo], t = f - span.from, end = span.path.length - 1;
+      if (t < 0 || t > end) return rough;
+      const n = Math.min(end - 1, Math.floor(t)), q = t - n, pad = Math.max(1, 1 / data.step / 24);
+      const x = Math.max(0, Math.min(1, t / pad, (end - t) / pad)), w = x * x * (3 - 2 * x);
+      return rough.map((v, c) => v + (span.path[n][c] + (span.path[n + 1][c] - span.path[n][c]) * q - v) * w);
     };
 
     const resize = () => {
@@ -797,7 +807,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const spray = cam ? plumeOf(planet.name) : 0;
         const mp3 = bodyPos(planet, at) ?? [1, 0];
         const plume = () => {
-          const R = planet.radius ?? 0, here = [mp3[0], mp3[1], 0];
+          const R = planet.radius ?? 0, here = [mp3[0], mp3[1], mp3[2] ?? 0];
           const jet = (lean: number, turn: number, long: number, wide: number, alpha: number) => {
             const out = [Math.sin(lean) * Math.cos(turn), Math.sin(lean) * Math.sin(turn), -Math.cos(lean)];
             const foot = px(here.map((v, i) => v + out[i] * R * 0.97)), aim = unit([out[0] * 1.6, out[1] * 1.6, out[2] - 0.6]), tip = px(here.map((v, i) => v + out[i] * R * 0.97 + aim[i] * R * long));
@@ -822,7 +832,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const tex = planet.skin ? textures.get(planet.skin) : undefined;
         if (tex) {
           const mp = mp3;
-          wrap(tex, x, y, r, [mp[0], mp[1], 0], unit([-mp[0], -mp[1], 0])); // 経度0度の面を、中心の天体のほうへ向ける
+          wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit([-mp[0], -mp[1], 0])); // 経度0度の面を、中心の天体のほうへ向ける
         }
         // 光と影：左上が明るく、ふちが暗い
         const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
@@ -1055,7 +1065,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const moon = data.planets.find((planet) => planet.name === pass.name);
         const highAt = (t: number) => { const m = moon && bodyPos(moon, t), c = craftPos(t); return m ? Math.max(0, Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon!.radius ?? 0)) : Infinity; };
         let least = closest.get(pass);
-        if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); }
+        if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } const mid = least.t; for (let t = mid - 0.02; t <= mid + 0.02; t += 0.0005) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); } // 粗く探してから、その前後を細かく探す
         const reached = at >= least.t;
         const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
         const highText = high === undefined || high > 1e5 ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;

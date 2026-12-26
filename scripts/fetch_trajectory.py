@@ -36,6 +36,8 @@
         rings_source: s10
         source: s9
     出力は site/src/trajectories/<機体ID>-around.json。座標は中心の天体の赤道面の x, y（1000km 単位）。
+    衛星のそばを通る前後（3万km 以内と、その前後1時間）は、探査機と衛星の位置を step_minutes おきにそのまま持つ
+    （bodies[].fine。面からの高さ z も入る）。最接近の距離を正しく出すため。
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
@@ -112,17 +114,22 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
     stop_at = f"{end.isoformat()} {conf.get('end_time', '00:00')}"
     kw = {"center": center, "plane": "BODY EQUATOR", "units": "KM-S"}
 
-    # 探査機：1年ずつに分けて取り（1回の行数に上限があるため）、通し番号（step_minutes おき）を付ける
-    rows: list[tuple[float, float, float]] = []
-    cursor = start
-    while cursor < end:
-        nxt = min(date(cursor.year + 1, cursor.month, cursor.day), end)
-        stop = stop_at if nxt == end else nxt.isoformat()
-        part = query(horizons_id, "VECTORS", cursor.isoformat(), stop, f"{minutes} m", **kw)
-        if rows:
-            part = part[1:]  # 区切りの時刻は、前の回の最後と重なる
-        rows += [(float(c[2]) / 1000, float(c[3]) / 1000, float(c[4]) / 1000) for c in part]
-        cursor = nxt
+    def whole(command: str) -> list[tuple[float, float, float]]:
+        """全期間の位置を step_minutes おきに取る。1年ずつに分けて取り（1回の行数に上限があるため）、つなぐ。"""
+        out: list[tuple[float, float, float]] = []
+        cursor = start
+        while cursor < end:
+            nxt = min(date(cursor.year + 1, cursor.month, cursor.day), end)
+            stop = stop_at if nxt == end else nxt.isoformat()
+            part = query(command, "VECTORS", cursor.isoformat(), stop, f"{minutes} m", **kw)
+            if out:
+                part = part[1:]  # 区切りの時刻は、前の回の最後と重なる
+            out += [(float(c[2]) / 1000, float(c[3]) / 1000, float(c[4]) / 1000) for c in part]
+            cursor = nxt
+        return out
+
+    # 探査機：通し番号（step_minutes おき）を付ける
+    rows = whole(horizons_id)
     radius_text = re.search(r"Center radii\s*:\s*([0-9.]+)", LAST_TEXT)
     # 間引き：進む向きが6度変わるごと、または中心からの距離が15%変わるごとに1点残す
     # （曲がる所は細かく、まっすぐ進む所は粗く。遠くで折り返す所も角ばらない）
@@ -139,7 +146,11 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             kept.append(i)
             turned = 0.0
     kept.append(len(rows) - 1)
-    craft = [[i, round(rows[i][0], 1), round(rows[i][1], 1), round(rows[i][2], 1)] for i in kept]
+
+    # 衛星のそばを通る前後（3万km 以内と、その前後1時間）は、探査機も衛星も step_minutes おきの値をそのまま持つ（fine）。
+    # 間引いた点や、粗い間隔の衛星の位置から補うと、最接近の距離が数千km ずれるため
+    FINE_NEAR, FINE_PAD = 30.0, max(1, 60 // minutes)
+    fine_steps: set[int] = set()
 
     bodies = []
     for item in conf.get("bodies", []):
@@ -164,7 +175,24 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             path = query(number, "VECTORS", start.isoformat(), (end + timedelta(days=1)).isoformat(), f"{body_hours} h", **kw)
             entry["path"] = [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in path]
             entry["every"] = body_hours * 60 // minutes  # 探査機の通し番号で、何個おきか
+            full = whole(number)
+            if len(full) != len(rows):
+                sys.exit(f"{item['id']} の点の数が探査機と合わない（{len(full)} / {len(rows)}）")
+            spans: list[list[int]] = []
+            for i, (c, m) in enumerate(zip(rows, full)):
+                if math.dist(c, m) < FINE_NEAR:
+                    lo, hi = max(0, i - FINE_PAD), min(len(rows) - 1, i + FINE_PAD)
+                    if spans and lo <= spans[-1][1] + 1:
+                        spans[-1][1] = hi
+                    else:
+                        spans.append([lo, hi])
+            entry["fine"] = [{"from": lo, "path": [[round(v, 3) for v in full[i]] for i in range(lo, hi + 1)]} for lo, hi in spans]
+            for lo, hi in spans:
+                fine_steps.update(range(lo, hi + 1))
         bodies.append(entry)
+    # 探査機の点：間引いた点（100km 単位）と、衛星のそばの点（間引かず、1km 単位）
+    craft = [[i, *(round(v, 3 if i in fine_steps else 1) for v in rows[i])] for i in sorted(set(kept) | fine_steps)]
+
     # 途中で切り離した子機：切り離しから終わりまでの位置を、探査機と同じ間隔で取る（間引かない）。
     # from は、探査機の通し番号で数えた最初の時刻
     probes = []

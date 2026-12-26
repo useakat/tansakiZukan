@@ -61,7 +61,8 @@ export function aroundPayload(craft: Spacecraft) {
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, path: body.path, every: body.every, polar: true, orbit: body.orbit }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit }));
+  const perDayOf = Math.round(1 / stepDays);
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
     const g = Math.min(t / body.every, body.path.length - 1.001), i = Math.floor(g), k = g - i;
@@ -70,7 +71,17 @@ export function aroundPayload(craft: Spacecraft) {
     let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
     if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
     const r = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k;
-    return [r * Math.cos(angle), r * Math.sin(angle)];
+    const rough = [r * Math.cos(angle), r * Math.sin(angle), 0];
+    // 探査機がそばを通る前後は、細かく取った位置（fine。面からの高さも入る）を使う。端の1時間で、粗い位置からなめらかに移す
+    const list = body.fine as { from: number; path: number[][] }[] | undefined;
+    if (!list?.length) return rough;
+    let lo = 0, hi = list.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (list[mid].from <= t) lo = mid; else hi = mid - 1; }
+    const span = list[lo], f = t - span.from, end = span.path.length - 1;
+    if (f < 0 || f > end) return rough;
+    const n = Math.min(end - 1, Math.floor(f)), q = f - n, pad = Math.max(1, perDayOf / 24);
+    const x = Math.max(0, Math.min(1, f / pad, (end - f) / pad)), w = x * x * (3 - 2 * x);
+    return rough.map((v, c) => v + (span.path[n][c] + (span.path[n + 1][c] - span.path[n][c]) * q - v) * w);
   };
   // できごとは日付しか分からないので、その日のうちのどの時刻で止めるかを決める：
   // 名前に衛星が出てくれば、その衛星（または軌道の輪）にいちばん近づいた時刻。なければ正午。最後の日は最後の点
@@ -108,14 +119,14 @@ export function aroundPayload(craft: Spacecraft) {
     const gap = (p: number[]) => {
       if (!body.path) return Math.abs(Math.hypot(p[1], p[2]) - ringR);
       const at = bodyAt(body, p[0]);
-      return Math.hypot(p[1] - at[0], p[2] - at[1], p[3] ?? 0);
+      return Math.hypot(p[1] - at[0], p[2] - at[1], (p[3] ?? 0) - at[2]);
     };
     const rough = inDay.reduce((best, p) => (gap(p) < gap(best) ? p : best))[0];
     if (!body.path) return { at: rough };
     // 位置のある衛星：記録の点と点のあいだも調べて、いちばん近づく時刻で止める（できごとの名前を、最接近のときに出す）
     let best = rough, bestGap = Infinity;
     for (let t = Math.max(0, rough - 6); t <= Math.min(lastT, rough + 6); t += 0.01) {
-      const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2]);
+      const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]);
       if (g < bestGap) { bestGap = g; best = t; }
     }
     // 名前に「噴出」があれば、そのあいだだけ衛星に噴出を描く
@@ -132,7 +143,7 @@ export function aroundPayload(craft: Spacecraft) {
       for (let t = a[0]; t < b[0]; t++) {
         const k = (t - a[0]) / (b[0] - a[0]);
         const at = bodyAt(body, t);
-        const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1], (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k);
+        const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1], (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k - at[2]);
         if (gap < NEAR) { if (!best || gap < best.gap) best = { t, gap }; }
         else if (best) { push(best.t); best = undefined; }
       }
@@ -154,7 +165,7 @@ export function aroundPayload(craft: Spacecraft) {
     let from: number | undefined, to: number | undefined;
     for (let t = Math.max(0, pass.t - 40); t <= Math.min(lastT, pass.t + 40); t += 0.1) {
       const c = craftAt(t), m = bodyAt(body, t);
-      if (Math.hypot(c[0] - m[0], c[1] - m[1], c[2]) < SLOW_NEAR) { from ??= t; to = t; }
+      if (Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]) < SLOW_NEAR) { from ??= t; to = t; }
     }
     if (from !== undefined && to !== undefined) slows.push({ from: Math.round(from * 10) / 10, to: Math.round(to * 10) / 10, mid: Math.max(from, Math.min(to, pass.t)), name: pass.name }); // mid：いちばん近づく時刻
   }
@@ -194,7 +205,7 @@ export function aroundPayload(craft: Spacecraft) {
         const day0 = Math.round((new Date(String(photo.date)).getTime() - startAt) / DAY / stepDays);
         const body = photo.near ? bodies.find((b: any) => b.skin === photo.near) : undefined;
         let at = day0;
-        if (body?.path) { let least = Infinity; for (let t = day0; t < day0 + perDay; t += 0.25) { const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2]); if (g < least) { least = g; at = t; } } }
+        if (body?.path) { let least = Infinity; for (let t = day0; t < day0 + perDay; t += 0.25) { const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); if (g < least) { least = g; at = t; } } }
         return { at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
