@@ -280,9 +280,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const turn = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / Math.max(1e-9, la * lb)))); // 時刻1つ分で変わる角度
         if (turn > 1e-9) rate = Math.min(rate, TURN_RATE / (turn * BASE_3D));
       }
+      // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
+      if (slows.some(({ at: t, slow }) => slow!.rings && Math.abs(f - t) < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
       return rate;
     };
     const TURN_RATE = 0.8;
+    const RINGS_SLOW = 50;
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
     let showNames = true; // 天体と探査機の名前を出すか
