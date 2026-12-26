@@ -189,7 +189,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return v.map((x) => x / len);
     };
     let spinning = false; // 環のすきまをくぐる所で止まって、探査機カメラが1周しているか
-    const SPIN_SECONDS = 8; // その1周にかける秒数
+    const SPIN_SECONDS = 4; // その1周にかける秒数
     // できごとの名前を出す（一覧に足す）時刻：環のすきまへの突入は、くぐる少し前
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
@@ -288,7 +288,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     const TURN_RATE = 0.8;
     const RINGS_SLOW = 200;
-    const SPIN_SPAN = 10 / (data.step * 1440); // 探査機カメラが1周するあいだに進む時間（10分ぶん）
+    const SPIN_SPAN = 40 / (data.step * 1440); // 探査機カメラが1周するあいだに進む時間（40分ぶん）
     const spinAt = slows.find((item) => item.slow!.rings)?.at; // 環のすきまをくぐる時刻
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
