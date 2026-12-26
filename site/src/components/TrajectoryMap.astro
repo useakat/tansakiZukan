@@ -40,11 +40,17 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <button type="button" class="trajectory-play" aria-label="再生" data-name="▶ / ❚❚" data-tip="再生／一時停止">▶</button>
     <button type="button" class="trajectory-step" data-step="-1" aria-label="少し戻る" data-tip="少し戻る">‹</button>
     <button type="button" class="trajectory-step" data-step="1" aria-label="少し進む" data-tip="少し進む">›</button>
-    <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" data-name="長いつまみ" data-tip="つまみを動かして、見たい日付へ移る" />
-    <label class="trajectory-speed" data-name="速さ" data-tip="再生の速さを変える（左で遅く、右で速く）">
-      <span>速さ <b>×1</b></span>
-      <input type="range" min="-5" max="3" step="0.1" value="0" aria-label="再生の速さ" />
-    </label>
+    <span class="trajectory-seekbox">
+      <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" data-name="長いつまみ" data-tip="つまみを動かして、見たい日付へ移る" />
+      <span class="trajectory-marks"></span>
+    </span>
+    <div class="trajectory-speed" role="group" aria-label="再生の速さ">
+      <span>速さ</span>
+      <button type="button" data-speed="-1" aria-label="遅くする" data-tip="遅くする（押しているあいだ、遅くなりつづける）">遅く</button>
+      <button type="button" class="trajectory-speed-now" aria-label="速さを ×1 に戻す" data-name="×1（まんなかの数字）" data-tip="いまの速さ。押すと ×1 に戻る"><b>×1</b></button>
+      <button type="button" data-speed="1" aria-label="速くする" data-tip="速くする（押しているあいだ、速くなりつづける）">速く</button>
+      <input type="range" min="-5" max="3" step="0.1" value="0" hidden />
+    </div>
     <button type="button" class="trajectory-help" aria-pressed="false" aria-label="ボタンの説明" data-tip="ボタンの説明をまとめて出す／しまう">？</button>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
@@ -1330,6 +1336,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
     };
 
+    // できごとや写真の少し前（再生で約3秒ぶん手前）へ移る
+    const jumpBefore = (to: number) => {
+      let t = to;
+      for (let n = 0; n < 150 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
+      endHold(); at = t; endedAt = -1e9; aimCamera(1); show(); kick();
+    };
     const show = () => {
       const day = new Date(startAt + at * data.step * 24 * 3600 * 1000);
       dateLabel.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
@@ -1350,11 +1362,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const back = document.createElement('button');
           back.type = 'button'; back.title = 'この少し前に戻る';
           back.append(when, ` ${row.text}`);
-          back.addEventListener('click', () => {
-            let t = row.t;
-            for (let n = 0; n < 150 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
-            endHold(); at = t; endedAt = -1e9; aimCamera(1); show(); kick();
-          });
+          back.addEventListener('click', () => jumpBefore(row.t));
           item.append(back);
           return item;
         }));
@@ -1548,13 +1556,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         tip.style.top = `${(above >= 0 ? above : r.bottom - box.top + 8) + root.scrollTop}px`;
       };
       const close = () => { tip.hidden = true; };
-      for (const target of root.querySelectorAll<HTMLElement>('[data-tip]')) {
-        target.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') open(target); });
-        target.addEventListener('pointerleave', close);
-        target.addEventListener('pointerdown', close);
-        target.addEventListener('focusin', (event) => { if ((event.target as HTMLElement).matches(':focus-visible')) open(target); });
-        target.addEventListener('focusout', close);
-      }
+      const tipOf = (event: Event) => (event.target as HTMLElement).closest?.<HTMLElement>('[data-tip]');
+      root.addEventListener('pointerover', (event) => { const target = tipOf(event); if (target && event.pointerType === 'mouse') open(target); });
+      root.addEventListener('pointerout', (event) => { const target = tipOf(event); if (target && !target.contains(event.relatedTarget as Node | null)) close(); });
+      root.addEventListener('pointerdown', close);
+      root.addEventListener('focusin', (event) => { const target = tipOf(event); if (target && (event.target as HTMLElement).matches(':focus-visible')) open(target); });
+      root.addEventListener('focusout', close);
     }
     // 「？」：ボタンの説明を、図の上にまとめて出す（指でさわる画面でも読めるように）。いま出ているボタンの分だけを並べる
     {
@@ -1564,11 +1571,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           if (on) {
             const list = guide.querySelector('dl')!; list.textContent = '';
             for (const target of root.querySelectorAll<HTMLElement>('[data-tip]')) {
-              if (target === help || target.closest('[hidden]')) continue;
+              if (target === help || target.closest('[hidden]') || target.classList.contains('trajectory-mark')) continue;
               const name = document.createElement('dt'), text = document.createElement('dd');
               name.textContent = target.dataset.name ?? target.textContent?.trim() ?? ''; text.textContent = target.dataset.tip ?? '';
               list.append(name, text);
             }
+            if (root.querySelector('.trajectory-mark')) { const name = document.createElement('dt'), text = document.createElement('dd'); name.textContent = 'つまみの上の点'; text.textContent = 'できごと（金色）と写真（水色）の場所。押すと、その少し前へ移る'; list.append(name, text); }
           }
           guide.hidden = !on; help.setAttribute('aria-pressed', String(on));
         };
@@ -1615,6 +1623,40 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         press = undefined;
       });
       for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { grab = undefined; });
+    }
+    // 速さのボタン：1回押すと2倍・半分。押しつづけると、そのあいだ変わりつづける（1秒で4倍）。まんなかの数字を押すと ×1 に戻る
+    {
+      const setSpeed = (value: number) => { speedInput.value = String(Math.max(Number(speedInput.min), Math.min(Number(speedInput.max), Math.round(value * 10) / 10))); speedInput.dispatchEvent(new Event('input')); };
+      for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-speed [data-speed]')) {
+        const way = Number(button.dataset.speed);
+        let wait: number | undefined, run: number | undefined, held = false;
+        const stop = () => { clearTimeout(wait); clearInterval(run); wait = run = undefined; };
+        button.addEventListener('pointerdown', (event) => {
+          if (event.button) return;
+          stop(); held = false;
+          wait = window.setTimeout(() => { held = true; run = window.setInterval(() => setSpeed(Number(speedInput.value) + way * 0.1), 50); }, 350);
+        });
+        for (const type of ['pointerup', 'pointerleave', 'pointercancel']) button.addEventListener(type, stop);
+        button.addEventListener('click', () => { if (!held) setSpeed(Math.round(Number(speedInput.value)) === Number(speedInput.value) ? Number(speedInput.value) + way : way > 0 ? Math.ceil(Number(speedInput.value)) : Math.floor(Number(speedInput.value))); held = false; });
+        button.addEventListener('contextmenu', (event) => event.preventDefault());
+      }
+      root.querySelector<HTMLButtonElement>('.trajectory-speed-now')?.addEventListener('click', () => setSpeed(0));
+    }
+    // 日付のつまみの上に、できごとと写真の場所の印を打つ。押すと、その少し前へ移る
+    {
+      const box = root.querySelector<HTMLElement>('.trajectory-marks');
+      const spots = [
+        ...data.events.map((event) => ({ t: showAt(event), date: event.date, text: event.label, photo: false })),
+        ...(data.photos ?? []).filter((photo) => !photo.event).map((photo) => ({ t: photo.at, date: photo.date, text: `写真：${photo.caption}`, photo: true })),
+      ];
+      for (const spot of box ? spots : []) {
+        const mark = document.createElement('button');
+        mark.type = 'button'; mark.className = `trajectory-mark${spot.photo ? ' is-shot' : ''}`;
+        mark.style.setProperty('--at', String(Math.max(0, Math.min(1, spot.t / last))));
+        mark.dataset.tip = `${dateText(spot.date)}　${spot.text}`; mark.setAttribute('aria-label', `${dateText(spot.date)} ${spot.text} の少し前へ移る`);
+        mark.addEventListener('click', () => jumpBefore(spot.t));
+        box!.append(mark);
+      }
     }
     speedInput.addEventListener('input', () => {
       speed = 2 ** Number(speedInput.value); // つまみを 0.5 動かすと約1.4倍

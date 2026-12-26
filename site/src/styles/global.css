@@ -652,3 +652,19 @@ html.full-open { overflow: hidden; }
 .trajectory-help[aria-pressed="true"] { background: var(--type); border-color: var(--type); color: #08101f; }
 @media (max-width: 760px) { .trajectory-help { order: 0; margin-left: auto; min-width: 40px; height: 36px; } }
 @media (max-width: 760px) { .trajectory-zoom { flex-wrap: wrap; } .trajectory-zoom button { white-space: nowrap; padding: 0 7px; } }
+/* 日付のつまみと、その上のできごとの印 */
+.trajectory-seekbox { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; padding-top: 10px; }
+.trajectory-seekbox .trajectory-seek { flex: 1 1 auto; width: 100%; margin: 0; }
+@media (max-width: 560px) { .trajectory-controls .trajectory-seekbox { flex: 1 1 calc(100% - 140px); } }
+.trajectory-marks { position: absolute; left: 8px; right: 8px; top: 0; height: 12px; pointer-events: none; }
+.trajectory-mark { position: absolute; left: calc(var(--at) * 100%); top: 0; width: 14px; height: 14px; margin-left: -7px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.trajectory-mark::after { content: ''; position: absolute; left: 4px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 1px rgba(8, 12, 28, 0.9); }
+.trajectory-mark.is-shot::after { background: #8fd3ff; }
+.trajectory-mark:hover::after, .trajectory-mark:focus-visible::after { transform: scale(1.6); }
+/* 速さのボタン */
+.trajectory-speed span { min-width: 0; }
+.trajectory-speed { gap: 4px; }
+.trajectory-speed button { font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; min-width: 32px; height: 30px; padding: 0 9px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.trajectory-speed .trajectory-speed-now { min-width: 4.2em; border-color: transparent; background: none; }
+.trajectory-speed input[hidden] { display: none; }
+@media (max-width: 760px) { .trajectory-speed button { min-height: 36px; } }
