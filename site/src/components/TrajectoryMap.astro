@@ -155,7 +155,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const viewsBox = root.querySelector<HTMLElement>('.trajectory-views');
     const EARLY = 0.1; // 環のすきまへの突入で、名前を出しはじめる所（ゆっくり進む範囲の何割手前か。くぐる約20分前）
     let holdFrom = 0; // 止まりはじめた時刻
-    const SPIN_SECONDS = 8; // 環のすきまをくぐる所で、探査機カメラ（機体）がぐるりと1周する秒数
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     let earlyEvent: Payload['events'][number] | undefined; // 手前から名前を出している見せ場
@@ -317,6 +316,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     // 向き from を to へ、多くても limit（ラジアン）だけ回す。正反対のときは axis のまわりに回す
     let rideDir = [0, 0, 1], rideFree = false; // 探査機カメラが実際に見ている向きと、衛星を追って真横から外れているか
+    let rollAt = 0;
     let rideRight = [0, 1, 0], ridePerp = [0, 0, 1]; // 探査機カメラの右の向きと、見ている向き（進む向きに垂直）
     const turnToward = (from: number[], to: number[], limit: number, axis: number[]) => {
       const c = Math.max(-1, Math.min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2])), angle = Math.acos(c);
@@ -458,19 +458,36 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (rideFree) return rideDir; // 衛星を追っているあいだ
       const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
       const side = unit(ridePerp.map((x, i) => x - camF[i] * e));
-      // 環のすきまをくぐる所で止まっているあいだ、機体が進む向きを軸にぐるりと1周する：
-      // 探査機カメラに、天体 → 環 → 天体の順に映り、そのあいだを通っているのが分かる
-      if (holdEvent?.slow?.rings && holdUntil > holdFrom) {
-        const p = Math.max(0, Math.min(1, (performance.now() - holdFrom) / (holdUntil - holdFrom))), angle = 2 * Math.PI * (p * p * (3 - 2 * p));
-        const other = cross(camF, side);
-        return unit(side.map((x, i) => x * Math.cos(angle) + other[i] * Math.sin(angle)));
+      // 環のすきまをくぐる前後は、探査機カメラが縦にぐるりと回る（天体から外へ向かう向きと、南北の向きがつくる面の中で）：
+      // くぐる直前（名前が出るころ）は環を見て、くぐる瞬間は天体を見て、くぐった直後はまた環を見る。
+      // その前後で、ふだんの向き（天体の側）とつなぐ。a は、外向きから「くぐる先」の側へ測った角度
+      const dive = data.rings ? slows.find((event) => event.slow!.rings && Math.abs(at - event.at) < event.slow!.span * EARLY * 2) : undefined;
+      if (dive) {
+        const here = craftPos(at), r = Math.hypot(here[0], here[1]), T = dive.slow!.span * EARLY;
+        if (r > 1e-6) {
+          const x = (at - dive.at) / T, out = [here[0] / r, here[1] / r, 0];
+          const s = (craftPos(dive.at - T)[2] ?? 0) >= 0 ? 1 : -1, high = (here[2] ?? 0) * s; // s：北から南へくぐるなら 1。high：くぐる前の側を正とした高さ
+          const ring = data.rings![0] * 0.35 + data.rings![1] * 0.65; // 環の、まんなかより少し外
+          const before = Math.atan2(Math.max(high, 0), ring - r), after = 2 * Math.PI + Math.atan2(Math.min(high, 0), ring - r);
+          const a = x < -1 ? -Math.PI + (before + Math.PI) * (x + 2) : x < 0 ? before + (Math.PI - before) * (x + 1) : x < 1 ? Math.PI + (after - Math.PI) * x : after + (3 * Math.PI - after) * (x - 1);
+          let look = [out[0] * Math.cos(a), out[1] * Math.cos(a), -Math.sin(a) * s];
+          const edge = Math.max(0, (Math.abs(x) - 1.6) / 0.4);
+          if (edge > 0) { const w = edge * edge * (3 - 2 * edge); look = unit(look.map((v, n) => v + (side[n] - v) * w)); }
+          return look;
+        }
       }
       return side;
     };
     const rideBasis = () => {
       // 窓の上は、いつも環の面の北（追う視点の上の向きを使うと、追う視点が真下を見るときに窓が横倒しになる）
       const fwd = rideLook(), r = cross(fwd, [0, 0, 1]);
-      if (Math.hypot(...r) > 0.05) rideRight = unit(r); // 真上・真下を向くときは、前の向きを保つ
+      // 真上・真下を向くときは、前の向きを保つ。真上・真下を通り過ぎると「北が上」の向きが裏返るので、
+      // 窓を一気に裏返さず、見る向きを軸に少しずつ回す（1秒に 3 ラジアンまで。止まっていた後は一気に合わせる）
+      const nowRoll = performance.now(), gap = (nowRoll - rollAt) / 1000;
+      rollAt = nowRoll;
+      const d0 = rideRight[0] * fwd[0] + rideRight[1] * fwd[1] + rideRight[2] * fwd[2], flat = rideRight.map((v, i) => v - fwd[i] * d0);
+      if (Math.hypot(...flat) > 1e-6) rideRight = unit(flat);
+      if (Math.hypot(...r) > 0.05) rideRight = gap > 0.5 || !playing ? unit(r) : turnToward(rideRight, unit(r), 3 * gap, fwd);
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
@@ -631,7 +648,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.setLineDash([]);
       // 環：平らな図では輪、立体では半分ずつ（奥の半分 → 天体 → 手前の半分の順に重ねる）
       const ringPart = (from: number, to: number) => {
-        if (!data.center || !data.rings || origin[3]) return;
+        if (!data.center || !data.rings) return; // 天体のまんなかが視点の後ろでも、環は描く（探査機カメラが外を向いたとき）。後ろの点は edge がとばす
         const steps = 48;
         let pen = false;
         const edge = (radius: number, i: number) => { const a = from + ((to - from) * i) / steps; const q = px([radius * Math.cos(a), radius * Math.sin(a), 0]); if (q[3]) return; if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; } };
@@ -1236,8 +1253,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           at = crossed.at;
           holdEvent = crossed;
           holdFrom = now;
-          // 環のすきまをくぐる所では、探査機カメラが1周するあいだ止まる
-          holdUntil = now + (crossed.slow?.rings && mode3d ? SPIN_SECONDS * 1000 : (HOLD_SECONDS * 1000) / Math.max(1, speed));
+          holdUntil = now + (HOLD_SECONDS * 1000) / Math.max(1, speed);
           const withPhoto = showPhotos ? data.photos?.find((photo) => photo.event === crossed!.label && Math.abs(photo.at - crossed!.at) < 1e-6) : undefined;
           if (withPhoto) {
             holdUntil = 0; holdEvent = undefined; pausePhoto = true; // できごとの名前と写真を出したまま、再生を止める
