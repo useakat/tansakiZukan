@@ -77,6 +77,8 @@ trajectory:
     rings_source: s10
     closeup_from: 2017-04-24
     hint: タイタンのそばを通るたびに、その重力で軌道の向きや形が変わります。道すじの上で光る所が、タイタンのそばを通った場所です。
+    # 図の最後（大気への突入）に続けて、画面いっぱいに再生する動画。NASA/JPL の想像図のアニメーション（54秒版から、終わりのロゴの部分と音を外して圧縮したもの）
+    movie: { file: cassini/final-moments.mp4, caption: 大気に突入するカッシーニの想像図（アニメーション）, credit: NASA/JPL-Caltech, source_url: "https://science.nasa.gov/resource/cassinis-final-moments" }
     ending: 13年の旅は、ここで終わりました。カッシーニは土星の大気に入り、土星の一部になりました。
     source: s9
     note: Horizons のカッシーニのデータは 2017-09-15 11:58（TDB）まで。環は主な環（C 環の内側の端〜A 環の外側の端）の半径で、s10 の表による。土星の半径は Horizons の値。ホイヘンスの位置は Horizons の -150（2004-12-25 02:01〜2005-01-14 12:06 TDB）で、2005-01-06 時点の予測の降下軌道（実際の降下の記録ではない）。

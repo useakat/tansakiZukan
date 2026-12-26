@@ -48,6 +48,14 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | pia21890.jpg | [PIA21890 A Last Look at Titan](https://science.nasa.gov/photojournal/a-last-look-at-titan/) | 2017-09-13 | NASA/JPL-Caltech/Space Science Institute |
 | pia21903.jpg | [PIA21903 Final Frontier](https://science.nasa.gov/photojournal/final-frontier/) | 2017-09-14 | NASA/JPL-Caltech/Space Science Institute |
 
+### 旅の軌道の最後に再生する動画（カッシーニ）
+
+`site/public/videos/cassini/final-moments.mp4`。利用条件は JPL Image Use Policy（クレジットを付けて使う。ロゴは使わない）。
+
+| ファイル | 元の動画 | 公開日 | クレジット | 加工 |
+|---|---|---|---|---|
+| final-moments.mp4 | [Cassini's Final Moments](https://science.nasa.gov/resource/cassinis-final-moments)（54秒版。"Final Moments: 54-Second Version" の MP4） | 2017-07-10 | NASA/JPL-Caltech | はじめの44.5秒だけを使い（終わりの黒い画面と NASA / JPL のロゴの部分は外した）、最後を0.8秒で暗くする。音は外した（音楽の権利者が公式ページに書かれていないため）。1280×720 のまま圧縮（約3.4MB） |
+
 ### 衛星の球に貼る地図（旅の軌道の図）
 
 `site/public/images/bodies/` に置く。どちらも JPL Image Use Policy の対象として使う。クレジットにある Space Science Institute と Lunar and Planetary Institute は、カッシーニの画像チームと地図の作成者の所属で、NASA の公式ページが示すクレジット表記をそのまま載せている（2026-12-25 取得）。

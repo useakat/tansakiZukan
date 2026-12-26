@@ -199,6 +199,7 @@ export function aroundPayload(craft: Spacecraft) {
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),
+    movie: conf.movie ? { file: `videos/${conf.movie.file}`, caption: String(conf.movie.caption ?? ''), credit: String(conf.movie.credit ?? ''), source: String(conf.movie.source_url ?? '') } : undefined, // 図の最後に続けて再生する動画
     craft: points,
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,

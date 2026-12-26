@@ -67,6 +67,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   </div>
   <p class="trajectory-end" hidden>
     {around?.ending ?? '図はここまでです。'}
+    <button type="button" class="trajectory-movie-open" hidden>突入の動画を見る ▶</button>
     {next ? <button type="button" class="trajectory-next">つづき：{next} ▶</button> : more && <>このあとのできごとは、<a href="#timeline">旅の記録</a>で読めます。</>}
   </p>
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
@@ -84,7 +85,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -1367,6 +1368,35 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
 
     // できごとや写真の少し前（再生で約3秒ぶん手前）へ移る
+    // 図の最後に続けて、画面いっぱいに動画を再生する。終わるか、閉じると、図に戻る
+    const playMovie = () => {
+      if (!data.movie || document.querySelector('.trajectory-movie')) return;
+      const box = document.createElement('div');
+      box.className = 'trajectory-movie'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', data.movie.caption);
+      const video = document.createElement('video');
+      video.src = photoUrl(data.movie.file); video.autoplay = true; video.muted = true; video.playsInline = true; video.controls = false;
+      const shut = document.createElement('button');
+      shut.type = 'button'; shut.className = 'trajectory-movie-close'; shut.setAttribute('aria-label', '動画を閉じて、図に戻る'); shut.textContent = '×';
+      const note = document.createElement('p');
+      const link = document.createElement('a');
+      link.href = data.movie.source; link.target = '_blank'; link.rel = 'noopener'; link.textContent = data.movie.credit;
+      note.append(`${data.movie.caption}　`, link);
+      const close = () => { video.pause(); box.remove(); document.removeEventListener('keydown', onKey, true); document.documentElement.classList.toggle('full-open', root.classList.contains('is-full')); };
+      const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopImmediatePropagation(); close(); } };
+      video.addEventListener('ended', close); video.addEventListener('error', close);
+      shut.addEventListener('click', close);
+      document.addEventListener('keydown', onKey, true);
+      box.append(video, shut, note);
+      document.body.append(box); document.documentElement.classList.add('full-open');
+      video.play().catch(() => { video.controls = true; }); // 自動で始められないときは、再生ボタンを出す
+      shut.focus();
+    };
+    // 最後まで再生したあと：最後のできごとの名前が出おわるのを待って、動画を出す（そのあいだに別の所へ移っていたら出さない）
+    const movieSoon = () => {
+      if (at < last || root.offsetParent === null) return;
+      if (performance.now() < holdUntil + 400) { window.setTimeout(movieSoon, 300); return; }
+      playMovie();
+    };
     const jumpBefore = (to: number) => {
       let t = to;
       for (let n = 0; n < 150 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
@@ -1452,7 +1482,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (mode3d) aimCamera(Math.min(1, dt * 3));
         const passed = data.flybys?.findIndex((t) => t > before && t <= at) ?? -1;
         if (passed >= 0) { glowAt = data.flybys![passed]; glowName = data.flybyNames?.[passed] ?? ''; glowUntil = now + GLOW_MS; }
-        if (at >= last && before < last) endedAt = now;
+        if (at >= last && before < last) { endedAt = now; if (data.movie) window.setTimeout(movieSoon, 2200); } // 探査機の光が消えたあと、続けて動画を出す
         // できごと・写真・環のすきまをくぐる所を通り過ぎたら、いちばん手前のものの所で止まる
         const event = data.events.find((item) => showAt(item) > before && showAt(item) <= at);
         const shot = showPhotos ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
@@ -1693,6 +1723,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         button.addEventListener('click', () => { if (!held) setSpeed(Math.round(Number(speedInput.value)) === Number(speedInput.value) ? Number(speedInput.value) + way : way > 0 ? Math.ceil(Number(speedInput.value)) : Math.floor(Number(speedInput.value))); held = false; });
         button.addEventListener('contextmenu', (event) => event.preventDefault());
       }
+    }
+    {
+      const again = root.querySelector<HTMLButtonElement>('.trajectory-movie-open');
+      if (again && data.movie) { again.hidden = false; again.addEventListener('click', playMovie); }
     }
     speedInput.addEventListener('input', () => {
       speed = 2 ** Number(speedInput.value); // つまみを 0.5 動かすと約1.4倍

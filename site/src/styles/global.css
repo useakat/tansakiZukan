@@ -707,3 +707,11 @@ html.full-open { overflow: hidden; }
 .trajectory-corner .spot { fill: currentColor; }
 .trajectory-corner[hidden] { display: none; }
 .trajectory.pip-tl .trajectory-date, .trajectory.pip-tl .trajectory-elapsed, .trajectory.pip-tl .trajectory-events { transform: translateX(var(--pip-shift, 0px)); }
+/* 図の最後に続けて再生する動画（画面いっぱい） */
+.trajectory-movie { position: fixed; inset: 0; z-index: 2000; background: #000; display: flex; align-items: center; justify-content: center; }
+.trajectory-movie video { width: 100%; height: 100%; object-fit: contain; }
+.trajectory-movie-close { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.5); background: rgba(20, 22, 30, 0.75); color: #fff; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.trajectory-movie p { position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 0.74rem; color: rgba(255, 255, 255, 0.8); text-shadow: 0 1px 3px #000; }
+.trajectory-movie p a { color: inherit; }
+.trajectory-movie-open { font: inherit; font-size: 0.84rem; font-weight: 800; color: #0b1030; background: var(--gold); border: 0; border-radius: 999px; padding: 4px 14px; margin-left: 6px; cursor: pointer; }
+.trajectory-movie-open[hidden] { display: none; }
