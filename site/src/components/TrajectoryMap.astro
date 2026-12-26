@@ -69,11 +69,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     {next ? <button type="button" class="trajectory-next">つづき：{next} ▶</button> : more && <>このあとのできごとは、<a href="#timeline">旅の記録</a>で読めます。</>}
   </p>
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
-  <p class="trajectory-note">
+  <details class="trajectory-note">
+    <summary>この図について（見方・データ・画像の出典）</summary>
+    <p>
     {around
       ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「3D」を押すと、{around.center}を中心に環の面を真上（北）から見た平らな図に切り替わります（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
-  </p>
+    </p>
+  </details>
 </div>
 
 <script>
@@ -631,8 +634,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return rough.map((v, c) => v + (span.path[n][c] + (span.path[n + 1][c] - span.path[n][c]) * q - v) * w);
     };
 
+    const PIXEL_BUDGET = 900000;
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // 描く画素の数に上限をつける（高精細の大きな画面では、スマホの何倍もの画素を毎コマ塗ることになり、動きが重くなるため）
+      const ratio = Math.max(0.75, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / Math.max(1, canvas.clientWidth * canvas.clientHeight))));
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
       photoBox.style.height = `${canvas.clientHeight}px`; // 写真は、図と同じ高さに重ねる
@@ -643,9 +648,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 小窓の場所は中身で決まる：「探査機カメラ」は右上、
     // 入れ替えたときの「探査機を追う」は左下（せまい画面では、右下の視点ボタンに重ならないよう、その上）
     const pipBox = (w: number, h: number, ratio: number) => {
-      const pw = Math.round(Math.max(118 * ratio, w * 0.3)), ph = Math.round(pw * 0.72);
-      if (!swapped) return { x: w - pw - 8 * ratio, y: 8 * ratio, pw, ph };
-      return { x: 8 * ratio, y: h - ph - (!isNarrow() && w < 560 * ratio ? 46 : 8) * ratio, pw, ph };
+      // せまい画面の全画面では、小窓を大きめにして、右上のフライバイの名前と距離の表示の下に置く
+      const tall = isNarrow() && root.classList.contains('is-full');
+      const pw = Math.round(Math.max(118 * ratio, w * (tall ? 0.44 : 0.3))), ph = Math.round(pw * 0.72);
+      if (!swapped) return { x: w - pw - 8 * ratio, y: (tall ? 84 : 8) * ratio, pw, ph };
+      return { x: 8 * ratio, y: h - ph - (tall || (!isNarrow() && w < 560 * ratio) ? 46 : 8) * ratio, pw, ph };
     };
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
     let pipShown = false;
@@ -670,10 +677,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         viewMode = small; paint(pipCtx, pw, ph, ratio, true);
         if (!swapped) focusFx(pipCtx, pw, ph, ratio, true);
       } finally { viewMode = 'follow'; }
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 12 * ratio;
       ctx.drawImage(pipCanvas, x, y);
-      ctx.restore();
       ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph);
       ctx.font = `bold ${10 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillText(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x + 6 * ratio, y + ph - 5 * ratio);
@@ -758,7 +762,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       for (const planet of data.planets) {
         ctx.strokeStyle = planet.color + '77';
         ctx.beginPath();
-        let pen = false;
         // 衛星の軌道の線は、ある時点の1周を環の面に描いたもの。実際の軌道は少し傾き、だ円の向きも年々変わるので、
         // そのままだと衛星が線から外れる。線の全体を、いまの衛星の位置を通るように少し広げ・傾けて描く
         let ring = planet.orbit;
@@ -774,12 +777,31 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         // 線の点は間があらい（タイタンで約6万km おき）。片方の端が視点の後ろにある区間は、捨てずに、見える所までを描く
         const depthOf = (p: number[]) => cam ? (p[0] - cam.pos[0]) * cam.fwd[0] + (p[1] - cam.pos[1]) * cam.fwd[1] + ((p[2] ?? 0) - cam.pos[2]) * cam.fwd[2] : 1;
         const cut = (a: number[], b: number[]) => { const da = depthOf(a), db = depthOf(b), k = (cam!.near * 1.02 - da) / (db - da); return px([0, 1, 2].map((i) => (a[i] ?? 0) + ((b[i] ?? 0) - (a[i] ?? 0)) * k)); };
-        let last: number[] | undefined;
+        // 点線は、画面の中に入る分だけを描く（すぐそばを通る線は画面の外へ何万 px ものびて、点線を刻むのにとても時間がかかるため）
+        const pad = 20 * ratio, lo = [-pad, -pad], hi = [w + pad, h + pad];
+        let tail: number[] | undefined; // 直前に描いた線の終わり（つながるときは、点線の刻みを続ける）
+        const line = (from: number[], to: number[]) => {
+          let t0 = 0, t1 = 1;
+          for (let c = 0; c < 2; c++) {
+            const d = to[c] - from[c];
+            if (Math.abs(d) < 1e-9) { if (from[c] < lo[c] || from[c] > hi[c]) return; continue; }
+            const ta = (lo[c] - from[c]) / d, tb = (hi[c] - from[c]) / d;
+            t0 = Math.max(t0, Math.min(ta, tb)); t1 = Math.min(t1, Math.max(ta, tb));
+            if (t0 > t1) return;
+          }
+          const x0 = from[0] + (to[0] - from[0]) * t0, y0 = from[1] + (to[1] - from[1]) * t0;
+          if (!tail || t0 > 0 || tail[0] !== from[0] || tail[1] !== from[1]) ctx.moveTo(x0, y0);
+          ctx.lineTo(from[0] + (to[0] - from[0]) * t1, from[1] + (to[1] - from[1]) * t1);
+          tail = t1 < 1 ? undefined : to;
+        };
+        let last: number[] | undefined, lastQ: number[] | undefined;
         for (const p of [...ring, ring[0]]) {
           const q = px(p);
-          if (q[3]) { if (pen && last) { const e = cut(last, p); ctx.lineTo(e[0], e[1]); } pen = false; }
-          else { if (!pen) { if (last && cam) { const e = cut(last, p); ctx.moveTo(e[0], e[1]); ctx.lineTo(q[0], q[1]); } else ctx.moveTo(q[0], q[1]); pen = true; } else ctx.lineTo(q[0], q[1]); }
-          last = p;
+          if (last && lastQ) {
+            if (!q[3] && !lastQ[3]) line(lastQ, q);
+            else if (cam && q[3] !== lastQ[3]) { const e = cut(last, p); if (q[3]) line(lastQ, e); else line(e, q); }
+          }
+          last = p; lastQ = q;
         }
         ctx.stroke();
       }
@@ -1046,8 +1068,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.fillStyle = fade;
             ctx.beginPath(); ctx.moveTo(foot[0] + nx * w0, foot[1] + ny * w0); ctx.lineTo(tip[0] + nx * w1, tip[1] + ny * w1); ctx.lineTo(tip[0] - nx * w1, tip[1] - ny * w1); ctx.lineTo(foot[0] - nx * w0, foot[1] - ny * w0); ctx.closePath(); ctx.fill();
           };
-          jet(0, 0, 5, 1.5, 0.5); // 全体のうすい広がり
-          for (let i = 0; i < 6; i++) jet(0.16 + 0.1 * (i % 2), i * 1.05 + 0.4, 3.2 + 0.7 * Math.sin(nowMs / 260 + i * 2.1), 0.2, 0.95); // 細い噴き出し。長さがゆらぐ
+          jet(0, 0, 2.5, 1.5, 0.5); // 全体のうすい広がり
+          for (let i = 0; i < 6; i++) jet(0.16 + 0.1 * (i % 2), i * 1.05 + 0.4, 1.6 + 0.35 * Math.sin(nowMs / 260 + i * 2.1), 0.2, 0.95); // 細い噴き出し。長さがゆらぐ
         };
         const southFar = cam ? cam.pos[2] > 0 : false; // 視点が環の面の北側にいれば、南極は向こう側
         if (spray > 0 && southFar) plume();
@@ -1315,14 +1337,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.fillStyle = '#ffffff'; ctx.fillText(text, bx + 9 * ratio, top + bh / 2 + 1 * ratio);
         }
       }
-      // 立体の図：視点が探査機からどれだけ離れているかと、標準に対する倍率（左下）
-      if (cam && data.unitKm) {
-        const km = cam.back * data.unitKm;
-        const far = km >= 1e4 ? `${km >= 1e5 ? Math.round(km / 1e4) : Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`;
-        const z = 1 / zoom3d, times = z >= 10 ? Math.round(z) : Math.round(z * 10) / 10;
-        ctx.font = `${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(viewMode === 'ride' ? '' : `${viewMode === 'saturn' ? `${data.center?.name ?? '中心'}から探査機まで` : 'カメラは探査機から'}約${far}　${Math.abs(z - 1) < 0.01 ? '標準の大きさ' : `標準の ${times} 倍${z > 1 ? 'に拡大' : 'に縮小'}`}`, 14 * ratio, pipShown && swapped ? pipBox(w, h, ratio).y - 8 * ratio : h - (!isNarrow() && w < 560 * ratio ? 50 : 14) * ratio); // せまい画面では、右下の視点ボタンの上に出す
-      }
       // 距離の目盛り（左下）
       if (data.unitKm && !mode3d) {
         const room = (90 * ratio) / scale, pow = 10 ** Math.floor(Math.log10(room));
@@ -1587,7 +1601,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           if (on) {
             const list = guide.querySelector('dl')!; list.textContent = '';
             for (const target of root.querySelectorAll<HTMLElement>('[data-tip]')) {
-              if (target === help || target.closest('[hidden]')) continue;
+              if (target === help || target.closest('[hidden]') || !target.getClientRects().length) continue;
               const name = document.createElement('dt'), text = document.createElement('dd');
               name.textContent = target.dataset.name ?? target.textContent?.trim() ?? ''; text.textContent = target.dataset.tip ?? '';
               list.append(name, text);

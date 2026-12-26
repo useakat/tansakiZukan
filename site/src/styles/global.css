@@ -692,3 +692,12 @@ html.full-open { overflow: hidden; }
 .trajectory.is-full .trajectory-banner.top { top: 62px; bottom: auto; }
 .trajectory.is-full .trajectory-banner[hidden] { display: none; }
 @media (max-width: 760px), (max-height: 520px) { .trajectory.is-full .trajectory-events select { max-width: min(46vw, 300px); } }
+/* 図の注記は、たたんでおく */
+.trajectory-note summary { cursor: pointer; width: fit-content; color: var(--text); }
+.trajectory-note p { margin: 6px 0 0; }
+/* スマホ：できごとの一覧は、わくで囲んで説明の文と分ける。縮尺の －・＋・自動 は出さない */
+@media (max-width: 760px) {
+  .trajectory-events { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(16, 23, 48, 0.6); }
+  .trajectory-zoom [data-zoom] { display: none; }
+}
+.trajectory.is-full .trajectory-events { border: 0; margin: 0; }
