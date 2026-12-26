@@ -288,7 +288,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     const TURN_RATE = 0.8;
     const RINGS_SLOW = 200;
-    const SPIN_SPAN = 40 / (data.step * 1440); // 探査機カメラが1周するあいだに進む時間（40分ぶん）
+    const SPIN_SPAN = 30 / (data.step * 1440); // 探査機カメラが1周するあいだに進む時間（30分ぶん）
     const spinAt = slows.find((item) => item.slow!.rings)?.at; // 環のすきまをくぐる時刻
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
