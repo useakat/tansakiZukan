@@ -1084,8 +1084,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.fillStyle = fade;
             ctx.beginPath(); ctx.moveTo(foot[0] + nx * w0, foot[1] + ny * w0); ctx.lineTo(tip[0] + nx * w1, tip[1] + ny * w1); ctx.lineTo(tip[0] - nx * w1, tip[1] - ny * w1); ctx.lineTo(foot[0] - nx * w0, foot[1] - ny * w0); ctx.closePath(); ctx.fill();
           };
-          jet(0, 0, 1.25, 1.5, 0.35); // 全体のうすい広がり
-          for (let i = 0; i < 6; i++) jet(0.16 + 0.1 * (i % 2), i * 1.05 + 0.4, 0.8 + 0.18 * Math.sin(nowMs / 260 + i * 2.1), 0.2, 0.65); // 細い噴き出し。長さがゆらぐ
+          // 望遠カメラで大きく写るときは、さらに半分の長さにして、うすくする
+          const tele = viewMode === 'ride' && rideZoom > 1, cut = tele ? 0.5 : 1, thin = tele ? 0.6 : 1;
+          jet(0, 0, 1.25 * cut, 1.5, 0.35 * thin); // 全体のうすい広がり
+          for (let i = 0; i < 6; i++) jet(0.16 + 0.1 * (i % 2), i * 1.05 + 0.4, (0.8 + 0.18 * Math.sin(nowMs / 260 + i * 2.1)) * cut, 0.2, 0.65 * thin); // 細い噴き出し。長さがゆらぐ
         };
         const southFar = cam ? cam.pos[2] > 0 : false; // 視点が環の面の北側にいれば、南極は向こう側
         if (spray > 0 && southFar) plume();
