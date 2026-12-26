@@ -178,6 +178,10 @@ export function aroundPayload(craft: Spacecraft) {
     const ramp = perDay * 2;
     return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lastP[2] * w) * 100) / 100]; });
   };
+  const events = (craft.events ?? [])
+      .map((event) => ({ date: String(event.date), label: event.label }))
+      .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
+      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe }; });
   const flybys = passes.map((p) => p.t);
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   const maxOrbit = Math.max(...bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
@@ -206,7 +210,11 @@ export function aroundPayload(craft: Spacecraft) {
         const body = photo.near ? bodies.find((b: any) => b.skin === photo.near) : undefined;
         let at = day0;
         if (body?.path) { let least = Infinity; for (let t = day0; t < day0 + perDay; t += 0.25) { const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); if (g < least) { least = g; at = t; } } }
-        return { at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
+        // できごとと同じ日に撮った写真は、できごとの名前が出るときに一緒に出す
+        // （環のすきまへの突入は、名前を手前から出すので、その出はじめ。クライアントの EARLY と同じ割合）
+        const event = events.find((item: any) => item.date === String(photo.date));
+        if (event) at = event.slow?.rings ? event.at - event.slow.span * 0.1 : event.at;
+        return { event: event?.label, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
       .sort((a: any, b: any) => a.at - b.at),
@@ -215,9 +223,6 @@ export function aroundPayload(craft: Spacecraft) {
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
     viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ
     viewStart: data.rings ? data.rings[1] * 2.4 : undefined, // 最初は中心の天体と環が大きく見える縮尺から始める
-    events: (craft.events ?? [])
-      .map((event) => ({ date: String(event.date), label: event.label }))
-      .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
-      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe }; }),
+    events,
   };
 }

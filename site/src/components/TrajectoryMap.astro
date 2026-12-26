@@ -52,6 +52,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <button type="button" class="trajectory-names" aria-pressed="true" aria-label="名前の表示を切り替える">名前</button>
       <button type="button" class="trajectory-photos" aria-pressed="true" aria-label="写真の表示を切り替える" hidden>写真</button>
       <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図に切り替える" hidden>3D</button>
+      <button type="button" class="trajectory-full" aria-pressed="false">全画面</button>
     </div>
   </div>
   <p class="trajectory-end" hidden>
@@ -71,7 +72,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -152,11 +153,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const zoomAuto = root.querySelector<HTMLButtonElement>('[data-zoom="auto"]')!;
     const zoomIn = root.querySelector<HTMLButtonElement>('[data-zoom="in"]')!, zoomOut = root.querySelector<HTMLButtonElement>('[data-zoom="out"]')!;
     const viewsBox = root.querySelector<HTMLElement>('.trajectory-views');
+    const EARLY = 0.1; // 環のすきまへの突入で、名前を出しはじめる所（ゆっくり進む範囲の何割手前か。くぐる約20分前）
+    let holdFrom = 0; // 止まりはじめた時刻
+    const SPIN_SECONDS = 8; // 環のすきまをくぐる所で、探査機カメラ（機体）がぐるりと1周する秒数
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     let earlyEvent: Payload['events'][number] | undefined; // 手前から名前を出している見せ場
     const photoBox = root.querySelector<HTMLElement>('.trajectory-photo')!;
-    let showPhotos = true, photosLoaded = false;
+    let showPhotos = true, photosLoaded = false, pausePhoto = false;
+    photoBox.addEventListener('click', () => setPlaying(true));
     const photoUrl = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
     const endHold = () => { holdUntil = 0; holdEvent = undefined; earlyEvent = undefined; banner.hidden = true; photoBox.hidden = true; };
     // せまい画面では、視点のボタン・フライバイの表示・距離・できごとの名前を、図の外に出す
@@ -452,7 +457,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const rideLook = () => {
       if (rideFree) return rideDir; // 衛星を追っているあいだ
       const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
-      return unit(ridePerp.map((x, i) => x - camF[i] * e));
+      const side = unit(ridePerp.map((x, i) => x - camF[i] * e));
+      // 環のすきまをくぐる所で止まっているあいだ、機体が進む向きを軸にぐるりと1周する：
+      // 探査機カメラに、天体 → 環 → 天体の順に映り、そのあいだを通っているのが分かる
+      if (holdEvent?.slow?.rings && holdUntil > holdFrom) {
+        const p = Math.max(0, Math.min(1, (performance.now() - holdFrom) / (holdUntil - holdFrom))), angle = 2 * Math.PI * (p * p * (3 - 2 * p));
+        const other = cross(camF, side);
+        return unit(side.map((x, i) => x * Math.cos(angle) + other[i] * Math.sin(angle)));
+      }
+      return side;
     };
     const rideBasis = () => {
       // 窓の上は、いつも環の面の北（追う視点の上の向きを使うと、追う視点が真下を見るときに窓が横倒しになる）
@@ -485,7 +498,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 探査機に乗った視点：探査機の場所から、見る向きへまっすぐ見る（縦になぞると上下に振れる）
       const fwd = ride ? unit(behind.map((x, i) => -x - camUp[i] * (camEl - 0.35))) : unit(here.map((x, i) => x - behind[i] * back * 0.8 - pos[i]));
       const right = unit(cross(fwd, camUp));
-      return { pos, fwd, right, up: cross(right, fwd), near: ride ? (data.center?.radius ?? 1) * 0.002 : back * 0.05, back };
+      const usualCam = { pos, fwd, right, up: cross(right, fwd), near: ride ? (data.center?.radius ?? 1) * 0.002 : back * 0.05, back };
+      return usualCam;
     };
     const MIN_VIEW = data.center ? data.center.radius * 2.2 : viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
     // 天体の、ある時点の位置。polar のときは円に沿って補う（位置の間隔が粗いため）
@@ -516,6 +530,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
+      photoBox.style.height = `${canvas.clientHeight}px`; // 写真は、図と同じ高さに重ねる
       draw();
     };
 
@@ -1137,7 +1152,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const day = new Date(startAt + at * data.step * 24 * 3600 * 1000);
       dateLabel.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
       elapsedLabel.textContent = elapsedText(day);
-      const passed = data.events.filter((event) => event.at <= at);
+      // 一覧に足す時刻：環のすきまへの突入は、名前を出しはじめる所（くぐる少し前）
+      const passed = data.events.filter((event) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at) <= at);
       // 過ぎたできごとを、日付つきで上から順に並べる
       if (passed.length !== listed) {
         listed = passed.length;
@@ -1202,25 +1218,43 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (shot && (!crossed || shot.at < crossed.at)) {
           crossed = undefined;
           at = shot.at;
-          holdUntil = now + 3000;
+          pausePhoto = true; // 写真を出したら、再生を止める（▶ か写真を押すと続きから）
           photoBox.querySelector('img')!.src = photoUrl(shot.file);
           photoBox.querySelector('img')!.alt = shot.caption;
           photoBox.querySelector('b')!.textContent = shot.caption;
-          photoBox.querySelector('small')!.textContent = `${dateText(shot.date)} 撮影　${shot.credit}`;
+          photoBox.querySelector('small')!.textContent = `${dateText(shot.date)} 撮影　${shot.credit}　｜　▶ か写真を押すと続きを再生`;
           photoBox.hidden = false;
-          banner.hidden = true; earlyEvent = undefined;
+          // できごとと同じ日の写真は、できごとの名前も一緒に出す
+          const linked = shot.event ? data.events.find((event) => event.label === shot.event) : undefined;
+          if (linked) {
+            banner.querySelector('small')!.textContent = dateText(linked.date);
+            banner.querySelector('b')!.textContent = linked.label;
+            banner.classList.remove('top'); banner.hidden = false;
+          } else banner.hidden = true;
+          earlyEvent = undefined;
         } else if (crossed) {
           at = crossed.at;
           holdEvent = crossed;
-          holdUntil = now + (HOLD_SECONDS * 1000) / Math.max(1, speed);
+          holdFrom = now;
+          // 環のすきまをくぐる所では、探査機カメラが1周するあいだ止まる
+          holdUntil = now + (crossed.slow?.rings && mode3d ? SPIN_SECONDS * 1000 : (HOLD_SECONDS * 1000) / Math.max(1, speed));
+          const withPhoto = showPhotos ? data.photos?.find((photo) => photo.event === crossed!.label && Math.abs(photo.at - crossed!.at) < 1e-6) : undefined;
+          if (withPhoto) {
+            holdUntil = 0; holdEvent = undefined; pausePhoto = true; // できごとの名前と写真を出したまま、再生を止める
+            photoBox.querySelector('img')!.src = photoUrl(withPhoto.file);
+            photoBox.querySelector('img')!.alt = withPhoto.caption;
+            photoBox.querySelector('b')!.textContent = withPhoto.caption;
+            photoBox.querySelector('small')!.textContent = `${dateText(withPhoto.date)} 撮影　${withPhoto.credit}　｜　▶ か写真を押すと続きを再生`;
+            photoBox.hidden = false;
+          }
           banner.querySelector('small')!.textContent = dateText(crossed.date);
           banner.querySelector('b')!.textContent = crossed.label;
           banner.hidden = false;
           earlyEvent = undefined;
         } else if (at >= last) setPlaying(false);
         else {
-          // 環のすきまをくぐる見せ場は、ゆっくりになりはじめる所（天体に近づいた所）から、名前を出しておく
-          const early = slows.find((event) => event.slow!.rings && at >= event.at - event.slow!.span && at < event.at);
+          // 環のすきまをくぐる見せ場は、くぐる少し前（環の上にさしかかるあたり）から、名前を出しておく
+          const early = slows.find((event) => event.slow!.rings && at >= event.at - event.slow!.span * EARLY && at < event.at);
           if (early && early !== earlyEvent) {
             earlyEvent = early;
             banner.querySelector('small')!.textContent = dateText(early.date);
@@ -1230,6 +1264,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           } else if (!early && earlyEvent) { earlyEvent = undefined; banner.hidden = true; }
         }
       }
+      if (pausePhoto) { pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生'); }
       const want = wantView(at);
       // 縮尺は倍率でなめらかに変える（大きく引くときも、同じ調子で動く）
       const next = Math.abs(Math.log(want / view)) < 0.002 ? want : view * Math.exp(Math.log(want / view) * Math.min(1, dt * 3));
@@ -1243,6 +1278,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const setPlaying = (value: boolean) => {
       playing = value;
       if (!value) endHold();
+      else if (!photoBox.hidden) { photoBox.hidden = true; if (!holdEvent) banner.hidden = true; } // 写真で止まっていたら、写真をしまって続きから
       play.textContent = value ? '❚❚' : at >= last ? '↻' : '▶';
       play.setAttribute('aria-label', value ? '止める' : at >= last ? '最初から再生' : '再生');
       // 写真は、再生をはじめたときに先に読みこんでおく（止まった瞬間に出せるように）
@@ -1308,6 +1344,16 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       credit.append('。撮影した日は分かりますが時刻は分からないので、出す時刻は目安です。');
       root.querySelector('.trajectory-note')?.append(' ', credit);
     }
+    // 全画面：図を画面いっぱいに広げる（Esc か、もう一度押すと戻る）
+    const fullButton = root.querySelector<HTMLButtonElement>('.trajectory-full');
+    const setFull = (value: boolean) => {
+      root.classList.toggle('is-full', value);
+      document.documentElement.classList.toggle('full-open', value);
+      fullButton?.setAttribute('aria-pressed', String(value));
+      if (fullButton) fullButton.textContent = value ? '✕ 全画面をやめる' : '全画面';
+    };
+    fullButton?.addEventListener('click', () => setFull(!root.classList.contains('is-full')));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && root.classList.contains('is-full')) setFull(false); });
     const namesButton = root.querySelector<HTMLButtonElement>('.trajectory-names');
     namesButton?.addEventListener('click', () => { showNames = !showNames; namesButton.setAttribute('aria-pressed', String(showNames)); show(); kick(); });
     // 立体の図への切り替えと、図をなぞって回す操作

@@ -226,6 +226,7 @@ const media = [
             <div class="stage-tools" hidden>
               <button type="button" class="help3d-open" aria-haspopup="dialog">操作方法</button>
               <button type="button" class="reset3d">向きをもどす</button>
+              <button type="button" class="full3d" aria-pressed="false">全画面</button>
               {model.parts && <button type="button" class="parts-toggle" aria-pressed="true">目印を隠す</button>}
             </div>
           )}
@@ -826,6 +827,17 @@ const media = [
     help?.addEventListener('click', (event) => { if (event.target === help) help.close(); }); // 外側（暗い部分）を押したら閉じる
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') help?.close(); });
 
+    // 全画面：3D の画面を、画面いっぱいに広げる（Esc か、もう一度押すと戻る）
+    const full3d = tools?.querySelector<HTMLButtonElement>('.full3d');
+    const setFull3d = (value: boolean) => {
+      figure?.classList.toggle('is-full', value);
+      document.documentElement.classList.toggle('full-open', value);
+      full3d?.setAttribute('aria-pressed', String(value));
+      if (full3d) full3d.textContent = value ? '✕ 全画面をやめる' : '全画面';
+    };
+    full3d?.addEventListener('click', () => setFull3d(!figure?.classList.contains('is-full')));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && figure?.classList.contains('is-full')) setFull3d(false); });
+
     partsToggle?.addEventListener('click', () => {
       const hidden = stage.classList.toggle('hide-parts');
       partsToggle.setAttribute('aria-pressed', String(!hidden));
@@ -838,7 +850,7 @@ const media = [
       button.setAttribute('aria-pressed', String(showing));
       button.textContent = showing ? '✕ とじる' : '機体を3Dで見る';
       if (tools) tools.hidden = !showing;
-      if (!showing) help?.close();
+      if (!showing) { help?.close(); setFull3d(false); }
       if (!showing || viewer) return;
       await import('@google/model-viewer');
       viewer = document.createElement('model-viewer');

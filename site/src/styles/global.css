@@ -413,7 +413,7 @@ ol.journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; 
 }
 /* 3D：目印は見た目の大きさのまま、押せる範囲を広げる */
 .hotspot::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
-.reset3d { position: absolute; right: 10px; top: 46px; z-index: 3; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.reset3d, .full3d { position: absolute; right: 10px; top: 46px; z-index: 3; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 /* 進化系統：押して進める機体には「›」を付け、図鑑にない機体は枠を薄くする */
 a.node { position: relative; padding-right: 28px; }
 a.node::after { content: '›'; position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--type); font-size: 1.3rem; font-weight: 800; line-height: 1; }
@@ -615,10 +615,24 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
   .trajectory-banner[hidden] { display: block; visibility: hidden; }
 }
 /* 道すじの途中で出す写真：図のまんなかに重ねる */
-.trajectory-photo { position: absolute; left: 0; right: 0; top: 0; height: min(62vw, 460px); margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; box-sizing: border-box; background: rgba(4, 6, 16, 0.72); pointer-events: none; z-index: 2; }
+.trajectory-photo { position: absolute; left: 0; right: 0; top: 0; height: min(62vw, 460px); margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; box-sizing: border-box; background: rgba(4, 6, 16, 0.72); cursor: pointer; z-index: 2; }
 .trajectory-photo[hidden] { display: none; }
 .trajectory-photo img { max-width: min(78%, 560px); max-height: calc(100% - 58px); border-radius: 8px; border: 1px solid rgba(255,255,255,0.35); box-shadow: 0 6px 24px #000; }
 .trajectory-photo figcaption { text-align: center; line-height: 1.35; max-width: 92%; }
 .trajectory-photo b { display: block; font-size: 0.92rem; color: var(--text); }
 .trajectory-photo small { font-size: 0.7rem; color: var(--muted); }
 .trajectory-photos[hidden] { display: none; }
+/* 全画面：旅の軌道と、機体の3D */
+html.full-open { overflow: hidden; }
+.trajectory.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 10px 12px; box-sizing: border-box; background: #070b1c; display: flex; flex-direction: column; overflow-y: auto; }
+.trajectory.is-full .trajectory-view { flex: 1 1 auto; min-height: 200px; }
+.trajectory.is-full canvas { height: 100%; }
+.trajectory.is-full .trajectory-note, .trajectory.is-full .trajectory-hint { display: none; }
+.trajectory-banner { z-index: 3; }
+@media (max-width: 760px) {
+  .trajectory.is-full .trajectory-view canvas { flex: 1 1 auto; height: auto; min-height: 160px; }
+  .trajectory.is-full .trajectory-events { max-height: 4.8em; overflow: hidden; }
+}
+.photo.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; background: #05070f; display: flex; flex-direction: column; }
+.photo.is-full .photo-stage { flex: 1 1 auto; min-height: 0; height: auto; aspect-ratio: auto; max-height: none; }
+.photo.is-full figcaption { display: none; }
