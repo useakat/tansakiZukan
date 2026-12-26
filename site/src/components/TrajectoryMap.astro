@@ -212,8 +212,24 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (slow!.lead && f > t) continue; // できごとの前だけゆっくりにする見せ場
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
-      return (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
+      let rate = (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
+      // 衛星のそばを抜けた直後は、速さを一気に戻さず、出口の速さから少しずつ上げる（×1 で、立体は約1秒、平らな図は約0.3秒かけて戻る）
+      let prev: { from: number; to: number } | undefined;
+      for (const s of data.slows ?? []) { if (s.to < f) prev = s; else break; }
+      if (prev) {
+        const exit = ((Math.max(prev.to - prev.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.5)) * 6, grow = (f - prev.to) / (exit * (mode3d ? BASE_3D * 1 : 0.3));
+        if (grow < 12) rate = Math.min(rate, exit * Math.exp(grow));
+      }
+      // 立体の図：中心の天体のそばを回りこむときは、天体の方角が1秒に TURN_RATE より速く変わらないところまで遅くする（カメラが天体を追えるように）
+      if (mode3d && data.center) {
+        const a = craftPos(Math.max(0, f - 0.5)), b = craftPos(Math.min(last, f + 0.5));
+        const la = Math.hypot(a[0], a[1], a[2] ?? 0), lb = Math.hypot(b[0], b[1], b[2] ?? 0);
+        const turn = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / Math.max(1e-9, la * lb)))); // 時刻1つ分で変わる角度
+        if (turn > 1e-9) rate = Math.min(rate, TURN_RATE / (turn * BASE_3D));
+      }
+      return rate;
     };
+    const TURN_RATE = 0.8;
     const GLOW_MS = 1200;
     let glowUntil = 0, glowAt = 0, glowName = '';
     let showNames = true; // 天体と探査機の名前を出すか
@@ -1019,7 +1035,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const lead = (last / FULL_SECONDS) * speed * (mode3d ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
       const pass = data.slows?.find((s) => at >= s.from - lead && at <= s.to + lead);
       if (pass) {
-        const text = `${pass.name}フライバイ`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
+        // その衛星の表面までの距離も出す
+        const moon = data.planets.find((planet) => planet.name === pass.name), mAt = moon && bodyPos(moon, at), cAt = craftPos(at);
+        const high = mAt && data.unitKm ? Math.max(0, Math.hypot(mAt[0] - cAt[0], mAt[1] - cAt[1], (mAt[2] ?? 0) - (cAt[2] ?? 0)) - (moon!.radius ?? 0)) * data.unitKm : undefined;
+        const highText = high === undefined || high > 1e5 ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
+        const text = `${pass.name}フライバイ${highText ? `　${w < 560 * ratio ? '' : '表面まで'}約${highText}` : ''}`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
         const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
