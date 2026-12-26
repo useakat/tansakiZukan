@@ -156,11 +156,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const EARLY = 0.1; // 環のすきまへの突入で、名前を出しはじめる所（ゆっくり進む範囲の何割手前か。くぐる約20分前）
     let holdFrom = 0; // 止まりはじめた時刻
     // 写真を撮る演出：探査機カメラを天体へ向ける（turn ミリ秒）→ フラッシュ → 写真を出して再生を止める
-    let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; look: number[]; shown: boolean } | undefined;
-    const TURN_MS = 1500, FLASH_UP = 110, FLASH_DOWN = 500;
+    // turn：カメラを向ける時間。zoom：探査機カメラで天体を大きく写すまでの時間。focus：ピントを合わせる時間。
+    // そのあとフラッシュが光り、PHOTO_DELAY 後に写真を出す
+    let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean } | undefined;
+    const TURN_MS = 1500, ZOOM_MS = 1400, FOCUS_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
+    let rideZoom = 1; // 探査機カメラの望遠の倍率
     const flashOf = (now: number) => {
       if (!shoot) return 0;
-      const t = now - shoot.from - shoot.turn;
+      const t = now - shoot.from - shoot.turn - shoot.zoom - shoot.focus;
       return t < 0 ? 0 : t < FLASH_UP ? t / FLASH_UP : Math.max(0, 1 - (t - FLASH_UP) / FLASH_DOWN);
     };
     // 太陽の向き（中心の天体から見た向き。長さ1）
@@ -181,7 +184,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     let showPhotos = true, photosLoaded = false, pausePhoto = false;
     photoBox.addEventListener('click', () => setPlaying(true));
     const photoUrl = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
-    const endHold = () => { holdUntil = 0; holdEvent = undefined; spinning = false; shoot = undefined; banner.hidden = true; photoBox.hidden = true; };
+    const endHold = () => { holdUntil = 0; holdEvent = undefined; spinning = false; shoot = undefined; rideZoom = 1; banner.hidden = true; photoBox.hidden = true; };
     // せまい画面では、視点のボタン・フライバイの表示・距離・できごとの名前を、図の外に出す
     const narrowQuery = window.matchMedia('(max-width: 760px)');
     const isNarrow = () => narrowQuery.matches;
@@ -454,9 +457,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 向きの変わり方に上限をつける（天体のすぐそばを回りこむときに、カメラが一気に後ろから前へ回らないように）
       // 写真を撮るときは、追う視点も、写す天体が画面に入る向きへ回す（探査機の向こうに天体が来る。図を横に回してある分は打ち消す）
       const shotDir = shoot ? shootDir() : undefined;
-      if (shotDir) {
-        const sideways = cross(camUp, shotDir);
-        look = unit(shotDir.map((v, i) => v * Math.cos(camYaw) + sideways[i] * Math.sin(camYaw)));
+      if (shotDir && viewMode === 'follow') {
+        if (!shoot!.follow) {
+          const sideways = cross(camUp, shotDir);
+          shoot!.follow = followShot(shotDir) ?? unit(shotDir.map((v, i) => v * Math.cos(camYaw) + sideways[i] * Math.sin(camYaw)));
+        }
+        look = shoot!.follow;
       }
       camL = turnToward(camL, look, shotDir && k < 1 ? (k / 3) * 3 : lookStep, camUp);
       {
@@ -480,13 +486,44 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // そのためカメラは、いつも進む向きの真横を向く。天体のある側へ回すが、前寄り・後ろ寄りの天体は追えない
     const TILT = 0; // 前後へ傾けられる限度（角度のサイン）。0 は傾けない
     // 写真に写す天体の、探査機から見た向き
-    const shootDir = () => {
+    const shootSpot = () => {
       if (!shoot) return undefined;
       const body = shoot.photo.target ? data.planets.find((item) => item.name === shoot!.photo.target) : undefined;
-      const m = body ? bodyPos(body, at) : [0, 0, 0], here = craftPos(at);
-      if (!m) return undefined;
-      const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - (here[2] ?? 0)];
+      const m = body ? bodyPos(body, at) : [0, 0, 0];
+      return m ? { at: [m[0], m[1], m[2] ?? 0], radius: body ? body.radius ?? 0 : data.center?.radius ?? 0 } : undefined;
+    };
+    const shootDir = () => {
+      const spot = shootSpot(), here = craftPos(at);
+      if (!spot) return undefined;
+      const to = [spot.at[0] - here[0], spot.at[1] - here[1], spot.at[2] - (here[2] ?? 0)];
       return Math.hypot(...to) > 1e-6 ? unit(to) : undefined;
+    };
+    // 追う視点で写真を撮るときの見る向き：写す天体と、そのそばに太陽があれば太陽も画面に入り、どちらも探査機の絵に隠れない向きを選ぶ。
+    // 天体へまっすぐ向く向きから、左右に少しずつ振った向きを比べる
+    const followShot = (dir: number[]) => {
+      const spot = shootSpot()!, here = craftPos(at), sun = sunAt(at);
+      const d3 = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const half = Math.tan(FOV / 2), wide = half * Math.max(1, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+      const pick = (withSun: boolean) => {
+        let best: number[] | undefined, top = -Infinity;
+        for (let n = -14; n <= 14; n++) {
+          const yaw = n * 0.05 + camYaw, sideways = cross(camUp, dir);
+          const look = unit(dir.map((v, i) => v * Math.cos(yaw) + sideways[i] * Math.sin(yaw)));
+          const cam = camera(look);
+          const spotOn = (v: number[]) => { const depth = d3(v, cam.fwd); return depth > 1e-9 ? [d3(v, cam.right) / depth, d3(v, cam.up) / depth] : undefined; };
+          const craft = spotOn(here.map((x, i) => x - cam.pos[i])), body = spotOn(spot.at.map((x, i) => x - cam.pos[i])), star = withSun ? spotOn(sun!) : undefined;
+          if (!craft || !body || (withSun && !star)) continue;
+          const marks = star ? [body, star] : [body];
+          if (marks.some((m) => Math.abs(m[0]) > wide * 0.8 || Math.abs(m[1]) > half * 0.85)) continue;
+          const clear = Math.min(...marks.map((m) => Math.hypot(m[0] - craft[0], m[1] - craft[1])));
+          const high = marks.reduce((sum, m) => sum + Math.max(0, m[1] - half * 0.5) / half, 0); // 上のほうは、一覧や小窓に重なりやすい
+          const score = Math.min(clear, 0.3) - 0.03 * Math.abs(n * 0.05) - 0.2 * high;
+          if (score > top) { top = score; best = look; }
+        }
+        return best;
+      };
+      const near = sun && Math.acos(Math.max(-1, Math.min(1, d3(sun, dir)))) < 0.75;
+      return (near ? pick(true) : undefined) ?? pick(false);
     };
     const rideLook = () => {
       // 写真を撮るときは、写す天体へまっすぐ向ける（このときだけは、機体の向きの決まりを外す）。写真を出しているあいだも向けたまま
@@ -528,7 +565,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const nearest = data.craft.reduce((least, p) => Math.min(least, Math.hypot(p[1], p[2], p[3] ?? 0)), Infinity); // 中心からいちばん近づいたときの距離
     const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
     let saturnLook = [1, 0, 0]; // 中心の天体から見る方角（探査機が真上にいる間は、前の方角のまま）
-    const camera = () => {
+    const camera = (lookAt?: number[]) => {
       const here = craftPos(at);
       if (viewMode === 'saturn') {
         // 中心の天体からの視点：天体のまんなかから、探査機のいる方角を水平に見る。
@@ -542,7 +579,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       const usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
       const back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
-      const look = ride ? camRide : camL;
+      const look = ride ? camRide : lookAt ?? camL;
       const side = cross(camUp, look);
       const behind = look.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
       const pos = here.map((x, i) => x + behind[i] * back + camUp[i] * back * camEl);
@@ -612,7 +649,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (pipCanvas.width !== pw || pipCanvas.height !== ph) { pipCanvas.width = pw; pipCanvas.height = ph; }
       try {
         viewMode = big; paint(ctx, w, h, ratio, false);
+        if (swapped) focusFx(ctx, w, h, ratio, false);
         viewMode = small; paint(pipCtx, pw, ph, ratio, true);
+        if (!swapped) focusFx(pipCtx, pw, ph, ratio, true);
       } finally { viewMode = 'follow'; }
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 12 * ratio;
@@ -623,9 +662,42 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.fillText(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x + 6 * ratio, y + ph - 5 * ratio);
       flash();
     };
+    // 探査機カメラの、望遠とピント合わせの見た目：寄るあいだと合わせるあいだは絵をぼかし（小さく写して引きのばす）、
+    // まんなかに枠を出す。ピントは、行きすぎてから戻って合う
+    const blurCanvas = document.createElement('canvas');
+    const focusFx = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
+      if (!shoot || !shoot.zoom) return;
+      const t = performance.now() - shoot.from - shoot.turn;
+      if (t < 0) return;
+      const zp = Math.min(1, t / shoot.zoom), fp = Math.max(0, Math.min(1, (t - shoot.zoom) / shoot.focus));
+      const keys = [[0, 0.6], [0.25, 1], [0.55, 0], [0.72, 0.35], [0.9, 0], [1, 0]];
+      let blur = 0.6 * zp;
+      if (t > shoot.zoom) for (let i = 0; i < keys.length - 1; i++) if (fp >= keys[i][0] && fp <= keys[i + 1][0]) { const f = (fp - keys[i][0]) / (keys[i + 1][0] - keys[i][0]); blur = keys[i][1] + (keys[i + 1][1] - keys[i][1]) * (f * f * (3 - 2 * f)); }
+      if (blur > 0.02) {
+        const k = 1 + blur * (pip ? 7 : 14), sw = Math.max(1, Math.round(w / k)), sh = Math.max(1, Math.round(h / k));
+        if (blurCanvas.width !== sw || blurCanvas.height !== sh) { blurCanvas.width = sw; blurCanvas.height = sh; }
+        const small = blurCanvas.getContext('2d')!;
+        small.imageSmoothingEnabled = true; small.clearRect(0, 0, sw, sh); small.drawImage(ctx.canvas, 0, 0, w, h, 0, 0, sw, sh);
+        ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(blurCanvas, 0, 0, sw, sh, 0, 0, w, h); ctx.restore();
+      }
+      if (t > shoot.zoom + shoot.focus + FLASH_UP) return; // 光ったあとは、枠を出さない
+      const locked = fp >= 0.9, size = Math.min(w, h) * (0.3 + 0.06 * blur), arm = size * 0.28, cx = w / 2, cy = h / 2;
+      ctx.save();
+      ctx.strokeStyle = locked ? '#7dff9a' : 'rgba(255,255,255,0.9)'; ctx.lineWidth = (pip ? 1.5 : 2.5) * ratio;
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(cx + sx * size, cy + sy * (size - arm)); ctx.lineTo(cx + sx * size, cy + sy * size); ctx.lineTo(cx + sx * (size - arm), cy + sy * size);
+      }
+      ctx.stroke();
+      if (!pip) {
+        ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillText(locked ? 'ピントが合った' : zp < 1 ? `望遠 ×${Math.round(rideZoom)}` : 'ピントを合わせています…', cx, cy + size + 8 * ratio);
+      }
+      ctx.restore();
+    };
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       const cx = w / 2, cy = h / 2;
-      const focal = (Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
+      const focal = ((Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1)) * (mode3d && viewMode === 'ride' ? rideZoom : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
       const cam = mode3d ? camera() : undefined;
       const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       // 図の上の位置 [x, y, 視点からの奥行き, 視点のすぐそばか後ろなら 1（描かない）]
@@ -1323,7 +1395,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (playing && shoot) {
         // 写真を撮る演出のあいだは、時刻を止める。カメラが向いて、フラッシュがいちばん明るくなったところで写真を出し、再生を止める
         if (mode3d && !shoot.shown) aimCamera(Math.min(0.99, dt * 3));
-        if (!shoot.shown && now >= shoot.from + shoot.turn + FLASH_UP) { shoot.shown = true; photoBox.hidden = false; pausePhoto = true; }
+        // 探査機カメラの望遠：向きおわってから、天体が大きく写るところまで寄る
+        const zp = shoot.zoom ? Math.max(0, Math.min(1, (now - shoot.from - shoot.turn) / shoot.zoom)) : 0;
+        rideZoom = shoot.zoomTo ** (zp * zp * (3 - 2 * zp));
+        if (!shoot.shown && now >= shoot.from + shoot.turn + shoot.zoom + shoot.focus + PHOTO_DELAY) { shoot.shown = true; photoBox.hidden = false; pausePhoto = true; }
       } else if (playing && holdUntil) {
         if (mode3d) aimCamera(Math.min(1, dt * 3)); // 止まっているあいだも、カメラは見せたい天体のほうへ寄っていく
         if (now >= holdUntil) { endHold(); if (at >= last) setPlaying(false); }
@@ -1343,8 +1418,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity, gapAt ? gapAt.at : Infinity);
         const putPhoto = (photo: NonNullable<Payload['photos']>[number]) => {
           // すぐには出さず、撮る演出（探査機カメラを天体へ向ける → フラッシュ）のあとに出す。カメラを向けるのは、探査機カメラが見えているときだけ
-          const look = rideLook();
-          shoot = { photo, from: now, turn: mode3d && viewMode === 'follow' ? TURN_MS : 250, look, shown: false };
+          const look = rideLook(), ride = mode3d && viewMode === 'follow';
+          shoot = { photo, from: now, turn: ride ? TURN_MS : 250, zoom: 0, focus: 0, zoomTo: 1, look, shown: false };
+          // 探査機カメラに小さくしか写らない天体は、望遠で寄ってピントを合わせてから撮る（窓の高さの3割ほどの大きさまで）
+          const mark = shootSpot();
+          if (ride && mark && mark.radius > 0) {
+            const here = craftPos(at), far = Math.hypot(mark.at[0] - here[0], mark.at[1] - here[1], mark.at[2] - (here[2] ?? 0));
+            const zoomTo = Math.min(150, (0.3 * Math.tan(RIDE_FOV / 2)) / Math.tan(Math.asin(Math.min(0.99, mark.radius / Math.max(1e-6, far)))));
+            if (zoomTo > 1.3) { shoot.zoomTo = zoomTo; shoot.zoom = ZOOM_MS; shoot.focus = FOCUS_MS; }
+          }
           photoBox.querySelector('img')!.src = photoUrl(photo.file);
           photoBox.querySelector('img')!.alt = photo.caption;
           photoBox.querySelector('b')!.textContent = photo.caption;
@@ -1375,7 +1457,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const want = wantView(at);
       // 縮尺は倍率でなめらかに変える（大きく引くときも、同じ調子で動く）
       const next = Math.abs(Math.log(want / view)) < 0.002 ? want : view * Math.exp(Math.log(want / view) * Math.min(1, dt * 3));
-      const fading = flashOf(now) > 0 || (Boolean(shoot) && !shoot!.shown) || now < glowUntil || (Boolean(data.vanish) && at >= last && now - endedAt < 1700);
+      if (!shoot && rideZoom > 1) rideZoom = rideZoom < 1.01 ? 1 : 1 + (rideZoom - 1) * Math.exp(-dt * 6); // 撮りおわったら、望遠を戻す
+      const fading = (!shoot && rideZoom > 1) || flashOf(now) > 0 || (Boolean(shoot) && !shoot!.shown) || now < glowUntil || (Boolean(data.vanish) && at >= last && now - endedAt < 1700);
       if (playing || fading || next !== view) { view = next; show(); }
       if (playing || fading || view !== want) requestAnimationFrame(frame);
       else running = false;
