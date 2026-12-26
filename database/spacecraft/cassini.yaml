@@ -70,6 +70,8 @@ trajectory:
       - { id: PIA21343, date: 2017-04-26, lead_minutes: 90, file: cassini/photos/pia21343.jpg, caption: 環のすきまへの最初の突入に向かう途中で撮った、土星の北極, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/pj-top-of-the-world/" }
       - { id: PIA21890, date: 2017-09-13, target: titan, file: cassini/photos/pia21890.jpg, caption: 最後に送られてきた画像のひとつ、タイタン, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/a-last-look-at-titan/" }
       - { id: PIA21903, date: 2017-09-14, file: cassini/photos/pia21903.jpg, caption: 突入の前日に撮った、土星の夜の側。このあと突入する場所が写っている, credit: NASA/JPL-Caltech/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/final-frontier/" }
+    # 写真を撮る演出で、探査機カメラを切り替える先のカメラ（視野は1辺の角度）。小さく写る天体のときだけ切り替える
+    camera: { name: 望遠カメラ, fov_deg: 0.35, source: s11 }
     rings: [74658, 136780]
     rings_source: s10
     closeup_from: 2017-04-24
@@ -139,6 +141,12 @@ sources:
     publisher: NASA
     official: true
     accessed: 2026-12-25
+  s11:
+    url: https://naif.jpl.nasa.gov/pub/naif/CASSINI/kernels/ik/cas_iss_v10.ti
+    title: Cassini ISS Instrument Kernel（カメラの視野と焦点距離）
+    publisher: NASA/JPL NAIF
+    official: true
+    accessed: 2026-12-26
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。

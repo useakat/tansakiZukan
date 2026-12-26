@@ -202,6 +202,7 @@ export function aroundPayload(craft: Spacecraft) {
     craft: points,
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
+    tele: conf.camera?.fov_deg ? { name: String(conf.camera.name ?? '望遠カメラ'), fov: Number(conf.camera.fov_deg) } : undefined, // 写真を撮るときに切り替える望遠カメラ（視野は度）
     // 中心の天体から見た太陽の向き（長さ1）。every は、何点（step_minutes）ごとに1つあるか
     sun: data.sun ? { every: data.sun.step_days / stepDays, path: data.sun.path as number[][] } : undefined,
     planets: bodies,
