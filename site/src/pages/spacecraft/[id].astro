@@ -773,6 +773,7 @@ const media = [
       if (value) {
         block.scrollIntoView({ block: 'nearest' });
         closeButton.focus({ preventScroll: true });
+        for (const pane of block.querySelectorAll<HTMLElement>('.trajectory-pane')) if (!pane.hidden) pane.querySelector('.trajectory')?.dispatchEvent(new Event('trajectory-shown'));
       } else {
         // 閉じたら再生を止める（裏で進み続けないように）。押したボタンが消えるので、フォーカスを元のボタンへ戻す
         for (const map of block.querySelectorAll('.trajectory')) map.dispatchEvent(new Event('trajectory-pause'));
@@ -789,6 +790,7 @@ const media = [
         const map = pane.querySelector<HTMLElement>('.trajectory')!;
         if (i !== index) map.dispatchEvent(new Event('trajectory-pause'));
         else if (autoplay) { map.dataset.autoplay = '1'; map.dispatchEvent(new Event('trajectory-play')); }
+        if (i === index) map.dispatchEvent(new Event('trajectory-shown')); // 選んだ場面を知らせる（天体を回る図は、全画面で開く）
       });
     };
     tabs.forEach((tab, index) => tab.addEventListener('click', () => pick(index)));

@@ -1409,6 +1409,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const jumpBefore = (to: number) => {
       let t = to;
       for (let n = 0; n < 150 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
+      // 戻った先とできごとのあいだに写真があれば、その写真のすぐあとから始める（できごとを選んだのに、手前の写真で止まらないように）
+      const shot = (data.photos ?? []).filter((photo) => !photo.event && photo.at >= t && photo.at < to).pop();
+      if (shot) t = Math.min(to, shot.at + 0.01);
       endHold(); at = t; endedAt = -1e9; aimCamera(1); show(); kick();
     };
     let jumpRow: HTMLLIElement | undefined;
@@ -1748,6 +1751,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     });
 
     // 図を閉じたり、別の図に切り替えたりしたら、再生を止める（位置はそのまま）
+    // 天体を回る図は、場面を選んだときに全画面で開く（右下のボタンか Esc で戻せる）
+    if (data.center) {
+      root.addEventListener('trajectory-shown', () => setFull(true));
+      if (root.offsetParent !== null) setFull(true); // 選んだあとでデータを読みおえたとき
+    }
     root.addEventListener('trajectory-pause', () => setPlaying(false));
     root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) at = 0; setPlaying(true); } });
     // 「つづき」：次の図へ進む（切り替えは、図を並べているページ側が行う）
