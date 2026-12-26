@@ -58,7 +58,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、左下の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に1万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、左下の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -196,7 +196,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // できごとのうち見せ場（衛星のそばを通る、環のすきまをくぐる）は、その前後だけさらにゆっくり進める
     const slows = data.events.filter((event) => event.slow);
     const CLOSE_RATE = 0.25; // 最後の見せ場の速さ
-    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（1万km 以内）の時間帯は、全体を決まった秒数で通る。
+    // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（2万km 以内）の時間帯は、全体を決まった秒数で通る。
     // その中では、いちばん近づく時刻へ向けてだんだん遅くし（入口の 1/6 まで）、過ぎたらだんだん速くする
     const pace = (f: number) => {
       const near = data.slows?.find((s) => f >= s.from && f <= s.to);
@@ -281,6 +281,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const unit = (v: number[]) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
     const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     // 向き from を to へ、多くても limit（ラジアン）だけ回す。正反対のときは axis のまわりに回す
+    let rideDir = [0, 0, 1], rideFree = false; // 探査機カメラが実際に見ている向きと、衛星を追って真横から外れているか
     let rideRight = [0, 1, 0], ridePerp = [0, 0, 1]; // 探査機カメラの右の向きと、見ている向き（進む向きに垂直）
     const turnToward = (from: number[], to: number[], limit: number, axis: number[]) => {
       const c = Math.max(-1, Math.min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2])), angle = Math.acos(c);
@@ -346,20 +347,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         look = turnToward(toCenter, behind, gap * pass, camUp);
       }
       camRide = toCenter;
+      // 探査機カメラ：ふだんは中心の天体の側。衛星のそばを通るときは、2万km まで近づいたところから、
+      // 通り過ぎて衛星が点に見える距離まで離れるあいだ、その衛星を追う（track）
+      let track: number[] | undefined;
       {
-        // 探査機カメラ：ふだんは中心の天体がまんなか。衛星のすぐそばの時間帯は、いちばん近づく時刻に衛星がまんなかに来るよう、向きを移して戻す
-        const near = data.slows?.find((s) => at >= s.from && at <= s.to);
-        if (near) {
-          const half = at < near.mid ? near.mid - near.from : near.to - near.mid;
-          const x = half > 0 ? Math.min(1, Math.abs(at - near.mid) / half) : 0, w = (1 - x) * (1 - x) * (1 + 2 * x);
-          let best: number[] | undefined, bestGap = Infinity;
-          for (const body of data.planets) {
-            const m = bodyPos(body, at);
-            if (!m) continue;
-            const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]], gap = Math.hypot(...to);
-            if (gap < bestGap) { bestGap = gap; best = unit(to); }
-          }
-          if (best) camRide = unit(toCenter.map((v, i) => v + (best![i] - v) * w));
+        const dotAt = Math.min(canvas.clientWidth, canvas.clientHeight) / 2 / Math.tan(RIDE_FOV / 2) / 2.25; // 半径の何倍まで離れると点に見えるか
+        const soon = Math.min(last, at + 0.5), ahead = craftPos(soon), dayLong = 1 / data.step;
+        let bestGap = Infinity;
+        for (const body of data.planets) {
+          const m = bodyPos(body, at), m2 = bodyPos(body, soon);
+          if (!m || !m2 || !body.radius) continue;
+          const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]], gap = Math.hypot(...to);
+          const coming = Math.hypot(m2[0] - ahead[0], m2[1] - ahead[1], (m2[2] ?? 0) - ahead[2]) < gap;
+          // 離れていくときは、2万km 以内を通った後（3日以内）だけ
+          const passed = data.flybys?.some((t, n) => data.flybyNames?.[n] === body.name && t <= at + 1 && at - t < dayLong * 3);
+          const on = coming ? gap < 20000 / (data.unitKm ?? 1000) : Boolean(passed) && gap < body.radius * dotAt;
+          if (on && gap < bestGap) { bestGap = gap; track = unit(to); }
         }
       }
       if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
@@ -394,6 +397,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
         ridePerp = unit(ridePerp.map((x, i) => x - camF[i] * e));
         if (Math.hypot(...want) > 0.05) ridePerp = turnToward(ridePerp, unit(want), rideStep, camF);
+        // 衛星を追うあいだは、機体を前後にも傾けて、衛星をまっすぐ見る。回る速さの上限は同じ（すぐそばを通る瞬間は追いきれない）。
+        // 追い終わったら、同じ速さで真横の向きへ戻す
+        if (track) { rideDir = turnToward(rideDir, track, rideStep, camF); rideFree = true; }
+        else if (rideFree) { rideDir = turnToward(rideDir, ridePerp, rideStep, camF); if (rideDir === ridePerp) rideFree = false; }
+        else rideDir = ridePerp;
       }
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
       const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
@@ -404,6 +412,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // そのためカメラは、いつも進む向きの真横を向く。天体のある側へ回すが、前寄り・後ろ寄りの天体は追えない
     const TILT = 0; // 前後へ傾けられる限度（角度のサイン）。0 は傾けない
     const rideLook = () => {
+      if (rideFree) return rideDir; // 衛星を追っているあいだ
       const e = ridePerp[0] * camF[0] + ridePerp[1] * camF[1] + ridePerp[2] * camF[2];
       return unit(ridePerp.map((x, i) => x - camF[i] * e));
     };
@@ -1011,6 +1020,17 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.beginPath(); ctx.moveTo(bx + bh / 2, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, bh / 2); ctx.arcTo(bx + bw, by + bh, bx, by + bh, bh / 2); ctx.arcTo(bx, by + bh, bx, by, bh / 2); ctx.arcTo(bx, by, bx + bw, by, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.shadowBlur = 0; ctx.fillStyle = '#ffd866'; ctx.fillText(text, bx + 11 * ratio, by + bh / 2 + 1 * ratio);
         ctx.globalAlpha = 1;
+      }
+      // 見せ場で再生をゆっくりにしているあいだは、右上（フライバイの表示があればその下）に「1/100 スロー再生」と出す
+      const slowBy = (last / FULL_SECONDS) / Math.max(1e-9, pace(at));
+      if (playing && slowBy >= 1.5) {
+        const digits = 10 ** Math.max(0, Math.floor(Math.log10(slowBy)) - 1), text = `1/${Math.round(slowBy / digits) * digits} スロー再生`; // 上から2けたに丸める
+        const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + (pass ? 32 * ratio : 0);
+        ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw;
+        ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
+        ctx.beginPath(); ctx.moveTo(bx + bh / 2, top); ctx.arcTo(bx + bw, top, bx + bw, top + bh, bh / 2); ctx.arcTo(bx + bw, top + bh, bx, top + bh, bh / 2); ctx.arcTo(bx, top + bh, bx, top, bh / 2); ctx.arcTo(bx, top, bx + bw, top, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.fillText(text, bx + 9 * ratio, top + bh / 2 + 1 * ratio);
       }
       // 立体の図：視点が探査機からどれだけ離れているかと、標準に対する倍率（左下）
       if (cam && data.unitKm) {

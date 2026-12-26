@@ -132,8 +132,8 @@ export function aroundPayload(craft: Spacecraft) {
     if (best) push(best.t);
   }
   passes.sort((a, b) => a.t - b.t);
-  // 衛星に 1万km 以内まで近づいている時間帯（再生をゆっくりにする）。通過の前後を 0.1 きざみで調べる
-  const SLOW_NEAR = 10;
+  // 衛星に 2万km 以内まで近づいている時間帯（再生をゆっくりにする。探査機カメラが衛星を追いはじめる距離と同じ）。通過の前後を 0.1 きざみで調べる
+  const SLOW_NEAR = 20;
   const craftAt = (t: number) => {
     let lo = 0, hi = points.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= t) lo = mid; else hi = mid; }
@@ -163,7 +163,7 @@ export function aroundPayload(craft: Spacecraft) {
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
     flybyNames: passes.map((p) => p.name),
-    slows, // 衛星に 1万km 以内まで近づいている時間帯。再生をゆっくりにする
+    slows, // 衛星に 2万km 以内まで近づいている時間帯。再生をゆっくりにする
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),
