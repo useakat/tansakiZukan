@@ -213,8 +213,10 @@ export function aroundPayload(craft: Spacecraft) {
         // できごとと同じ日に撮った写真は、できごとの名前が出るときに一緒に出す
         // （環のすきまへの突入は、名前を手前から出すので、その出はじめ。クライアントの EARLY と同じ割合）
         const event = events.find((item: any) => item.date === String(photo.date));
-        if (event) at = event.slow?.rings ? event.at - event.slow.span * 0.1 : event.at;
-        return { event: event?.label, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
+        // lead_minutes があれば、できごとのその分だけ前に、写真だけで出す
+        const lead = Number(photo.lead_minutes ?? 0) / (stepDays * 1440);
+        if (event) at = (event.slow?.rings ? event.at - event.slow.span * 0.1 : event.at) - lead;
+        return { event: lead ? undefined : event?.label, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id };
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
       .sort((a: any, b: any) => a.at - b.at),
