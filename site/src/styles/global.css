@@ -701,3 +701,9 @@ html.full-open { overflow: hidden; }
   .trajectory-zoom [data-zoom] { display: none; }
 }
 .trajectory.is-full .trajectory-events { border: 0; margin: 0; }
+/* 小窓の場所を変えるボタン、小窓が左上のときの日付と一覧 */
+.trajectory-corner svg { display: block; width: 18px; height: 14px; }
+.trajectory-corner .frame { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.trajectory-corner .spot { fill: currentColor; }
+.trajectory-corner[hidden] { display: none; }
+.trajectory.pip-tl .trajectory-date, .trajectory.pip-tl .trajectory-elapsed, .trajectory.pip-tl .trajectory-events { transform: translateX(var(--pip-shift, 0px)); }

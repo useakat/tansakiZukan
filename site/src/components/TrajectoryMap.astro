@@ -37,6 +37,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.center ?? '天体'}のまんなかから、探査機を見る`}>{around?.center ?? '天体'}の視点</button>
       <button type="button" data-view="follow" aria-pressed="true" data-tip="探査機の後ろから、追いかけて見る">探査機を追う</button>
       <button type="button" class="trajectory-swap" aria-pressed="false" aria-label="大きい画面と小窓を入れ替える" data-tip="大きい画面と小窓（探査機カメラ）を入れ替える">⇄</button>
+      <button type="button" class="trajectory-corner" aria-label="小窓の場所を変える" data-name="四角の印" data-tip="小窓の場所を変える（右上 → 右下 → 左下 → 左上）"><svg viewBox="0 0 20 16" aria-hidden="true"><rect class="frame" x="1" y="1" width="18" height="14" rx="2" /><rect class="spot" x="10" y="3" width="7" height="5" rx="1" /></svg></button>
     </div>
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
@@ -171,7 +172,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // turn：カメラを向ける時間。zoom：望遠カメラに切り替えて見せる時間（切り替えないときは 0）。
     // そのあとフラッシュが光り、PHOTO_DELAY 後に写真を出す。focus は使っていない（実際のカメラはピントが固定で、合わせる動作がない）
     let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean } | undefined;
-    const TURN_MS = 1500, ZOOM_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
+    const TURN_MS = 1500, TELE_WAIT = 500, ZOOM_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
     let rideZoom = 1; // 探査機カメラの望遠の倍率
     const flashOf = (now: number) => {
       if (!shoot) return 0;
@@ -551,7 +552,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const dir = shootDir();
         {
           if (dir) {
-            const p = Math.max(0, Math.min(1, (performance.now() - shoot.from) / Math.max(1, shoot.turn * 0.8))), ease = p * p * (3 - 2 * p);
+            const p = Math.max(0, Math.min(1, (performance.now() - shoot.from) / Math.max(1, (shoot.turn - (shoot.zoom ? TELE_WAIT : 0)) * 0.8))), ease = p * p * (3 - 2 * p);
             const total = Math.acos(Math.max(-1, Math.min(1, shoot.look[0] * dir[0] + shoot.look[1] * dir[1] + shoot.look[2] * dir[2])));
             return turnToward(shoot.look, dir, total * ease, camUp);
           }
@@ -651,9 +652,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // せまい画面の全画面では、小窓を大きめにして、右上のフライバイの名前と距離の表示の下に置く
       const tall = isNarrow() && root.classList.contains('is-full');
       const pw = Math.round(Math.max(118 * ratio, w * (tall ? 0.44 : 0.3))), ph = Math.round(pw * 0.72);
-      if (!swapped) return { x: w - pw - 8 * ratio, y: (tall ? 84 : 8) * ratio, pw, ph };
-      return { x: 8 * ratio, y: h - ph - (tall || (!isNarrow() && w < 560 * ratio) ? 46 : 8) * ratio, pw, ph };
+      // 場所は4すみから選べる（選ぶまでは、探査機カメラが右上、入れ替えたときは左下）。ほかの表示やボタンに重ならない高さに置く
+      const corner = pipAt(), left = corner === 'tl' || corner === 'bl';
+      const x = left ? 8 * ratio : w - pw - 8 * ratio;
+      if (corner === 'tr') return { x, y: (tall ? 84 : 8) * ratio, pw, ph };
+      if (corner === 'tl') return { x, y: (tall ? 96 : 8) * ratio, pw, ph }; // せまい全画面では、できごとのプルダウンの下
+      if (corner === 'br') return { x, y: h - ph - 46 * ratio, pw, ph }; // 視点と全画面のボタンの上
+      return { x, y: h - ph - (tall || (!isNarrow() && w < 560 * ratio) ? 46 : 8) * ratio, pw, ph };
     };
+    type Corner = 'tr' | 'br' | 'bl' | 'tl';
+    const CORNERS: Corner[] = ['tr', 'br', 'bl', 'tl'];
+    let pipCorner: Corner | undefined;
+    try { const saved = localStorage.getItem('trajectory-pip') as Corner | null; if (saved && CORNERS.includes(saved)) pipCorner = saved; } catch { /* 保存できない環境では、選んだ場所を覚えないだけ */ }
+    const pipAt = (): Corner => pipCorner ?? (swapped ? 'bl' : 'tr');
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
     let pipShown = false;
     const pipCanvas = document.createElement('canvas'), pipCtx = pipCanvas.getContext('2d')!;
@@ -662,6 +673,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (!w || !h) return;
       const ratio = w / canvas.clientWidth;
       pipShown = mode3d && viewMode === 'follow';
+      // 小窓が左上のときは、日付とできごとの一覧を小窓の右へずらす（せまい画面では、日付などは図の外か、小窓の上にある）
+      const aside = pipShown && pipAt() === 'tl' && !isNarrow();
+      if (aside !== root.classList.contains('pip-tl')) root.classList.toggle('pip-tl', aside);
+      if (aside) { const shift = `${Math.round(pipBox(w, h, ratio).pw / ratio + 4)}px`; if (root.style.getPropertyValue('--pip-shift') !== shift) root.style.setProperty('--pip-shift', shift); }
       const flash = () => {
         const f = flashOf(performance.now());
         if (f > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${0.92 * f})`; ctx.fillRect(0, 0, w, h); }
@@ -1300,7 +1315,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
         if (!narrow) {
           ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-          const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
+          const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
           const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
           ctx.globalAlpha = lit;
           ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
@@ -1329,7 +1344,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const digits = 10 ** Math.max(0, Math.floor(Math.log10(slowBy)) - 1), text = `1/${Math.round(slowBy / digits) * digits} スロー再生`; // 上から2けたに丸める
         hud.slow = text;
         if (!narrow) {
-          const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && !swapped ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + passTall;
+          const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + passTall;
           ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
           const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw;
           ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
@@ -1453,7 +1468,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           if (ride && mark && mark.radius > 0 && data.tele) {
             const here = craftPos(at), far = Math.hypot(mark.at[0] - here[0], mark.at[1] - here[1], mark.at[2] - (here[2] ?? 0));
             const halfTele = (data.tele.fov * Math.PI) / 360;
-            if (Math.asin(Math.min(1, mark.radius / Math.max(1e-6, far))) < halfTele * 1.2) { shoot.zoomTo = Math.tan(RIDE_FOV / 2) / Math.tan(halfTele); shoot.zoom = ZOOM_MS; }
+            if (Math.asin(Math.min(1, mark.radius / Math.max(1e-6, far))) < halfTele * 1.2) { shoot.zoomTo = Math.tan(RIDE_FOV / 2) / Math.tan(halfTele); shoot.zoom = ZOOM_MS; shoot.turn += TELE_WAIT; } // 天体へ向きおわってから、少し間をおいて望遠カメラへ切り替える
           }
           photoBox.querySelector('img')!.src = photoUrl(photo.file);
           photoBox.querySelector('img')!.alt = photo.caption;
@@ -1533,13 +1548,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 立体の図の視点の切り替え（図の右下。立体の図のときだけ出す）
     // 「探査機カメラ」は、探査機を追う視点の右上に小窓で出す
     const swapButton = viewsBox?.querySelector<HTMLButtonElement>('.trajectory-swap');
-    const swap = () => { swapped = !swapped; swapButton?.setAttribute('aria-pressed', String(swapped)); show(); kick(); };
+    const swap = () => { swapped = !swapped; swapButton?.setAttribute('aria-pressed', String(swapped)); cornerMark(); show(); kick(); };
     swapButton?.addEventListener('click', swap);
+    const cornerButton = viewsBox?.querySelector<HTMLButtonElement>('.trajectory-corner');
+    const cornerMark = () => { const spot = cornerButton?.querySelector('.spot'), c = pipAt(); spot?.setAttribute('x', c === 'tl' || c === 'bl' ? '3' : '10'); spot?.setAttribute('y', c === 'tl' || c === 'tr' ? '3' : '8'); };
+    cornerButton?.addEventListener('click', () => {
+      pipCorner = CORNERS[(CORNERS.indexOf(pipAt()) + 1) % CORNERS.length];
+      try { localStorage.setItem('trajectory-pip', pipCorner); } catch { /* 覚えられなくても、そのまま使える */ }
+      cornerMark(); show(); kick();
+    });
+    cornerMark();
     for (const button of viewsBox?.querySelectorAll<HTMLButtonElement>('button[data-view]') ?? []) {
       button.addEventListener('click', () => {
         viewMode = button.dataset.view as typeof viewMode;
         for (const other of viewsBox!.querySelectorAll('button[data-view]')) other.setAttribute('aria-pressed', String(other === button));
         if (swapButton) swapButton.hidden = viewMode !== 'follow';
+        if (cornerButton) cornerButton.hidden = viewMode !== 'follow';
         camYaw = 0; aimCamera(1);
         show(); kick();
       });
