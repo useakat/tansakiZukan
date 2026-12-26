@@ -657,22 +657,24 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 12 * ratio;
       ctx.drawImage(pipCanvas, x, y);
       ctx.restore();
-      if (swapped) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph); }
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph);
       ctx.font = `bold ${10 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillText(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x + 6 * ratio, y + ph - 5 * ratio);
       flash();
     };
-    // 望遠カメラに切り替えたときの見た目：切り替わる瞬間に一度暗くなり、視野の枠（正方形）とカメラの名前を出す。
+    // 望遠カメラに切り替えたときの見た目：切り替わる瞬間に一度暗くなり、正方形の視野の外を暗くして、枠とカメラの名前を出す。
     // 実際のカメラはピントも焦点距離も固定なので、寄っていく動きやピント合わせは見せない
     const focusFx = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       if (!shoot || !shoot.zoom || !data.tele) return;
       const t = performance.now() - shoot.from - shoot.turn;
       if (t < 0) return;
-      if (t < 160) { ctx.fillStyle = `rgba(0, 0, 0, ${1 - t / 160})`; ctx.fillRect(0, 0, w, h); }
-      if (t > shoot.zoom + FLASH_UP) return; // 光ったあとは、枠を出さない
-      const size = Math.min(w, h) / 2 - (pip ? 5 : 16) * ratio, arm = size * 0.22, cx = w / 2, cy = h / 2;
+      const size = Math.min(w, h) / 2 - (pip ? 5 : 14) * ratio, arm = size * 0.2, cx = w / 2, cy = h / 2;
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = (pip ? 1.5 : 2.5) * ratio;
+      // 視野（正方形）の外
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.rect(cx - size, cy - size, size * 2, size * 2); ctx.fill('evenodd');
+      if (t < 160) { ctx.fillStyle = `rgba(0, 0, 0, ${1 - t / 160})`; ctx.fillRect(0, 0, w, h); }
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = (pip ? 1.5 : 2.5) * ratio;
       ctx.beginPath();
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         ctx.moveTo(cx + sx * size, cy + sy * (size - arm)); ctx.lineTo(cx + sx * size, cy + sy * size); ctx.lineTo(cx + sx * (size - arm), cy + sy * size);
@@ -1186,57 +1188,32 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (showNames && !pip) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd9a0'; ctx.fillText(name, q[0] + 7 * ratio, q[1] + 6 * ratio + 5 * pu); }
       }
       ctx.globalAlpha = alphaWas; ctx.fillStyle = '#ffffff';
-      // 探査機カメラ：窓わくを描いて、探査機の中から窓ごしに見ている形にする（探査機の絵は出さない）
+      // 探査機カメラ：カメラの画面らしく、四すみのかぎ形・まんなかの十字・ふちの目盛りを重ねる（探査機の絵は出さない）
       const unitW = Math.min(w, h);
-      const pane = !riding ? undefined : pip ? { m: unitW * 0.1, bottom: unitW * 0.2, r: unitW * 0.16 } : { m: Math.max(24 * ratio, unitW * 0.075), bottom: Math.max(52 * ratio, unitW * 0.075), r: unitW * 0.13 };
+      const pane = !riding ? undefined : { m: (pip ? 5 : 14) * ratio };
       if (pane) {
-        const { m, bottom, r } = pane, x0 = m, y0 = m, x1 = w - m, y1 = h - bottom;
-        const bw = pip ? unitW * 0.05 : Math.max(9 * ratio, unitW * 0.03); // 窓をとめる金属の輪の幅
-        const box = (g: number) => { // 窓の形（角の丸い四角）を、外へ g だけ広げた道すじ
-          const rr = r + g, a0 = x0 - g, b0 = y0 - g, a1 = x1 + g, b1 = y1 + g;
-          ctx.moveTo(a0 + rr, b0); ctx.arcTo(a1, b0, a1, b1, rr); ctx.arcTo(a1, b1, a0, b1, rr); ctx.arcTo(a0, b1, a0, b0, rr); ctx.arcTo(a0, b0, a1, b0, rr); ctx.closePath();
-        };
+        const m = pane.m, arm = (pip ? 9 : 22) * ratio, line = (pip ? 1 : 1.5) * ratio;
         ctx.globalAlpha = 1;
-        // ガラス：ふちの影と、斜めの映りこみ
-        ctx.save();
-        ctx.beginPath(); box(0); ctx.clip();
-        ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 26 * ratio;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 8 * ratio; ctx.beginPath(); box(3 * ratio); ctx.stroke();
-        ctx.shadowBlur = 0;
-        const glare = ctx.createLinearGradient(x0, y0, x0 + (x1 - x0) * 0.6, y0 + (x1 - x0) * 0.6);
-        glare.addColorStop(0, 'rgba(255,255,255,0.10)'); glare.addColorStop(0.18, 'rgba(255,255,255,0.02)'); glare.addColorStop(0.3, 'rgba(255,255,255,0.07)'); glare.addColorStop(0.36, 'rgba(255,255,255,0)');
-        ctx.fillStyle = glare; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-        ctx.strokeStyle = 'rgba(160,200,255,0.16)'; ctx.lineWidth = 1.5 * ratio; ctx.beginPath(); box(-5 * ratio); ctx.stroke(); // 二重ガラスの内側のふち
-        ctx.restore();
-        // 船内の壁
-        const wall = ctx.createLinearGradient(0, 0, 0, h);
-        wall.addColorStop(0, '#2a3146'); wall.addColorStop(0.5, '#1c2233'); wall.addColorStop(1, '#10141f');
-        ctx.fillStyle = wall;
-        ctx.beginPath(); ctx.rect(0, 0, w, h); box(bw); ctx.fill('evenodd');
-        ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1 * ratio; // 壁の板のつなぎ目
-        ctx.beginPath(); ctx.moveTo(0, h * 0.5); ctx.lineTo(x0 - bw, h * 0.5); ctx.moveTo(x1 + bw, h * 0.5); ctx.lineTo(w, h * 0.5); ctx.moveTo(w * 0.5, 0); ctx.lineTo(w * 0.5, y0 - bw); ctx.stroke();
-        // 金属の輪：左上から光が当たっているように、明るい所と暗い所をつける
-        const metal = ctx.createLinearGradient(x0, y0, x1, y1);
-        metal.addColorStop(0, '#c9d1e3'); metal.addColorStop(0.25, '#7d88a6'); metal.addColorStop(0.5, '#4a546f'); metal.addColorStop(0.75, '#8a94b0'); metal.addColorStop(1, '#3a4259');
-        ctx.fillStyle = metal;
-        ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 10 * ratio;
-        ctx.beginPath(); box(bw); box(0); ctx.fill('evenodd');
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.beginPath(); box(bw - 1 * ratio); ctx.stroke();
-        ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1 * ratio; ctx.beginPath(); box(bw * 0.3); ctx.stroke();
-        ctx.strokeStyle = '#05070c'; ctx.lineWidth = 3 * ratio; ctx.beginPath(); box(0); ctx.stroke(); // ガラスをおさえる黒いゴム
-        // ボルト：輪の上に、同じくらいの間隔で並べる
-        const bolts: number[][] = [], g = bw / 2, gap = pip ? unitW * 0.45 : 58 * ratio;
-        const along = (ax: number, ay: number, bx: number, by: number) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / gap)); for (let i = 0; i <= n; i++) bolts.push([ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n]); };
-        along(x0 + r, y0 - g, x1 - r, y0 - g); along(x0 + r, y1 + g, x1 - r, y1 + g); along(x0 - g, y0 + r, x0 - g, y1 - r); along(x1 + g, y0 + r, x1 + g, y1 - r);
-        for (const [sxx, syy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bolts.push([(sxx < 0 ? x0 + r : x1 - r) + sxx * (r + g) * Math.SQRT1_2, (syy < 0 ? y0 + r : y1 - r) + syy * (r + g) * Math.SQRT1_2]);
-        const br = Math.min(bw * 0.3, 4 * ratio);
-        for (const [bx, by] of bolts) {
-          const shine = ctx.createRadialGradient(bx - br * 0.4, by - br * 0.4, br * 0.1, bx, by, br);
-          shine.addColorStop(0, '#f2f5fb'); shine.addColorStop(1, '#4b5570');
-          ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1 * ratio; ctx.stroke();
+        // 四すみを少し暗く（レンズごしの眺めらしく）
+        const dim = ctx.createRadialGradient(w / 2, h / 2, unitW * 0.45, w / 2, h / 2, Math.hypot(w, h) / 2);
+        dim.addColorStop(0, 'rgba(0,0,0,0)'); dim.addColorStop(1, 'rgba(0,0,0,0.45)');
+        ctx.fillStyle = dim; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(210, 230, 255, 0.75)'; ctx.lineWidth = line; ctx.lineCap = 'square';
+        ctx.beginPath();
+        // 四すみのかぎ形
+        for (const [sxx, syy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const ax = sxx < 0 ? m : w - m, ay = syy < 0 ? m : h - m;
+          ctx.moveTo(ax, ay - syy * arm); ctx.lineTo(ax, ay); ctx.lineTo(ax - sxx * arm, ay);
         }
+        // まんなかの十字（中心はあける）
+        const c0 = (pip ? 3 : 6) * ratio, c1 = (pip ? 8 : 18) * ratio;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(w / 2 + dx * c0, h / 2 + dy * c0); ctx.lineTo(w / 2 + dx * c1, h / 2 + dy * c1); }
+        // 上下左右のふちの、まんなかの目盛り
+        const tick = (pip ? 4 : 9) * ratio;
+        ctx.moveTo(w / 2, m); ctx.lineTo(w / 2, m + tick); ctx.moveTo(w / 2, h - m); ctx.lineTo(w / 2, h - m - tick);
+        ctx.moveTo(m, h / 2); ctx.lineTo(m + tick, h / 2); ctx.moveTo(w - m, h / 2); ctx.lineTo(w - m - tick, h / 2);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
         ctx.globalAlpha = 0; ctx.fillStyle = '#ffffff';
       }
       ctx.font = `bold ${12 * ratio}px sans-serif`;
