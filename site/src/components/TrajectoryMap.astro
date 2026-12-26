@@ -172,11 +172,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 写真を撮る演出：探査機カメラを天体へ向ける（turn ミリ秒）→ フラッシュ → 写真を出して再生を止める
     // turn：カメラを向ける時間。zoom：望遠カメラに切り替えて見せる時間（切り替えないときは 0）。
     // そのあとフラッシュが光り、PHOTO_DELAY 後に写真を出す。focus は使っていない（実際のカメラはピントが固定で、合わせる動作がない）
-    let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean } | undefined;
+    let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean; ahead?: boolean } | undefined; // ahead：撮る所へ着く前で、時刻は進めたままカメラを向けている
     const TURN_MS = 1500, TELE_WAIT = 500, ZOOM_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
     let rideZoom = 1; // 探査機カメラの望遠の倍率
     const flashOf = (now: number) => {
-      if (!shoot) return 0;
+      if (!shoot || shoot.ahead) return 0;
       const t = now - shoot.from - shoot.turn - shoot.zoom - shoot.focus;
       return t < 0 ? 0 : t < FLASH_UP ? t / FLASH_UP : Math.max(0, 1 - (t - FLASH_UP) / FLASH_DOWN);
     };
@@ -709,7 +709,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 望遠カメラに切り替えたときの見た目：切り替わる瞬間に一度暗くなり、正方形の視野の外を暗くして、枠とカメラの名前を出す。
     // 実際のカメラはピントも焦点距離も固定なので、寄っていく動きやピント合わせは見せない
     const focusFx = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
-      if (!shoot || !shoot.zoom || !data.tele) return;
+      if (!shoot || shoot.ahead || !shoot.zoom || !data.tele) return;
       const t = performance.now() - shoot.from - shoot.turn;
       if (t < 0) return;
       const size = Math.min(w, h) / 2 - (pip ? 5 : 14) * ratio, arm = size * 0.2, cx = w / 2, cy = h / 2;
@@ -1475,8 +1475,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // クリックを処理した時刻が、次の描画の時刻より後になることがある。そのとき経過時間が負にならないよう 0 で止める
       const dt = Math.max(0, Math.min((now - previous) / 1000, 0.1));
       previous = now;
-      if (playing && shoot) {
-        // 写真を撮る演出のあいだは、時刻を止める。カメラが向いて、フラッシュがいちばん明るくなったところで写真を出し、再生を止める
+      if (playing && shoot && !shoot.ahead) {
+        // 写真を撮る演出のあいだ（カメラを向けおわって、撮る所に着いたあと）は、時刻を止める。カメラが向いて、フラッシュがいちばん明るくなったところで写真を出し、再生を止める
         if (mode3d && !shoot.shown) aimCamera(Math.min(0.99, dt * 3));
         rideZoom = shoot.zoom && now >= shoot.from + shoot.turn ? shoot.zoomTo : 1; // 望遠カメラへは、一段で切り替わる（ズームはない）
         if (!shoot.shown && now >= shoot.from + shoot.turn + shoot.zoom + shoot.focus + PHOTO_DELAY) { shoot.shown = true; photoBox.hidden = false; pausePhoto = true; }
@@ -1496,10 +1496,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const event = data.events.find((item) => showAt(item) > before && showAt(item) <= at);
         const shot = showPhotos ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
         const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity);
-        const putPhoto = (photo: NonNullable<Payload['photos']>[number]) => {
+        const putPhoto = (photo: NonNullable<Payload['photos']>[number], ahead = false) => {
           // すぐには出さず、撮る演出（探査機カメラを天体へ向ける → フラッシュ）のあとに出す。カメラを向けるのは、探査機カメラが見えているときだけ
           const look = rideLook(), ride = mode3d && viewMode === 'follow';
-          shoot = { photo, from: now, turn: ride ? TURN_MS : 250, zoom: 0, focus: 0, zoomTo: 1, look, shown: false };
+          shoot = { photo, from: now, turn: ride ? TURN_MS : 250, zoom: 0, focus: 0, zoomTo: 1, look, shown: false, ahead };
           // 望遠カメラの視野におさまる（視野の半分の 1.2 倍より小さく見える）天体は、望遠カメラに切り替えてから撮る。
           // 倍率は、望遠カメラの視野（公式の値）が窓の短い辺に入る倍率
           const mark = shootSpot();
@@ -1527,8 +1527,18 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         } else if (shot && shot.at === first) {
           at = first;
           banner.hidden = true;
-          putPhoto(shot);
+          if (shoot?.ahead && shoot.photo === shot) {
+            // 先にカメラを向けはじめていた写真：撮る所に着いたので、ここで時刻を止める。向けるのにかける時間は、もう過ぎたものとして数える
+            const turned = shoot.turn - (shoot.zoom ? TELE_WAIT : 0);
+            if (now - shoot.from > turned) shoot.from = now - turned;
+            shoot.ahead = false;
+          } else putPhoto(shot);
         } else if (at >= last) setPlaying(false);
+        // 写真を撮る所が近づいたら、時刻は止めずに、先に探査機カメラを天体へ向けはじめる（着くころに向きおわる）。探査機カメラが出ているときだけ
+        if (playing && !shoot && !holdUntil && showPhotos && mode3d && viewMode === 'follow') {
+          const coming = data.photos?.find((photo) => !photo.event && photo.at > at);
+          if (coming && ((coming.at - at) / Math.max(1e-9, pace(at) * speed * BASE_3D)) * 1000 <= TURN_MS) putPhoto(coming, true);
+        }
       }
       if (pausePhoto) { pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生'); }
       const want = wantView(at);
