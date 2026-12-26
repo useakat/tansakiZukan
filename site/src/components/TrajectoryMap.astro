@@ -62,7 +62,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、左下の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、左下の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -72,7 +72,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -760,6 +760,41 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         } else ctx.fillStyle = data.center.color;
         ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       };
+      // 太陽の方角（天体のまわりを回る図）：太陽はとても遠いので、方角だけで描く。大きさは実際より大きい
+      if (data.sun && data.sun.path.length > 0) {
+        const k = Math.max(0, Math.min(data.sun.path.length - 1, at / data.sun.every)), i0 = Math.min(data.sun.path.length - 2, Math.floor(k)), f = k - i0;
+        const a = data.sun.path[Math.max(0, i0)], b = data.sun.path[Math.max(0, i0) + 1] ?? a;
+        const len = Math.hypot(...a.map((v, n) => v + (b[n] - v) * f)) || 1, dir = a.map((v, n) => (v + (b[n] - v) * f) / len);
+        const glow = (x: number, y: number, r: number) => {
+          const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+          halo.addColorStop(0, 'rgba(255, 236, 170, 0.9)'); halo.addColorStop(0.25, 'rgba(255, 216, 102, 0.35)'); halo.addColorStop(1, 'rgba(255, 216, 102, 0)');
+          ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        };
+        ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
+        if (cam) {
+          // 立体：その方角の、はるか遠くに描く（天体・環・道すじは、この上に重なる）
+          const depth = dot(dir, cam.fwd);
+          if (depth > 0.05) {
+            const x = cx + (focal * dot(dir, cam.right)) / depth, y = cy - (focal * dot(dir, cam.up)) / depth;
+            if (x > -40 * ratio && x < w + 40 * ratio && y > -40 * ratio && y < h + 40 * ratio) {
+              glow(x, y, (pip ? 3 : 4.5) * ratio);
+              if (showNames && !pip) { ctx.textAlign = 'left'; ctx.fillStyle = '#ffe9a8'; ctx.fillText('太陽', x + 10 * ratio, y); }
+            }
+          }
+        } else {
+          // 平らな図：図のふちに、太陽のある方角の印を出す
+          const flat = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / flat, uy = -dir[1] / flat;
+          const reach = Math.min((w / 2 - 34 * ratio) / Math.max(1e-6, Math.abs(ux)), (h / 2 - 30 * ratio) / Math.max(1e-6, Math.abs(uy)));
+          const x = cx + ux * reach, y = cy + uy * reach;
+          glow(x, y, 4 * ratio);
+          // 外向きの矢じり
+          ctx.strokeStyle = 'rgba(255, 233, 168, 0.9)'; ctx.lineWidth = 1.5 * ratio;
+          const tip = [x + ux * 16 * ratio, y + uy * 16 * ratio], back = [x + ux * 10 * ratio, y + uy * 10 * ratio];
+          ctx.beginPath(); ctx.moveTo(back[0] - uy * 4 * ratio, back[1] + ux * 4 * ratio); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(back[0] + uy * 4 * ratio, back[1] - ux * 4 * ratio); ctx.stroke();
+          if (showNames) { ctx.textAlign = ux > 0 ? 'right' : 'left'; ctx.fillStyle = '#ffe9a8'; ctx.fillText('太陽の方角', x - (ux > 0 ? 1 : -1) * 10 * ratio, y + (Math.abs(uy) > 0.7 ? -uy * 14 * ratio : 0)); }
+        }
+      }
       if (!data.center) {
         // 太陽
         ctx.fillStyle = '#ffd866';

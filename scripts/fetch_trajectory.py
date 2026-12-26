@@ -38,6 +38,7 @@
     出力は site/src/trajectories/<機体ID>-around.json。座標は中心の天体の赤道面の x, y（1000km 単位）。
     衛星のそばを通る前後（3万km 以内と、その前後1時間）は、探査機と衛星の位置を step_minutes おきにそのまま持つ
     （bodies[].fine。面からの高さ z も入る）。最接近の距離を正しく出すため。
+    sun は、中心の天体から見た太陽の向き（長さ1のベクトル、30日おき）。図に太陽の方角を描くため。
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
@@ -208,10 +209,19 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         if item.get("name"):
             entry["name"] = item["name"]
         probes.append(entry)
+    # 太陽の方角：中心の天体から見た太陽の向き（長さ1）を、30日おきに取る。sun.au は期間のはじめの距離（天文単位）
+    SUN_DAYS = 30
+    sun_rows = query("10", "VECTORS", start.isoformat(), stop_at, f"{SUN_DAYS} d", **kw)
+    sun_path = []
+    for c in sun_rows:
+        v = (float(c[2]), float(c[3]), float(c[4]))
+        sun_path.append([round(x / math.hypot(*v), 4) for x in v])
+    first_sun = math.hypot(*(float(sun_rows[0][n]) for n in (2, 3, 4)))
     out = {
         "id": craft_id, "center": conf["center"], "start": start.isoformat(), "end": end.isoformat(), "step_minutes": minutes,
         "unit": "1000km", "source": "NASA/JPL Horizons", "craft": craft, "bodies": bodies,
     }
+    out["sun"] = {"step_days": SUN_DAYS, "au": round(first_sun / 149597870.7, 2), "path": sun_path}
     if radius_text:
         out["center_radius"] = round(float(radius_text.group(1)) / 1000, 1)
     if probes:

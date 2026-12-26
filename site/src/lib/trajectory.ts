@@ -202,6 +202,8 @@ export function aroundPayload(craft: Spacecraft) {
     craft: points,
     center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
+    // 中心の天体から見た太陽の向き（長さ1）。every は、何点（step_minutes）ごとに1つあるか
+    sun: data.sun ? { every: data.sun.step_days / stepDays, path: data.sun.path as number[][] } : undefined,
     planets: bodies,
     // 道すじの上で出す写真：撮影日しか分からないので、衛星の写真はその日にその衛星へいちばん近づいた時刻、ほかはその日のはじめに出す
     photos: (conf.photos ?? [])
