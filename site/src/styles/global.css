@@ -715,3 +715,11 @@ html.full-open { overflow: hidden; }
 .trajectory-movie p a { color: inherit; }
 .trajectory-movie-open { font: inherit; font-size: 0.84rem; font-weight: 800; color: #0b1030; background: var(--gold); border: 0; border-radius: 999px; padding: 4px 14px; margin-left: 6px; cursor: pointer; }
 .trajectory-movie-open[hidden] { display: none; }
+/* 図に重ねるできごとの一覧は、プルダウンと同じ幅にする。長い行は1行におさめて、終わりを「…」にする */
+@media (min-width: 761px) {
+  .trajectory-events { width: 300px; box-sizing: border-box; }
+  .trajectory-events select { width: 100%; max-width: 100%; }
+  .trajectory-events li:not(.more) button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trajectory-events time { min-width: 7em; }
+}
+@media (max-width: 760px), (max-height: 520px) { .trajectory.is-full .trajectory-events { width: auto; } .trajectory.is-full .trajectory-events select { width: auto; } }
