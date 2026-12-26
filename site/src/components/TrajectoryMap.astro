@@ -189,7 +189,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return v.map((x) => x / len);
     };
     let spinning = false; // 環のすきまをくぐる所で止まって、探査機カメラが1周しているか
-    const SPIN_SECONDS = 4; // その1周にかける秒数
+    const SPIN_SECONDS = 6; // その1周にかける秒数
     // できごとの名前を出す（一覧に足す）時刻：環のすきまへの突入は、くぐる少し前
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
