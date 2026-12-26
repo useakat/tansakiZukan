@@ -452,7 +452,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
       }
       // 向きの変わり方に上限をつける（天体のすぐそばを回りこむときに、カメラが一気に後ろから前へ回らないように）
-      camL = turnToward(camL, look, lookStep, camUp);
+      // 写真を撮るときは、追う視点も、写す天体が画面に入る向きへ回す（探査機の向こうに天体が来る。図を横に回してある分は打ち消す）
+      const shotDir = shoot ? shootDir() : undefined;
+      if (shotDir) {
+        const sideways = cross(camUp, shotDir);
+        look = unit(shotDir.map((v, i) => v * Math.cos(camYaw) + sideways[i] * Math.sin(camYaw)));
+      }
+      camL = turnToward(camL, look, shotDir && k < 1 ? (k / 3) * 3 : lookStep, camUp);
       {
         // 探査機カメラは、進む向きを軸に機体ごと回して向ける。機体の回る速さにも上限をつける
         const d = camRide[0] * camF[0] + camRide[1] * camF[1] + camRide[2] * camF[2], want = camRide.map((x, i) => x - camF[i] * d);
@@ -473,15 +479,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 機体ができるのは、進む向きを軸にぐるりと回ることだけ（前後へは傾けない）。
     // そのためカメラは、いつも進む向きの真横を向く。天体のある側へ回すが、前寄り・後ろ寄りの天体は追えない
     const TILT = 0; // 前後へ傾けられる限度（角度のサイン）。0 は傾けない
+    // 写真に写す天体の、探査機から見た向き
+    const shootDir = () => {
+      if (!shoot) return undefined;
+      const body = shoot.photo.target ? data.planets.find((item) => item.name === shoot!.photo.target) : undefined;
+      const m = body ? bodyPos(body, at) : [0, 0, 0], here = craftPos(at);
+      if (!m) return undefined;
+      const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - (here[2] ?? 0)];
+      return Math.hypot(...to) > 1e-6 ? unit(to) : undefined;
+    };
     const rideLook = () => {
       // 写真を撮るときは、写す天体へまっすぐ向ける（このときだけは、機体の向きの決まりを外す）。写真を出しているあいだも向けたまま
       if (shoot) {
-        const body = shoot.photo.target ? data.planets.find((item) => item.name === shoot!.photo.target) : undefined;
-        const m = body ? bodyPos(body, at) : [0, 0, 0], here = craftPos(at);
-        if (m) {
-          const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - (here[2] ?? 0)];
-          if (Math.hypot(...to) > 1e-6) {
-            const dir = unit(to), p = Math.max(0, Math.min(1, (performance.now() - shoot.from) / Math.max(1, shoot.turn * 0.8))), ease = p * p * (3 - 2 * p);
+        const dir = shootDir();
+        {
+          if (dir) {
+            const p = Math.max(0, Math.min(1, (performance.now() - shoot.from) / Math.max(1, shoot.turn * 0.8))), ease = p * p * (3 - 2 * p);
             const total = Math.acos(Math.max(-1, Math.min(1, shoot.look[0] * dir[0] + shoot.look[1] * dir[1] + shoot.look[2] * dir[2])));
             return turnToward(shoot.look, dir, total * ease, camUp);
           }
@@ -1309,6 +1322,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       previous = now;
       if (playing && shoot) {
         // 写真を撮る演出のあいだは、時刻を止める。カメラが向いて、フラッシュがいちばん明るくなったところで写真を出し、再生を止める
+        if (mode3d && !shoot.shown) aimCamera(Math.min(0.99, dt * 3));
         if (!shoot.shown && now >= shoot.from + shoot.turn + FLASH_UP) { shoot.shown = true; photoBox.hidden = false; pausePhoto = true; }
       } else if (playing && holdUntil) {
         if (mode3d) aimCamera(Math.min(1, dt * 3)); // 止まっているあいだも、カメラは見せたい天体のほうへ寄っていく
