@@ -636,3 +636,7 @@ html.full-open { overflow: hidden; }
 .photo.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; background: #05070f; display: flex; flex-direction: column; }
 .photo.is-full .photo-stage { flex: 1 1 auto; min-height: 0; height: auto; aspect-ratio: auto; max-height: none; }
 .photo.is-full figcaption { display: none; }
+
+/* 操作のボタンの説明（マウスを乗せると出る） */
+.trajectory-tip { position: absolute; z-index: 30; width: max-content; pointer-events: none; max-width: min(340px, calc(100% - 8px)); padding: 5px 9px; border-radius: 8px; font-size: 0.74rem; line-height: 1.4; color: #fff; background: rgba(8, 12, 28, 0.95); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+.trajectory-tip[hidden] { display: none; }

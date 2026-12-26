@@ -29,30 +29,30 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <p class="trajectory-banner" hidden><small></small><b></b></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
-      <button type="button" data-view="saturn" aria-pressed="false">{around?.center ?? '天体'}の視点</button>
-      <button type="button" data-view="follow" aria-pressed="true">探査機を追う</button>
-      <button type="button" class="trajectory-swap" aria-pressed="false" aria-label="大きい画面と小窓を入れ替える" title="大きい画面と小窓を入れ替える">⇄</button>
+      <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.center ?? '天体'}のまんなかから、探査機を見る`}>{around?.center ?? '天体'}の視点</button>
+      <button type="button" data-view="follow" aria-pressed="true" data-tip="探査機の後ろから、追いかけて見る">探査機を追う</button>
+      <button type="button" class="trajectory-swap" aria-pressed="false" aria-label="大きい画面と小窓を入れ替える" data-tip="大きい画面と小窓（探査機カメラ）を入れ替える">⇄</button>
     </div>
   </div>
   <ol class="trajectory-events" aria-label="これまでのできごと"></ol>
   <div class="trajectory-controls">
-    <button type="button" class="trajectory-play" aria-label="再生">▶</button>
-    <button type="button" class="trajectory-step" data-step="-1" aria-label="少し戻る">‹</button>
-    <button type="button" class="trajectory-step" data-step="1" aria-label="少し進む">›</button>
-    <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" />
-    <label class="trajectory-speed">
+    <button type="button" class="trajectory-play" aria-label="再生" data-tip="再生／一時停止">▶</button>
+    <button type="button" class="trajectory-step" data-step="-1" aria-label="少し戻る" data-tip="少し戻る">‹</button>
+    <button type="button" class="trajectory-step" data-step="1" aria-label="少し進む" data-tip="少し進む">›</button>
+    <input type="range" class="trajectory-seek" min="0" max="1000" value="0" aria-label="日付を動かす" data-tip="つまみを動かして、見たい日付へ移る" />
+    <label class="trajectory-speed" data-tip="再生の速さを変える（左で遅く、右で速く）">
       <span>速さ <b>×1</b></span>
       <input type="range" min="-5" max="3" step="0.1" value="0" aria-label="再生の速さ" />
     </label>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
-      <button type="button" data-zoom="out" aria-label="広い範囲を見る">－</button>
-      <button type="button" data-zoom="in" aria-label="拡大する">＋</button>
-      <button type="button" data-zoom="auto" aria-pressed="true">自動</button>
-      <button type="button" class="trajectory-names" aria-pressed="true" aria-label="名前の表示を切り替える">名前</button>
-      <button type="button" class="trajectory-photos" aria-pressed="true" aria-label="写真の表示を切り替える" hidden>写真</button>
-      <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図に切り替える" hidden>3D</button>
-      <button type="button" class="trajectory-full" aria-pressed="false">全画面</button>
+      <button type="button" data-zoom="out" aria-label="広い範囲を見る" data-tip="引いて、広い範囲を見る">－</button>
+      <button type="button" data-zoom="in" aria-label="拡大する" data-tip="寄って、大きく見る">＋</button>
+      <button type="button" data-zoom="auto" aria-pressed="true" data-tip="縮尺をおまかせに戻す">自動</button>
+      <button type="button" class="trajectory-names" aria-pressed="true" aria-label="名前の表示を切り替える" data-tip="天体や探査機の名前を出す／消す">名前</button>
+      <button type="button" class="trajectory-photos" aria-pressed="true" aria-label="写真の表示を切り替える" data-tip="撮影した所で写真を出す／出さない" hidden>写真</button>
+      <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図に切り替える" data-tip="立体の図（3D）と平らな図を切り替える" hidden>3D</button>
+      <button type="button" class="trajectory-full" aria-pressed="false" data-tip="画面いっぱいに広げる（Esc で戻る）">全画面</button>
     </div>
   </div>
   <p class="trajectory-end" hidden>
@@ -62,7 +62,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   {around?.hint && <p class="trajectory-hint">{around.hint}</p>}
   <p class="trajectory-note">
     {around
-      ? <>{around.center}を中心に、環の面を真上（北）から見た図です。探査機の軌道は環の面に対して傾いているので、図では実際より近くに見えることがあります。道すじは直近3か月分（立体の図は直近1か月分）だけを描いています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。「3D」を押すと立体の図になり、図の右下で視点を選べます。探査機を追う視点では、左下の小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（探査機を追う視点では、図を横になぞると回せます。立体の図は、平らな図よりゆっくり進みます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「3D」を押すと、{around.center}を中心に環の面を真上（北）から見た平らな図に切り替わります（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
   </p>
 </div>
@@ -1528,6 +1528,27 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && root.classList.contains('is-full')) setFull(false); });
     const namesButton = root.querySelector<HTMLButtonElement>('.trajectory-names');
     namesButton?.addEventListener('click', () => { showNames = !showNames; namesButton.setAttribute('aria-pressed', String(showNames)); show(); kick(); });
+    // 操作のボタンにマウスを乗せると（キーボードで選んだときも）、説明を出す。指でさわる画面では出さない
+    {
+      const tip = document.createElement('span');
+      tip.className = 'trajectory-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; root.append(tip);
+      const open = (target: HTMLElement) => {
+        tip.textContent = target.dataset.tip ?? ''; tip.hidden = false;
+        const box = root.getBoundingClientRect(), r = target.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        const left = Math.max(4, Math.min(box.width - w - 4, r.left - box.left + r.width / 2 - w / 2));
+        const above = r.top - box.top - h - 8;
+        tip.style.left = `${left + root.scrollLeft}px`;
+        tip.style.top = `${(above >= 0 ? above : r.bottom - box.top + 8) + root.scrollTop}px`;
+      };
+      const close = () => { tip.hidden = true; };
+      for (const target of root.querySelectorAll<HTMLElement>('[data-tip]')) {
+        target.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') open(target); });
+        target.addEventListener('pointerleave', close);
+        target.addEventListener('pointerdown', close);
+        target.addEventListener('focusin', (event) => { if ((event.target as HTMLElement).matches(':focus-visible')) open(target); });
+        target.addEventListener('focusout', close);
+      }
+    }
     // 立体の図への切り替えと、図をなぞって回す操作
     const toggle3d = root.querySelector<HTMLButtonElement>('.trajectory-3d');
     if (toggle3d && has3d) {
@@ -1544,6 +1565,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         camYaw = 0; aimCamera(1);
         show();
       });
+      // はじめから立体の図にする（速さのつまみは ×1 のまま）
+      mode3d = true; toggle3d.setAttribute('aria-pressed', 'true'); canvas.classList.add('turnable'); if (viewsBox) viewsBox.hidden = false;
       let grab: { x: number; y: number } | undefined;
       let press: { x: number; y: number } | undefined;
       canvas.addEventListener('pointerdown', (event) => { if (mode3d) { grab = { x: event.clientX, y: event.clientY }; press = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); } });
