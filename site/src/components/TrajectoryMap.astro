@@ -1453,7 +1453,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           if (shoot?.ahead && shoot.photo === shot) {
             // 先にカメラを向けはじめていた写真：撮る所に着いたので、ここで時刻を止める。向けるのにかける時間は、もう過ぎたものとして数える
             const turned = shoot.turn - (shoot.zoom ? TELE_WAIT : 0);
-            if (now - shoot.from > turned) shoot.from = now - turned;
+            // ここから数えなおす：止まってから TELE_WAIT 後に望遠カメラへ切り替わる（望遠にしない写真は、止まってすぐフラッシュ）
+            shoot.from = now - turned;
             shoot.ahead = false;
             shoot.follow = undefined; // 追う視点の向きは、着いた所で選びなおす（写す天体が画面に入っていれば、そのまま）
           } else putPhoto(shot);
