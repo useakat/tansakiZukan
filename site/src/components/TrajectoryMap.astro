@@ -1391,7 +1391,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       if (pip) return; // 小窓には、文字や目盛りを出さない
       ctx.textAlign = 'left'; // 前に描いた文字の寄せ方（太陽の方角の「右寄せ」や、小窓のボタンの「中央」）が残っていると、右上の表示が枠から左へずれる
-      // 衛星のすぐそばを通る前後（立体の図で前後1秒ずつ）は、右上に「○○フライバイ」と出す。再生中は点滅する
+      // 衛星のすぐそばを通る前後（立体の図で前後1秒ずつ）は、右上に「○○フライバイ」と出す。再生中、スロー再生が始まるまでは点滅する
       const lead = (last / FULL_SECONDS) * speed * (mode3d || paintFlat ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
       let passTall = 0; // フライバイの表示が使った高さ（スロー再生の表示を、その下へずらす）
       const narrow = isNarrow();
@@ -1431,7 +1431,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (!narrow) {
           ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
           const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw - manyAside(w, h, ratio), by = pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
-          const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
+          const lit = playing && at < pass.from ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1; // スロー再生が始まる前（近づいているあいだ）だけ点滅し、始まったら点灯
           ctx.globalAlpha = lit;
           ctx.fillStyle = tintBack; ctx.strokeStyle = tint; ctx.lineWidth = 1.5 * ratio;
           ctx.shadowColor = tint; ctx.shadowBlur = 12 * ratio;
