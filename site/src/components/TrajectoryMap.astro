@@ -776,7 +776,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.clearRect(0, 0, w, h);
       if (pip) { ctx.fillStyle = '#070b1c'; ctx.fillRect(0, 0, w, h); }
 
-      // 惑星の軌道の輪（点線）
+      // 惑星の軌道の輪（点線）。front：立体の図で、中心の天体より手前の分だけを、天体の円の中に描きなおす
+      // （はじめに全部を描き、その上に中心の天体を描くので、手前を横切る分まで天体に隠れてしまうため）
+      const orbits = (front: boolean) => {
+      ctx.save();
+      if (front) { ctx.beginPath(); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip(); }
       ctx.lineWidth = 1 * ratio;
       ctx.setLineDash([3 * ratio, 4 * ratio]);
       for (const planet of data.planets) {
@@ -817,7 +821,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         let last: number[] | undefined, lastQ: number[] | undefined;
         for (const p of [...ring, ring[0]]) {
           const q = px(p);
-          if (last && lastQ) {
+          if (last && lastQ && (!front || (q[2] + lastQ[2]) / 2 < origin[2])) {
             if (!q[3] && !lastQ[3]) line(lastQ, q);
             else if (cam && q[3] !== lastQ[3]) { const e = cut(last, p); if (q[3]) line(lastQ, e); else line(e, q); }
           }
@@ -826,6 +830,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.stroke();
       }
       ctx.setLineDash([]);
+      ctx.restore();
+      };
+      orbits(false);
       // 環：平らな図では輪、立体では半分ずつ（奥の半分 → 天体 → 手前の半分の順に重ねる）
       const ringPart = (from: number, to: number) => {
         if (!data.center || !data.rings) return; // 天体のまんなかが視点の後ろでも、環は描く（探査機カメラが外を向いたとき）。後ろの点は edge がとばす
@@ -1027,6 +1034,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         side = 1; trails();
         ringPart(az + Math.PI / 2, az + Math.PI * 1.5);
         body();
+        if (centerR > 0) orbits(true);
         ringPart(az - Math.PI / 2, az + Math.PI / 2);
         side = -1; trails();
         side = 0;
