@@ -36,7 +36,7 @@
         rings_source: s10
         source: s9
     出力は site/src/trajectories/<機体ID>-around.json。座標は中心の天体の赤道面の x, y（1000km 単位）。
-    衛星のそばを通る前後（3万km 以内と、その前後1時間）は、探査機と衛星の位置を step_minutes おきにそのまま持つ
+    衛星のそばを通る前後（3万km 以内と、around.flybys の一覧にある回。その前後1時間）は、探査機と衛星の位置を step_minutes おきにそのまま持つ
     （bodies[].fine。面からの高さ z も入る）。最接近の距離を正しく出すため。
     sun は、中心の天体から見た太陽の向き（長さ1のベクトル、30日おき）。図に太陽の方角を描くため。
 
@@ -148,7 +148,7 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             turned = 0.0
     kept.append(len(rows) - 1)
 
-    # 衛星のそばを通る前後（3万km 以内と、その前後1時間）は、探査機も衛星も step_minutes おきの値をそのまま持つ（fine）。
+    # 衛星のそばを通る前後（3万km 以内と、一覧 flybys にある回。その前後1時間）は、探査機も衛星も step_minutes おきの値をそのまま持つ（fine）。
     # 間引いた点や、粗い間隔の衛星の位置から補うと、最接近の距離が数千km ずれるため
     FINE_NEAR, FINE_PAD = 30.0, max(1, 60 // minutes)
     fine_steps: set[int] = set()
@@ -180,14 +180,42 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             full = whole(number)
             if len(full) != len(rows):
                 sys.exit(f"{item['id']} の点の数が探査機と合わない（{len(full)} / {len(rows)}）")
+            near: set[int] = set()
+            pad = lambda lo, hi: near.update(range(max(0, lo - FINE_PAD), min(len(rows) - 1, hi + FINE_PAD) + 1))
+            dist = [math.dist(c, m) for c, m in zip(rows, full)]
+            for i, d in enumerate(dist):
+                if d < FINE_NEAR:
+                    pad(i, i)
+            # 一覧（flybys）にあるフライバイは、3万km より遠くを通る回も細かい位置を持つ：
+            # いちばん近づく時刻から、距離がその2倍になるまでの前後
+            for flyby in conf.get("flybys", []):
+                if flyby.get("body") != item["id"]:
+                    continue
+                at = (flyby["date"] - start).days * 1440 / minutes
+                if flyby.get("time"):
+                    h, m, sec = (list(map(int, str(flyby["time"]).split(":"))) + [0])[:3]
+                    at += (h * 60 + m + sec / 60) / minutes
+                    lo, hi = round(at) - 6, round(at) + 6
+                else:  # 時刻がなければ、その日のうちで探す
+                    lo, hi = round(at), round(at + 1440 / minutes)
+                lo, hi = max(0, lo), min(len(rows) - 1, hi)
+                if lo > hi:
+                    continue
+                k = min(range(lo, hi + 1), key=dist.__getitem__)
+                if dist[k] < FINE_NEAR:
+                    continue
+                lo = hi = k
+                while lo > 0 and dist[lo] < 2 * dist[k]:
+                    lo -= 1
+                while hi < len(rows) - 1 and dist[hi] < 2 * dist[k]:
+                    hi += 1
+                pad(lo, hi)
             spans: list[list[int]] = []
-            for i, (c, m) in enumerate(zip(rows, full)):
-                if math.dist(c, m) < FINE_NEAR:
-                    lo, hi = max(0, i - FINE_PAD), min(len(rows) - 1, i + FINE_PAD)
-                    if spans and lo <= spans[-1][1] + 1:
-                        spans[-1][1] = hi
-                    else:
-                        spans.append([lo, hi])
+            for i in sorted(near):
+                if spans and i <= spans[-1][1] + 1:
+                    spans[-1][1] = i
+                else:
+                    spans.append([i, i])
             entry["fine"] = [{"from": lo, "path": [[round(v, 3) for v in full[i]] for i in range(lo, hi + 1)]} for lo, hi in spans]
             for lo, hi in spans:
                 fine_steps.update(range(lo, hi + 1))

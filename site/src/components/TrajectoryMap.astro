@@ -162,6 +162,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     let manualView: number | undefined; // 自分で縮尺を決めたときの半径。undefined なら自動
     let holdUntil = 0; // できごとの所で止まっている間の、再開する時刻
+    let tourDev = false, tourOn = false, tourIdx = 0, tourMid = 0; // 開発者モード（?dev=flybys）：フライバイを続けて再生しているか、いま何番めか、最接近を過ぎた時刻
     let holdEvent: Payload['events'][number] | undefined;
     const banner = root.querySelector<HTMLElement>('.trajectory-banner')!;
     const zoomAuto = root.querySelector<HTMLButtonElement>('[data-zoom="auto"]')!;
@@ -1418,8 +1419,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (passed >= 0) { glowAt = data.flybys![passed]; glowName = data.flybyNames?.[passed] ?? ''; glowUntil = now + GLOW_MS; }
         if (at >= last && before < last) { endedAt = now; if (data.movie) window.setTimeout(movieSoon, 2200); } // 探査機の光が消えたあと、続けて動画を出す
         // できごと・写真・環のすきまをくぐる所を通り過ぎたら、いちばん手前のものの所で止まる
-        const event = data.events.find((item) => showAt(item) > before && showAt(item) <= at);
-        const shot = showPhotos ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
+        const event = tourDev ? undefined : data.events.find((item) => showAt(item) > before && showAt(item) <= at); // 開発者モードでは、できごとと写真で止まらない
+        const shot = showPhotos && !tourDev ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
         const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity);
         const putPhoto = (photo: NonNullable<Payload['photos']>[number], ahead = false) => {
           // すぐには出さず、撮る演出（探査機カメラを天体へ向ける → フラッシュ）のあとに出す。カメラを向けるのは、探査機カメラが見えているときだけ
@@ -1462,7 +1463,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           } else putPhoto(shot);
         } else if (at >= last) setPlaying(false);
         // 写真を撮る所が近づいたら、時刻は止めずに、先に探査機カメラを天体へ向けはじめる（着くころに向きおわる）。探査機カメラが出ているときだけ
-        if (playing && !shoot && !holdUntil && showPhotos && mode3d && viewMode === 'follow') {
+        if (tourOn && data.slows?.[tourIdx]) {
+          // 最接近を過ぎて、元の速さへ戻りおわったら、次のフライバイの手前へ移る
+          if (before < data.slows[tourIdx].mid && at >= data.slows[tourIdx].mid) tourMid = now;
+          if (tourMid && now - tourMid > 2600) tourGo(tourIdx + 1);
+        }
+        if (playing && !tourDev && !shoot && !holdUntil && showPhotos && mode3d && viewMode === 'follow') {
           const coming = data.photos?.find((photo) => !photo.event && photo.at > at);
           // 着くまでの秒数は、この先の速さの変わり（スロー）をたどって数える（いまの速さだけで見積もると、手前にスローがあるとき、何時間も前から向けはじめてしまう）
           if (coming) {
@@ -1508,6 +1514,48 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const gate = dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
         at = gate ?? next; paceNow = undefined; endedAt = -1e9; aimCamera(1); show(); kick();
       });
+    }
+    // 開発者モード（URL に ?dev=flybys）：フライバイを1つずつ、または続けて確かめる。
+    // 一覧で選ぶか ‹ › で、その回の約1秒手前へ移って再生する。「続けて」を入れると、最接近の約2.6秒後に次の回へ移る。このモードでは、できごとと写真で止まらない
+    let tourGo = (_i: number) => {};
+    if (data.slows?.length && new URLSearchParams(location.search).get('dev') === 'flybys') {
+      const slows = data.slows;
+      tourDev = true;
+      const box = document.createElement('div');
+      box.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:30;display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:70%;padding:4px 6px;font-size:12px;color:#fff;background:rgba(0,0,0,.75);border:1px solid #f0c040;border-radius:6px';
+      const stamp = (t: number) => new Date(startAt + t * data.step * 86400000).toISOString().slice(0, 16).replace('T', ' ');
+      const pick = document.createElement('select');
+      pick.style.cssText = 'font-size:12px;max-width:16em';
+      slows.forEach((s, i) => pick.add(new Option(`${i + 1}. ${stamp(s.mid).slice(0, 10)} ${s.name}${s.code ? ` ${s.code}` : ''}`, String(i))));
+      const button = (text: string) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = 'font-size:12px;padding:2px 8px;color:#fff;background:#333;border:1px solid #888;border-radius:4px'; return b; };
+      const prev = button('‹'), nextOne = button('›'), chain = button('続けて');
+      const note = document.createElement('span');
+      const high = (s: (typeof slows)[number]) => {
+        // 最接近の時刻と高度（図の右上に出す値と同じ求め方）
+        const moon = data.planets.find((planet) => planet.name === s.name);
+        if (!moon) return '';
+        const gap = (t: number) => { const m = bodyPos(moon, t), c = craftPos(t); return Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon.radius ?? 0); };
+        let best = s.mid, least = Infinity;
+        for (let t = s.from; t <= s.to; t += 0.02) if (gap(t) < least) { least = gap(t); best = t; }
+        for (let t = best - 0.02, mid = best; t <= mid + 0.02; t += 0.0005) if (gap(t) < least) { least = gap(t); best = t; }
+        return `最接近 ${stamp(best)}（世界時）　高度 ${Math.round(least * (data.unitKm ?? 1)).toLocaleString()}km${s.rough ? '（細かい位置なし）' : ''}`;
+      };
+      const sync = () => { pick.value = String(tourIdx); chain.style.background = tourOn ? '#a07800' : '#333'; note.textContent = `${tourIdx + 1}/${slows.length}　${high(slows[tourIdx])}`; };
+      tourGo = (i: number) => {
+        if (i < 0 || i >= slows.length) { tourOn = false; setPlaying(false); sync(); return; }
+        tourIdx = i; tourMid = 0;
+        let t = slows[i].from;
+        for (let n = 0; n < 50 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
+        endHold(); paceNow = undefined; at = t; endedAt = -1e9; aimCamera(1); show(); sync(); setPlaying(true);
+      };
+      pick.addEventListener('change', () => tourGo(Number(pick.value)));
+      prev.addEventListener('click', () => tourGo(Math.max(0, tourIdx - 1)));
+      nextOne.addEventListener('click', () => tourGo(Math.min(slows.length - 1, tourIdx + 1)));
+      chain.addEventListener('click', () => { tourOn = !tourOn; if (tourOn) tourGo(tourIdx); else sync(); });
+      seek.addEventListener('input', () => { if (tourOn) { tourOn = false; sync(); } });
+      box.append(pick, prev, nextOne, chain, note);
+      root.querySelector('.trajectory-view')!.append(box);
+      sync();
     }
     seek.addEventListener('input', () => { endHold(); paceNow = undefined; at = (Number(seek.value) / 1000) * last; endedAt = -1e9; aimCamera(1); show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる

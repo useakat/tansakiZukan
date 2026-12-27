@@ -105,6 +105,15 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 - アクセスは1機につき数ページ、間隔を空けて行う。robots.txt で禁止されたパスは取得しない。
 - NASA Science には他国機のページも一部ある（Chandrayaan-3、あかつき など）。運用機関の公式で諸元が取れないときの補助に使い、`official: false` とする。
 
+### フライバイの一覧（カッシーニの旅の軌道）
+
+`cassini.yaml` の `trajectory.around.flybys`（狙ったフライバイ160回の衛星・番号・日付・時刻）の出典。
+
+- JPL の航法報告書 DESCANSO Article 17 "Cassini Navigation Performance Assessment"（NASA/JPL）：https://descanso.jpl.nasa.gov/DPSummary/DESCANSO17_Cassini_RevA.pdf （`cassini.yaml` の sources の `s12`）。時刻は付録の表（Table A-1〜A-3）の狙った最接近の時刻、番号と回数は本文と Table 4-1〜4-3。
+- 照らし合わせに使った表：カッシーニの観測装置 CIRS の報告書の Table 4（NASA の技術報告サーバー）：https://ntrs.nasa.gov/api/citations/20190033271/downloads/20190033271.pdf
+- 取ったのは事実（衛星・番号・日付・時刻）だけ。図に出す最接近の時刻と高度は、一覧の値ではなく NASA/JPL Horizons の位置から求める。
+- 一覧にない回（狙っていない通過）は、Horizons の位置で表面から 5000km 以内まで近づいた回と、よーんが指定した回（レア 2007-08-30）だけを図に出す。公式の番号は付けない。
+
 ### 未解決：旧ソ連・ロシアの機体
 
 旧ソ連機（ルナ、ベネラ、ベガなど）の諸元を取れる現行の公式出典が見つかっていない。
