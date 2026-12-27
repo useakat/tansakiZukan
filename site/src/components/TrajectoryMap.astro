@@ -52,7 +52,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <span>速さ <b>×1</b></span>
       <button type="button" data-speed="-1" aria-label="遅くする" data-tip="遅くする（押しているあいだ、遅くなりつづける）">遅く</button>
       <button type="button" data-speed="1" aria-label="速くする" data-tip="速くする（押しているあいだ、速くなりつづける）">速く</button>
-      <input type="range" min="-4" max="4" step="0.1" value="0" hidden />
+      <input type="range" min="-5.1" max="4" step="0.1" value="0" hidden />
     </div>
     <button type="button" class="trajectory-help" aria-pressed="false" aria-label="ボタンの説明" data-tip="ボタンの説明をまとめて出す／しまう">？</button>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
@@ -75,7 +75,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「3D」を押すと、{around.center}を中心に環の面を真上（北）から見た平らな図に切り替わります（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「3D」を押すと、{around.center}を中心に環の面を真上（北）から見た平らな図に切り替わります（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -142,7 +142,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     let at = 0; // 今、何点目か（小数）
     let playing = false;
     const SPEED_UNIT = 0.5; // 表示の ×1 にあたる中の倍率（以前の ×0.5 を ×1 と表示する）。このファイルのほかの注釈の「×1」は中の倍率 1（表示の ×2）のこと
-    let speed = SPEED_UNIT; // 再生の速さ（中の倍率）。表示は speed ÷ SPEED_UNIT で、つまみで ×0.06〜×16
+    let speed = SPEED_UNIT; // 再生の速さ（中の倍率）。表示は speed ÷ SPEED_UNIT で、つまみで ×0.03〜×16
     let view = 0; // 図に入れる半径（天文単位）。探査機の距離に合わせて、なめらかに変える
     let previous = 0;
     const elapsedLabel = root.querySelector<HTMLElement>('.trajectory-elapsed')!;
@@ -659,6 +659,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
       photoBox.style.height = `${canvas.clientHeight}px`; // 写真は、図と同じ高さに重ねる
+      syncMany(); // 窓の幅が変わって、PC の幅とせまい幅を行き来したとき
       draw();
     };
 
@@ -684,12 +685,33 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const pipAt = (): Corner => pipCorner ?? (swapped ? 'bl' : 'tr');
     let swapped = false; // 探査機を追う視点で、大きい画面と小窓を入れ替えているか（入れ替えると、大きい画面が探査機カメラ）
     let pipShown = false;
+    // PC の全画面：4つの眺め（探査機を追う・探査機カメラ・中心の天体の視点・2D）を同時に出す。panes[0] が大きい画面、残りは右端に縦に並ぶ小窓。
+    // このあいだも、進み方やカメラの向きは「立体の図・探査機を追う」のまま（mode3d と viewMode は、描くあいだだけ切り替える）
+    type Pane = 'follow' | 'ride' | 'saturn' | 'flat';
+    const panes: Pane[] = ['follow', 'ride', 'saturn', 'flat'];
+    const PANE_NAMES: Record<Pane, string> = { follow: '探査機を追う', ride: '探査機カメラ', saturn: `${data.center?.name ?? '天体'}の視点`, flat: '2D' };
+    let many = false, manyHidden = false, paintFlat = false;
+    let syncMany = () => {};
+    const manyCanvases = [0, 1, 2].map(() => document.createElement('canvas'));
+    // 小窓の場所（n は上から 0〜2）。右下のボタンと、下の操作の列に重ならない高さまで
+    const manyBox = (w: number, h: number, ratio: number, n: number) => {
+      const gap = 6 * ratio, top = 8 * ratio, ph = Math.round(Math.min(w * 0.2 * 0.72, (h - top - 46 * ratio - gap * 2) / 3)), pw = Math.round(ph / 0.72);
+      return { x: w - pw - 8 * ratio, y: Math.round(top + n * (ph + gap)), pw, ph };
+    };
+    const manyAside = (w: number, h: number, ratio: number) => (many && !manyHidden ? manyBox(w, h, ratio, 0).pw + 8 * ratio : 0); // 右上の表示を、小窓の左へずらす幅
+    const paintAs = (kind: Pane, c: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
+      try {
+        mode3d = kind !== 'flat'; paintFlat = kind === 'flat'; viewMode = kind === 'flat' ? 'follow' : kind;
+        paint(c, w, h, ratio, pip);
+        if (kind === 'ride') focusFx(c, w, h, ratio, pip);
+      } finally { mode3d = true; paintFlat = false; viewMode = 'follow'; }
+    };
     const pipCanvas = document.createElement('canvas'), pipCtx = pipCanvas.getContext('2d')!;
     const draw = () => {
       const w = canvas.width, h = canvas.height;
       if (!w || !h) return;
       const ratio = w / canvas.clientWidth;
-      pipShown = mode3d && viewMode === 'follow';
+      pipShown = !many && mode3d && viewMode === 'follow';
       // 小窓が左上のときは、日付とできごとの一覧を小窓の右へずらす（せまい画面では、日付などは図の外か、小窓の上にある）
       const aside = pipShown && pipAt() === 'tl' && !isNarrow();
       if (aside !== root.classList.contains('pip-tl')) root.classList.toggle('pip-tl', aside);
@@ -698,6 +720,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const f = flashOf(performance.now());
         if (f > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${0.92 * f})`; ctx.fillRect(0, 0, w, h); }
       };
+      if (many) {
+        paintAs(panes[0], ctx, w, h, ratio, false);
+        for (let n = 0; n < 3 && !manyHidden; n++) {
+          const { x, y, pw, ph } = manyBox(w, h, ratio, n), small = manyCanvases[n];
+          if (small.width !== pw || small.height !== ph) { small.width = pw; small.height = ph; }
+          paintAs(panes[n + 1], small.getContext('2d')!, pw, ph, ratio, true);
+          ctx.drawImage(small, x, y);
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph);
+          ctx.font = `bold ${10 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillText(`${PANE_NAMES[panes[n + 1]]} ⇄`, x + 6 * ratio, y + ph - 5 * ratio);
+        }
+        flash(); return;
+      }
       if (!pipShown) { paint(ctx, w, h, ratio, false); flash(); return; }
       // 探査機を追う視点：同じ場面を「追う視点」と「探査機カメラ」の2通りで描き、片方を右上の小窓に重ねる
       const big = swapped ? 'ride' : 'follow', small = swapped ? 'follow' : 'ride';
@@ -1035,7 +1070,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.strokeStyle = 'rgba(255, 233, 168, 0.9)'; ctx.lineWidth = 1.5 * ratio;
           const tip = [x + ux * 16 * ratio, y + uy * 16 * ratio], back = [x + ux * 10 * ratio, y + uy * 10 * ratio];
           ctx.beginPath(); ctx.moveTo(back[0] - uy * 4 * ratio, back[1] + ux * 4 * ratio); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(back[0] + uy * 4 * ratio, back[1] - ux * 4 * ratio); ctx.stroke();
-          if (showNames) { ctx.textAlign = ux > 0 ? 'right' : 'left'; ctx.fillStyle = '#ffe9a8'; ctx.fillText('太陽の方角', x - (ux > 0 ? 1 : -1) * 10 * ratio, y + (Math.abs(uy) > 0.7 ? -uy * 14 * ratio : 0)); }
+          if (showNames && !pip) { ctx.textAlign = ux > 0 ? 'right' : 'left'; ctx.fillStyle = '#ffe9a8'; ctx.fillText('太陽の方角', x - (ux > 0 ? 1 : -1) * 10 * ratio, y + (Math.abs(uy) > 0.7 ? -uy * 14 * ratio : 0)); }
         }
       }
       if (!data.center) {
@@ -1329,7 +1364,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       if (pip) return; // 小窓には、文字や目盛りを出さない
       // 衛星のすぐそばを通る前後（立体の図で前後1秒ずつ）は、右上に「○○フライバイ」と出す。再生中は点滅する
-      const lead = (last / FULL_SECONDS) * speed * (mode3d ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
+      const lead = (last / FULL_SECONDS) * speed * (mode3d || paintFlat ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
       let passTall = 0; // フライバイの表示が使った高さ（スロー再生の表示を、その下へずらす）
       const narrow = isNarrow();
       hud = { pass: '', far: '', slow: '' };
@@ -1349,7 +1384,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
         if (!narrow) {
           ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-          const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw, by = pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
+          const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw - manyAside(w, h, ratio), by = pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
           const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
           ctx.globalAlpha = lit;
           ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
@@ -1363,7 +1398,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             const dy = by + bh + 6 * ratio, dh = 34 * ratio;
             ctx.font = `bold ${11 * ratio}px sans-serif`; const sw = ctx.measureText(small).width;
             ctx.font = `bold ${22 * ratio}px sans-serif`; const gw = ctx.measureText(big).width;
-            const dw = sw + gw + 28 * ratio, dx = w - inset - dw;
+            const dw = sw + gw + 28 * ratio, dx = w - inset - dw - manyAside(w, h, ratio);
             ctx.fillStyle = 'rgba(8, 12, 28, 0.82)'; ctx.strokeStyle = 'rgba(255, 216, 102, 0.6)'; ctx.lineWidth = 1 * ratio;
             ctx.beginPath(); ctx.moveTo(dx + 10 * ratio, dy); ctx.arcTo(dx + dw, dy, dx + dw, dy + dh, 10 * ratio); ctx.arcTo(dx + dw, dy + dh, dx, dy + dh, 10 * ratio); ctx.arcTo(dx, dy + dh, dx, dy, 10 * ratio); ctx.arcTo(dx, dy, dx + dw, dy, 10 * ratio); ctx.closePath(); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#ffffff'; ctx.fillText(big, dx + sw + 18 * ratio, dy + dh / 2 + 1 * ratio);
@@ -1380,7 +1415,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (!narrow) {
           const inset = pane ? pane.m + 10 * ratio : 12 * ratio, top = (pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset) + passTall;
           ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
-          const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw;
+          const tw = ctx.measureText(text).width, bw = tw + 18 * ratio, bh = 22 * ratio, bx = w - inset - bw - manyAside(w, h, ratio);
           ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
           ctx.beginPath(); ctx.moveTo(bx + bh / 2, top); ctx.arcTo(bx + bw, top, bx + bw, top + bh, bh / 2); ctx.arcTo(bx + bw, top + bh, bx, top + bh, bh / 2); ctx.arcTo(bx, top + bh, bx, top, bh / 2); ctx.arcTo(bx, top, bx + bw, top, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff'; ctx.fillText(text, bx + 9 * ratio, top + bh / 2 + 1 * ratio);
@@ -1487,10 +1522,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // できごとの名前は、探査機に重ならない側に出す（探査機が図の下半分にいれば上、上半分にいれば下）
       if (holdEvent) banner.classList.toggle('top', !holdEvent.slow?.rings && craftPos(holdEvent.at)[1] < 0);
       const ride = false;
-      root.classList.toggle('riding', mode3d && viewMode === 'follow' && swapped); // 日付とできごとの一覧を、窓わくの内側へずらす
-      zoomIn.disabled = mode3d ? ride || zoom3d <= ZOOM_NEAR * 1.01 : manualView !== undefined && manualView <= MIN_VIEW * 1.001;
-      zoomOut.disabled = mode3d ? ride || zoom3d >= ZOOM_FAR * 0.99 : manualView !== undefined && manualView >= MAX_VIEW * 0.999;
-      zoomAuto.setAttribute('aria-pressed', String(mode3d ? Math.abs(zoom3d - 1) < 0.01 : manualView === undefined));
+      const flatBig = many ? panes[0] === 'flat' : !mode3d, rideBig = many && panes[0] === 'ride';
+      root.classList.toggle('riding', many ? rideBig : mode3d && viewMode === 'follow' && swapped); // 日付とできごとの一覧を、窓わくの内側へずらす
+      zoomIn.disabled = !flatBig ? rideBig || ride || zoom3d <= ZOOM_NEAR * 1.01 : manualView !== undefined && manualView <= MIN_VIEW * 1.001;
+      zoomOut.disabled = !flatBig ? rideBig || ride || zoom3d >= ZOOM_FAR * 0.99 : manualView !== undefined && manualView >= MAX_VIEW * 0.999;
+      zoomAuto.setAttribute('aria-pressed', String(!flatBig ? Math.abs(zoom3d - 1) < 0.01 : manualView === undefined));
       draw();
       // せまい画面：フライバイの名前・スロー再生と、距離を、図の上（日付の右）に出す
       if (infoPass.textContent !== hud.pass) infoPass.textContent = hud.pass;
@@ -1663,7 +1699,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
         const kind = button.dataset.zoom;
-        if (mode3d) zoom3d = kind === 'auto' ? 1 : Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, zoom3d * (kind === 'in' ? 1 / 1.5 : 1.5)));
+        if (many ? panes[0] !== 'flat' : mode3d) zoom3d = kind === 'auto' ? 1 : Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, zoom3d * (kind === 'in' ? 1 / 1.5 : 1.5)));
         else if (kind === 'auto') manualView = undefined;
         else manualView = Math.max(MIN_VIEW, Math.min(MAX_VIEW, (manualView ?? view) * (kind === 'in' ? 1 / 1.5 : 1.5)));
         show();
@@ -1678,6 +1714,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const cornerButton = viewsBox?.querySelector<HTMLButtonElement>('.trajectory-corner');
     const cornerMark = () => { const spot = cornerButton?.querySelector('.spot'), c = pipAt(); spot?.setAttribute('x', c === 'tl' || c === 'bl' ? '3' : '10'); spot?.setAttribute('y', c === 'tl' || c === 'tr' ? '3' : '8'); };
     cornerButton?.addEventListener('click', () => {
+      if (many) { manyHidden = !manyHidden; show(); kick(); return; } // PC の全画面では、小窓を出す・しまう
       pipCorner = CORNERS[(CORNERS.indexOf(pipAt()) + 1) % CORNERS.length];
       try { localStorage.setItem('trajectory-pip', pipCorner); } catch { /* 覚えられなくても、そのまま使える */ }
       cornerMark(); show(); kick();
@@ -1717,6 +1754,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       document.documentElement.classList.toggle('full-open', value);
       fullButton?.setAttribute('aria-pressed', String(value));
       if (fullButton) { const text = value ? '全画面をやめる（Esc でも戻る）' : '全画面にする'; fullButton.setAttribute('aria-label', text); fullButton.dataset.tip = text; }
+      syncMany();
     };
     fullButton?.addEventListener('click', () => setFull(!root.classList.contains('is-full')));
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && root.classList.contains('is-full')) setFull(false); });
@@ -1798,8 +1836,45 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const px2 = (event.clientX - box.left) * k, py2 = (event.clientY - box.top) * k;
           if (px2 >= pipAt.x && px2 <= pipAt.x + pipAt.pw && py2 >= pipAt.y && py2 <= pipAt.y + pipAt.ph) swap();
         }
+        if (press && many && !manyHidden && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 6) {
+          const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, px2 = (event.clientX - box.left) * k, py2 = (event.clientY - box.top) * k;
+          for (let n = 0; n < 3; n++) {
+            const b = manyBox(canvas.width, canvas.height, k, n);
+            if (px2 >= b.x && px2 <= b.x + b.pw && py2 >= b.y && py2 <= b.y + b.ph) { [panes[0], panes[n + 1]] = [panes[n + 1], panes[0]]; show(); kick(); break; }
+          }
+        }
         press = undefined;
       });
+      // PC の全画面に入る・出るときに、4つの眺めの表示と、ボタンでの切り替えを行き来する。大きい画面の眺めは引きつぐ
+      const viewButton = (name: string) => viewsBox?.querySelector<HTMLButtonElement>(`button[data-view="${name}"]`);
+      const cornerTip = cornerButton?.dataset.tip ?? '', cornerLabel = cornerButton?.getAttribute('aria-label') ?? '';
+      syncMany = () => {
+        const on = Boolean(data.center) && !isNarrow() && root.classList.contains('is-full');
+        if (on === many) return;
+        if (on) {
+          const now: Pane = !mode3d ? 'flat' : viewMode === 'saturn' ? 'saturn' : swapped ? 'ride' : 'follow', i = panes.indexOf(now);
+          [panes[0], panes[i]] = [panes[i], panes[0]];
+          if (!mode3d) toggle3d.click();
+          if (viewMode !== 'follow') viewButton('follow')?.click();
+          many = true;
+        } else {
+          many = false;
+          const big = panes[0];
+          if ((big === 'ride') !== swapped) swap();
+          if (big === 'saturn') viewButton('saturn')?.click();
+          if (big === 'flat') toggle3d.click();
+        }
+        for (const name of ['saturn', 'follow']) { const b = viewButton(name); if (b) b.hidden = on; }
+        if (swapButton) swapButton.hidden = on || viewMode !== 'follow';
+        toggle3d.hidden = on;
+        if (cornerButton) {
+          cornerButton.hidden = !on && viewMode !== 'follow';
+          const text = on ? '小窓を出す・しまう' : cornerLabel;
+          cornerButton.setAttribute('aria-label', text); cornerButton.dataset.tip = on ? '小窓（ほかの3つの眺め）を出す・しまう。小窓を押すと、大きい画面と入れ替わる' : cornerTip;
+        }
+        if (viewsBox) viewsBox.hidden = !on && !mode3d;
+        show(); kick();
+      };
       for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { grab = undefined; });
     }
     // 速さのボタン：1回押すと2倍・半分。押しつづけると、そのあいだ変わりつづける（1秒で4倍）
@@ -1829,6 +1904,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       speedLabel.textContent = `×${shown >= 1 ? Number(shown.toFixed(1)) : Number(shown.toFixed(2))}`;
     });
 
+    view = wantView(0); // 下の setFull が図を描くので、その前に縮尺を決めておく
     // 図を閉じたり、別の図に切り替えたりしたら、再生を止める（位置はそのまま）
     // 天体を回る図は、場面を選んだときに全画面で開く（右下のボタンか Esc で戻せる）
     if (data.center) {
@@ -1840,7 +1916,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 「つづき」：次の図へ進む（切り替えは、図を並べているページ側が行う）
     root.querySelector('.trajectory-next')?.addEventListener('click', () => root.dispatchEvent(new Event('trajectory-next', { bubbles: true })));
 
-    view = wantView(0);
     new ResizeObserver(resize).observe(canvas);
     show();
   }
