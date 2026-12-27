@@ -12,7 +12,7 @@ const RING_MAPS: Record<string, { file: string; from: number; to: number }> = { 
 const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff', mimas: '#c8c8cc', tethys: '#e4e6ea', dione: '#d6d6d8', rhea: '#cdc9c2', iapetus: '#a8957c', hyperion: '#b9a48a' };
 // 衛星の球に貼る地図（経度0度＝中心の天体を向く面が左右の端、北が上）。利用条件は docs/sources.md
 const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
-  titan: { file: 'images/bodies/titan.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute', source: 'https://science.nasa.gov/photojournal/titan-global-map-june-2015/' },
+  // タイタンには貼らない：地表の地図（近赤外）はあるが、目に見える光ではもやに包まれていて地表は見えないため、もやの色の球で描く
   saturn: { file: 'images/bodies/saturn.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/saturn-3d-model/' },
   mimas: { file: 'images/bodies/mimas.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/' },
   tethys: { file: 'images/bodies/tethys.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-tethys-2014/' },

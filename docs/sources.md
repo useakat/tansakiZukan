@@ -62,7 +62,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 
 | ファイル | 元の画像 | クレジット | 加工 |
 |---|---|---|---|
-| `titan.jpg` | PIA19658 Titan Global Map – June 2015 https://science.nasa.gov/photojournal/titan-global-map-june-2015/ | NASA/JPL-Caltech/Space Science Institute | わくと文字を切り落として縮小。白黒（近赤外）の地図をだいだい色に着色 |
+| `titan.jpg` | PIA19658 Titan Global Map – June 2015 https://science.nasa.gov/photojournal/titan-global-map-june-2015/ | NASA/JPL-Caltech/Space Science Institute | わくと文字を切り落として縮小。白黒（近赤外）の地図をだいだい色に着色。**いまは図に使っていない**（目に見える光では地表が見えないため、タイタンはもやの色の球で描く） |
 | `enceladus.jpg` | PIA18435 Color Maps of Enceladus – 2014 https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小し、全体を明るくした。色は紫外〜赤外を含む強調色 |
 | `mimas.jpg` | PIA18437 Color Maps of Mimas – 2014 https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
 | `tethys.jpg` | PIA18439 Color Maps of Tethys – 2014 https://science.nasa.gov/photojournal/color-maps-of-tethys-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |

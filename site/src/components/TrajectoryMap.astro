@@ -363,7 +363,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         link.textContent = `${body.map!.name}（${body.map!.credit}）`;
         credit.append(link);
       });
-      credit.append('。図鑑で縮小し、タイタンは白黒の地図をだいだい色に着色、エンケラドスは明るくしています。土星と環は、3Dモデルに付いている画像を使っています。');
+      credit.append('。図鑑で縮小し、エンケラドスは明るくしています。タイタンは、目に見える光ではもやに包まれて地表が見えないので、地図を貼らず、もやの色の球で描いています。土星と環は、3Dモデルに付いている画像を使っています。');
       note?.append(' ', credit);
     }
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
@@ -976,8 +976,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         limb.addColorStop(0, 'rgba(0,0,0,0)'); limb.addColorStop(1, 'rgba(10, 8, 16, 0.4)');
         ctx.fillStyle = limb; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
         // 夜の側：太陽と反対の半分に、昼と夜の境（だ円）までを足すか引くかした形。境は、少しずつずらして重ねてぼかす
-        for (let n = 0; n < 9; n++) {
-          const shift = (n / 8 - 0.5) * 0.3, alpha = 0.17;
+        for (let n = 0; n < 36; n++) { // 36段（段が少ないと、模様のない球ではしまに見える）。重ねた濃さは 9段×0.17 のときと同じ
+          const shift = (n / 35 - 0.5) * 0.3, alpha = 0.0455;
           const edge = Math.max(-1, Math.min(1, sz + shift));
           ctx.beginPath();
           ctx.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5, false);
@@ -1203,7 +1203,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.fillStyle = shade; ctx.fillRect(x - r, y - r, r * 2, r * 2);
         }
         ctx.restore();
-        if (planet.skin === 'titan') { // 大気のうすい青いふち
+        if (planet.skin === 'titan') { // もやの層：ふちの外へうすく広がるだいだい色と、その外のうすい青いふち
+          const haze = ctx.createRadialGradient(x, y, r * 0.97, x, y, r * 1.06);
+          haze.addColorStop(0, 'rgba(224, 168, 90, 0)'); haze.addColorStop(0.35, 'rgba(224, 168, 90, 0.4)'); haze.addColorStop(1, 'rgba(224, 168, 90, 0)');
+          ctx.fillStyle = haze; ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = 'rgba(130, 160, 255, 0.45)'; ctx.lineWidth = Math.max(1, r * 0.035);
           ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, Math.PI * 2); ctx.stroke();
         }
