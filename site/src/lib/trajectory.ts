@@ -8,7 +8,7 @@ const DAY = 24 * 3600 * 1000;
 const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
 // 環の明るさと濃さ（内から外へ）。from / to は中心の天体の半径を1としたときの範囲
 const RING_MAPS: Record<string, { file: string; from: number; to: number }> = { saturn: { file: 'images/bodies/saturn_rings.png', from: 1.2323, to: 2.3309 } };
-const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff', mimas: '#c8c8cc', tethys: '#e4e6ea', dione: '#d6d6d8', rhea: '#cdc9c2', iapetus: '#a8957c' };
+const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff', mimas: '#c8c8cc', tethys: '#e4e6ea', dione: '#d6d6d8', rhea: '#cdc9c2', iapetus: '#a8957c', hyperion: '#b9a48a' };
 // 衛星の球に貼る地図（経度0度＝中心の天体を向く面が左右の端、北が上）。利用条件は docs/sources.md
 const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
   titan: { file: 'images/bodies/titan.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute', source: 'https://science.nasa.gov/photojournal/titan-global-map-june-2015/' },

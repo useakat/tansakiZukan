@@ -163,8 +163,9 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         ring = query(number, "VECTORS", start.isoformat(), ring_stop.isoformat(), f"{ring_minutes} m", **kw)[: ORBIT_POINTS + 1]
         entry = {"id": item["id"], "orbit": [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in ring]}
         # 衛星の半径（Horizons の値。3つの軸の平均）。図で球として描く。
-        # 半径は「中心にした天体」についてだけ返るので、衛星を中心にした問い合わせを1回する
-        query(BODIES[conf["center"]][0], "VECTORS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=f"500@{number}", plane="BODY EQUATOR", units="KM-S")
+        # 半径は「中心にした天体」についてだけ返るので、衛星を中心にした問い合わせを1回する。
+        # 基準面は黄道面（自転が不規則なハイペリオンには赤道面の定義がなく、BODY EQUATOR だと断られる。ここで読むのは半径だけ）
+        query(BODIES[conf["center"]][0], "VECTORS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=f"500@{number}", plane="ECLIPTIC", units="KM-S")
         radii_text = re.search(r"Center radii\s*:\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)", LAST_TEXT)
         if radii_text:
             entry["radius"] = round(sum(float(v) for v in radii_text.groups()) / 3 / 1000, 2)
