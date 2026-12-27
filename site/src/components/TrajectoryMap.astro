@@ -1290,8 +1290,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.fillText(planet.name, spot[0], spot[1]);
       }
-      // 衛星のそばを通った場所を光らせる（再生が速く、衛星はすぐ離れていくので、通った場所のほうに印を出す）
-      if (nowMs < glowUntil) {
+      // 惑星のそばを通った場所を光らせる（再生が速く、惑星はすぐ離れていくので、通った場所のほうに印を出す）。
+      // 天体を回る図では出さない（スロー再生と右上の表示で、通過が分かるため）
+      if (nowMs < glowUntil && !data.center) {
         const left = (glowUntil - nowMs) / GLOW_MS;
         const [gx, gy] = px(craftPos(glowAt));
         ctx.fillStyle = `rgba(255, 216, 102, ${left})`;
