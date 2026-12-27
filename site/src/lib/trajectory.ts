@@ -158,7 +158,8 @@ export function aroundPayload(craft: Spacecraft) {
     const [hh, mm, ss] = String(item.time ?? '12:00').split(':').map(Number);
     const t0 = (Date.parse(`${String(item.date)}T00:00:00Z`) + ((hh * 60 + mm) * 60 + (ss || 0)) * 1000 - startAt) / DAY / stepDays;
     if (!(t0 >= 0 && t0 <= lastT)) continue;
-    passes.push({ t: closestNear(body, t0, 6).t, name: body.name, code: String(item.name) });
+    // 時刻のない行は、その日のうちで探す。番号（name）のない行は、狙っていない通過
+    passes.push({ t: closestNear(body, t0, item.time ? 6 : perDay / 2).t, name: body.name, code: item.name ? String(item.name) : undefined });
   }
   for (const body of bodies.filter((b: any) => b.path && (listed.length ? b.radius : !b.quiet))) {
     const reach = listed.length ? body.radius + NEAR_ALT : NEAR;
