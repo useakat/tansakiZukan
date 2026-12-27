@@ -201,14 +201,15 @@ export function aroundPayload(craft: Spacecraft) {
     while (to + 0.1 <= Math.min(lastT, mid + 80) && gapAt(to + 0.1) < reach) to += 0.1;
     slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name, code: pass.code, rough: !(body.fine ?? []).some((f: any) => mid >= f.from && mid <= f.from + f.path.length - 1) || undefined }); // rough：細かい位置がない回（3万km より遠くを通る回）。距離は数千km ずれるので、図に出さない // mid：いちばん近づく時刻
   }
-  // 子機が衛星に着いて終わるとき：図では衛星を環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
-  // 最後の2日で、子機の高さを少しずつ面へ寄せて、衛星の絵の所に着くようにする
+  // 子機が衛星に着いて終わるとき：細かい位置のない所では、図の衛星は環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
+  // 最後の2日で、子機の高さを少しずつ、図の衛星の高さへ寄せて、衛星の絵の所に着くようにする
   const landed = (probe: any): number[][] => {
     const end = probe.path.length - 1, lastP = probe.path[end];
     const target = bodies.find((b: any) => { if (!b.path) return false; const m = bodyAt(b, probe.from + end); return Math.hypot(lastP[0] - m[0], lastP[1] - m[1]) < 10; });
     if (!target) return probe.path;
     const ramp = perDay * 2;
-    return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lastP[2] * w) * 100) / 100]; });
+    const lift = lastP[2] - (bodyAt(target, probe.from + end)[2] ?? 0); // 着く時刻に、図の衛星がある高さとの差（細かい位置があれば実際の高さ、なければ 0）
+    return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lift * w) * 100) / 100]; });
   };
   const events = (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
