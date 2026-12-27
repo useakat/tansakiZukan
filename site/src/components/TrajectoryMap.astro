@@ -344,7 +344,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       credit.append('。図鑑で縮小し、タイタンは白黒の地図をだいだい色に着色、エンケラドスは明るくしています。土星と環は、3Dモデルに付いている画像を使っています。');
       note?.append(' ', credit);
     }
-    let craftTurn = -0.45; // 探査機の絵の向き（平らな図）
     let endedAt = -1e9; // 最後の点に着いた時刻（探査機の点を消す動きに使う）
     // 立体の図：視点は探査機のすぐそば。探査機ごしに、回っている天体（そばを通るときは、その衛星）のほうを見る
     let mode3d = false;
@@ -577,7 +576,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
-    const nearest = data.craft.reduce((least, p) => Math.min(least, Math.hypot(p[1], p[2], p[3] ?? 0)), Infinity); // 中心からいちばん近づいたときの距離
     const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
     let saturnLook = [1, 0, 0]; // 中心の天体から見る方角（探査機が真上にいる間は、前の方角のまま）
     const camera = (lookAt?: number[]) => {
@@ -1043,10 +1041,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.font = `bold ${12 * ratio}px sans-serif`;
       const craftW = ctx.measureText(data.name).width, lineH = 14 * ratio;
       // 探査機の名前：右上、だめなら左上・右下・左下（図の外にはみ出さない場所）
-      // 中心の天体からの視点では、探査機の絵の大きさを距離に反比例させる（いちばん近づいたときに 1.25 倍。遠くても見えるよう 0.2 倍まで）
-      const craftFar = cam && viewMode === 'saturn' ? Math.max(0.2, (1.25 * nearest) / Math.max(nearest, Math.hypot(...craftPos(at)))) : 1;
-      const craftSize = (mode3d ? 2.4 : 1.4) * ratio * craftFar * (pip ? 0.6 : 1); // 探査機の絵の大きさ（実際の縮尺とは関係なく、見やすい大きさ）
-      const pad = 4 * ratio + 9 * craftSize;
+      const craftDot = (pip ? 2.6 : 3.6) * ratio; // 探査機の点の半径
+      const pad = 5 * ratio + craftDot;
       const craftSpots = [[sx + pad, sy - 12 * ratio], [sx - pad - craftW, sy - 12 * ratio], [sx + pad, sy + 14 * ratio], [sx - pad - craftW, sy + 14 * ratio]];
       const craftAt = craftSpots.find(([x, y]) => x >= 2 && x + craftW <= w - 2 && y - lineH / 2 >= 2 && y + lineH / 2 <= h - 2) ?? craftSpots[0];
       placed.push([craftAt[0] - 2 * ratio, craftAt[1] - lineH / 2, craftAt[0] + craftW + 2 * ratio, craftAt[1] + lineH / 2]);
@@ -1158,102 +1154,21 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.lineTo(sx + Math.cos(heading - 2.5) * tip, sy + Math.sin(heading - 2.5) * tip);
         ctx.closePath();
         ctx.fill();
-      } else if (cam) {
-        // 立体の図：探査機も立体の絵にする。アンテナの軸は進む向き、カメラは見ている天体の側。
-        // 部品の面をひとつずつ図の上へ写し、奥のものから順に塗る
-        const u = craftSize * 1.15;
-        const pa = craftPos(Math.max(0, at - 3)), pb = craftPos(Math.min(last, at + 3));
-        const f = unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
-        const see = rideLook(), sd = dot(see, f), c0 = see.map((v, i) => v - f[i] * sd), c = Math.hypot(...c0) > 1e-6 ? unit(c0) : unit(cross(f, [0, 0, 1])), t = cross(f, c);
-        // 探査機の中の位置（前へ a、カメラの側へ b、横へ d）を、視点から見た [右, 上, 奥] に直す
-        const at3 = (a: number, b: number, d: number) => { const v = [0, 1, 2].map((i) => f[i] * a + c[i] * b + t[i] * d); return [dot(v, cam.right), dot(v, cam.up), dot(v, cam.fwd)]; };
-        type Part = { z: number; draw: () => void };
-        const parts: Part[] = [];
-        const light = unit([-0.5, 0.65, -0.6]); // 左上の手前から光が当たる
-        const tone = (rgb: number[], k: number) => `rgb(${rgb.map((v) => Math.round(Math.min(255, v * k))).join(',')})`;
-        const face = (pts: number[][], rgb: number[]) => {
-          const e1 = pts[1].map((v, i) => v - pts[0][i]), e2 = pts[2].map((v, i) => v - pts[0][i]), n = unit(cross(e1, e2));
-          const k = 0.5 + 0.5 * Math.abs(dot(n, light));
-          parts.push({ z: pts.reduce((sum, q) => sum + q[2], 0) / pts.length, draw: () => {
-            ctx.fillStyle = tone(rgb, k); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6 * ratio;
-            ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(sx + q[0] * u, sy - q[1] * u) : ctx.moveTo(sx + q[0] * u, sy - q[1] * u))); ctx.closePath(); ctx.fill(); ctx.stroke();
-          } });
-        };
-        const rod = (p: number[], q: number[], color: string, wide: number) => parts.push({ z: (p[2] + q[2]) / 2, draw: () => {
-          ctx.strokeStyle = color; ctx.lineWidth = wide * u; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(sx + p[0] * u, sy - p[1] * u); ctx.lineTo(sx + q[0] * u, sy - q[1] * u); ctx.stroke();
-        } });
-        const round = (a: number, rad: number, n: number) => Array.from({ length: n }, (_, i) => at3(a, rad * Math.cos((i * 2 * Math.PI) / n), rad * Math.sin((i * 2 * Math.PI) / n)));
-        const tube = (a0: number, r0: number, a1: number, r1: number, rgb: number[], n = 10) => { const A = round(a0, r0, n), B = round(a1, r1, n); for (let i = 0; i < n; i++) face([A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]], rgb); };
-        tube(-5.5, 3, 3, 3, [232, 200, 115]); // 本体（金色の筒）
-        face(round(3, 3, 10), [200, 170, 95]); face(round(-5.5, 3, 10), [200, 170, 95]);
-        tube(-5.5, 1.6, -9, 3, [154, 163, 173]); // 噴射口
-        { const rim = round(6.2, 7.5, 16), tip = at3(3.2, 0, 0); for (let i = 0; i < 16; i++) face([tip, rim[i], rim[(i + 1) % 16]], [245, 247, 252]); } // おわん形のアンテナ
-        rod(at3(6, 0, 0), at3(9.5, 0, 0), '#ffffff', 0.8); // アンテナの先
-        rod(at3(1, 0, 3), at3(1, 0, 13), '#ffffff', 0.8); // 横にのびる棒
-        rod(at3(0.5, 3, 0), at3(0.5, 5, 0), '#2b3144', 2.6); // カメラ
-        rod(at3(0.5, 5.2, 0), at3(0.5, 5.6, 0), '#8fd0ff', 2);
-        ctx.shadowBlur = 0;
-        for (const part of parts.sort((p, q) => q.z - p.z)) part.draw();
-        ctx.fillStyle = '#ffffff';
       } else {
-        // 探査機の絵：おわん形のアンテナ、本体、横にのびる棒、下の噴射口
-        const u = craftSize;
-        ctx.save();
-        // 絵の向き（図の上で向きが決まらないときは、前の向きのまま）
-        const p0 = craftPos(at), pa = craftPos(Math.max(0, at - 3)), pb = craftPos(Math.min(last, at + 3));
-        // アンテナ側を、図の上での進む向きに合わせる（平らな図も立体の図も同じ）
-        const go = unit([pb[0] - pa[0], pb[1] - pa[1], (pb[2] ?? 0) - (pa[2] ?? 0)]);
-        const step = Math.max(Math.hypot(p0[0], p0[1], p0[2] ?? 0) * 0.02, 1e-6);
-        const q0 = px(p0), q1 = px([p0[0] + go[0] * step, p0[1] + go[1] * step, (p0[2] ?? 0) + go[2] * step]);
-        if (!q1[3] && Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.5) craftTurn = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) + Math.PI / 2;
-        ctx.translate(sx, sy); ctx.rotate(craftTurn);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * u; ctx.lineCap = 'round';
-        ctx.moveTo(3 * u, 1 * u); ctx.lineTo(13 * u, 1 * u); // 棒
-        ctx.moveTo(0, -6 * u); ctx.lineTo(0, -9.5 * u); // アンテナの先
-        ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-7.5 * u, -6 * u); ctx.quadraticCurveTo(0, 1.5 * u, 7.5 * u, -6 * u); ctx.closePath(); ctx.fill(); // アンテナ
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#e8c873'; ctx.fillRect(-3 * u, -3 * u, 6 * u, 8.5 * u); // 本体
-        ctx.fillStyle = '#2b3144'; ctx.fillRect(-5.6 * u, -0.6 * u, 2.6 * u, 3 * u); ctx.fillStyle = '#8fd0ff'; ctx.fillRect(-6.3 * u, -0.1 * u, 0.9 * u, 2 * u); // カメラ（棒の反対側）
-        ctx.fillStyle = '#9aa3ad';
-        ctx.beginPath(); ctx.moveTo(-1.6 * u, 5.5 * u); ctx.lineTo(1.6 * u, 5.5 * u); ctx.lineTo(3 * u, 9 * u); ctx.lineTo(-3 * u, 9 * u); ctx.closePath(); ctx.fill(); // 噴射口
-        ctx.restore();
-        ctx.fillStyle = '#ffffff';
+        // 探査機は点で描く（絵にすると、まわりの天体との大きさの比を取りちがえやすい）
+        ctx.arc(sx, sy, craftDot, 0, Math.PI * 2); ctx.fill();
       }
       ctx.shadowBlur = 0;
       // 切り離した子機の印と名前（探査機の絵に隠れないよう、絵の上に、名前は下側に出す）
       const alphaWas = ctx.globalAlpha;
       ctx.globalAlpha = 1;
-      for (const { name, at: q, go } of probeMarks) {
+      for (const { name, at: q } of probeMarks) {
         if (q[3]) continue;
-        // 子機の絵：大気に突入するための、浅いおわん形の盾（進む向きが前）と、後ろの白いふた。
-        // 面をひとつずつ図の上へ写し、奥のものから順に塗る（平らな図は、真上から見た形）
-        const pu = Math.max(0.9 * ratio, craftSize * 1.1); // 盾の直径が、探査機のアンテナの7割ほどになる大きさ
-        const axis = Math.hypot(...go) > 0.5 ? go : [1, 0, 0];
-        const side0 = cross(axis, [0, 0, 1]), sideA = Math.hypot(...side0) > 1e-6 ? unit(side0) : [1, 0, 0], sideB = cross(axis, sideA);
-        const eye = cam ? [cam.right, cam.up, cam.fwd] : [[1, 0, 0], [0, 1, 0], [0, 0, -1]];
-        const spot = (a: number, b: number, d: number) => { const v = [0, 1, 2].map((i) => axis[i] * a + sideA[i] * b + sideB[i] * d); return eye.map((e) => dot(v, e)); };
-        const ring = (a: number, rad: number, n = 14) => Array.from({ length: n }, (_, i) => spot(a, rad * Math.cos((i * 2 * Math.PI) / n), rad * Math.sin((i * 2 * Math.PI) / n)));
-        const sun = unit([-0.5, 0.65, -0.6]);
-        const faces: { z: number; pts: number[][]; rgb: number[] }[] = [];
-        const add = (pts: number[][], rgb: number[]) => faces.push({ z: pts.reduce((sum, v) => sum + v[2], 0) / pts.length, pts, rgb });
-        const rim = ring(0, 5), back = ring(-2.6, 2.6), nose = spot(1.9, 0, 0);
-        for (let i = 0; i < rim.length; i++) {
-          const j = (i + 1) % rim.length;
-          add([nose, rim[i], rim[j]], [224, 168, 84]); // 盾（だいだい色がかった金色）
-          add([rim[i], rim[j], back[j], back[i]], [240, 218, 160]); // 後ろのふた（うすい金色）
-        }
-        add(back, [226, 229, 236]); // ふたの平らな面（銀色）
+        // 子機も点で描く
         ctx.shadowColor = PROBE_COLOR; ctx.shadowBlur = 8 * ratio;
-        ctx.fillStyle = PROBE_COLOR; ctx.beginPath(); ctx.arc(q[0], q[1], 2.5 * pu, 0, Math.PI * 2); ctx.fill(); // 絵の後ろの光（小さくても見つけやすいように）
+        ctx.fillStyle = PROBE_COLOR; ctx.beginPath(); ctx.arc(q[0], q[1], craftDot * 0.7, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
-        for (const { pts, rgb } of faces.sort((m, n) => n.z - m.z)) {
-          const e1 = pts[1].map((v, i) => v - pts[0][i]), e2 = pts[2].map((v, i) => v - pts[0][i]), k = 0.55 + 0.45 * Math.abs(dot(unit(cross(e1, e2)), sun));
-          ctx.fillStyle = `rgb(${rgb.map((v) => Math.round(v * k)).join(',')})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.5 * ratio;
-          ctx.beginPath(); pts.forEach((v, i) => (i ? ctx.lineTo(q[0] + v[0] * pu, q[1] - v[1] * pu) : ctx.moveTo(q[0] + v[0] * pu, q[1] - v[1] * pu))); ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
-        if (showNames && !pip) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd9a0'; ctx.fillText(name, q[0] + 7 * ratio, q[1] + 6 * ratio + 5 * pu); }
+        if (showNames && !pip) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd9a0'; ctx.fillText(name, q[0] + 7 * ratio, q[1] + 6 * ratio); }
       }
       ctx.globalAlpha = alphaWas; ctx.fillStyle = '#ffffff';
       // 探査機カメラ：カメラの画面らしく、四すみのかぎ形・まんなかの十字・ふちの目盛りを重ねる（探査機の絵は出さない）
