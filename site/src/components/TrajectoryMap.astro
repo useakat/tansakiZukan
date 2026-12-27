@@ -1136,6 +1136,17 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.strokeStyle = `rgba(255, 216, 102, ${left})`; ctx.lineWidth = 3 * ratio;
         ctx.beginPath(); ctx.arc(gx, gy, (8 + (1 - left) * 30) * ratio, 0, Math.PI * 2); ctx.stroke();
       }
+      // 探査機を追う視点：写真を撮るあいだ、写す天体を輪で囲む（追う視点では点にしか見えない衛星が、どこにあるか分かるように）
+      if (cam && viewMode === 'follow' && !pip && shoot) {
+        const spot = shootSpot(), q = spot && px(spot.at);
+        if (spot && q && !q[3]) {
+          const beat = 0.5 + 0.5 * Math.sin(performance.now() / 180), r = Math.max(9 * ratio, spot.radius * (focal / Math.max(1e-9, q[2])) + 5 * ratio) + beat * 2 * ratio;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 216, 102, ${0.65 + 0.35 * beat})`; ctx.lineWidth = 1.6 * ratio; ctx.shadowColor = 'rgba(255, 216, 102, 0.9)'; ctx.shadowBlur = 8 * ratio;
+          ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      }
       // 探査機を追う視点：探査機カメラが見ている範囲を、探査機からのびる薄い扇形で示す
       if (cam && viewMode === 'follow' && !pip) {
         const here = craftPos(at), b = rideBasis(), reach = cam.back * 0.5, half = RIDE_FOV / 2;
