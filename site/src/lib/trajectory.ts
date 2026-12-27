@@ -108,8 +108,11 @@ export function aroundPayload(craft: Spacecraft) {
     // その前の半日は再生をゆっくりにして、探査機カメラで子機を追う
     const probe = (data.probes ?? []).find((item: any) => item.name && label.includes(item.name));
     if (probe && body?.path) {
-      const far = probe.path.map((p: number[], n: number) => { const m = bodyAt(body, probe.from + n); return Math.hypot(p[0] - m[0], p[1] - m[1]); });
-      const least = Math.min(...far), n = far.findIndex((d: number) => d <= least + 0.3);
+      // 衛星の細かい位置（1km 単位、高さ入り）がある時間帯なら、中心からの距離が 1.5km 以内まで縮まった所（地表に着いた所）。
+      // なければ、面の上での距離が 300km 以内まで縮まった所（大気に入って降下を始めるころになる）
+      const end = probe.from + probe.path.length - 1, exact = (body.fine ?? []).some((f: any) => end >= f.from && end <= f.from + f.path.length - 1);
+      const far = probe.path.map((p: number[], n: number) => { const m = bodyAt(body, probe.from + n); return exact ? Math.hypot(p[0] - m[0], p[1] - m[1], (p[2] ?? 0) - (m[2] ?? 0)) : Math.hypot(p[0] - m[0], p[1] - m[1]); });
+      const least = Math.min(...far), n = far.findIndex((d: number) => d <= least + (exact ? 0.0015 : 0.3));
       return { at: Math.min(probe.from + n, lastT), slow: { span: perDay * 0.5, min: 0.004, lead: true }, probe: probe.name };
     }
     if (!body && inDay.length > 0 && data.rings) {
