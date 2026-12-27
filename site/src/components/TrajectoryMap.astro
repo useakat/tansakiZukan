@@ -352,7 +352,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     let camEl = 0.35, camYaw = 0; // 視点を持ち上げる割合と、自分で回した角度
     let camF = [1, 0, 0], camL = [1, 0, 0], camRide = [1, 0, 0], camUp = [0, 0, 1]; // 進む向き、見る向き（探査機を追う視点／探査機カメラ）、上の向き
     let viewMode: 'saturn' | 'follow' | 'ride' = 'follow'; // 立体の図の視点：中心の天体から探査機を見る／探査機を追う／探査機の上から
-    let camNear = 0, camNearBack = 1; // 衛星のそばにいる度合い（ならした値）と、そのときのカメラの距離
     let zoom3d = 1; // 立体の図で、視点を標準より何倍探査機から離すか（＋／－ で変える）
     const ZOOM_NEAR = 1.5 ** -6, ZOOM_FAR = 1.5 ** 6;
     const unit = (v: number[]) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
@@ -399,20 +398,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const a = craftPos(Math.max(0, at - 3)), b = craftPos(Math.min(last, at + 3));
       const v = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
       camF = unit(camF.map((x, i) => x + (v[i] - x) * k));
-      // 見る向き：ふだんは中心の天体。衛星のそばを通るあいだは、その衛星
-      const here = craftPos(at), R = data.center?.radius ?? 1;
-      let nearW = 0; // 衛星のそばにいる度合い。そばでは、その衛星のほうを向き、カメラも探査機に寄る（衛星が球に見える距離まで）
-      for (const body of data.planets) {
-        const m = bodyPos(body, at);
-        if (!m) continue;
-        const reach = (body.radius ?? R * 0.1) * 50; // この距離より近づくと、その衛星のほうを向きはじめる
-        const gap = Math.hypot(m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]);
-        const w = Math.max(0, Math.min(1, (reach - gap) / (reach * 0.7)));
-        if (w > nearW) { nearW = w; camNearBack = Math.max((body.radius ?? R * 0.1) * 8, gap * 2.5); } // カメラは、衛星が画面に入る距離まで下がる
-      }
-      camNear += (nearW - camNear) * Math.min(1, k * 2);
-      // 見る向きは、その時点の中心の天体の向きをそのまま使う（ならすと、天体のすぐそばを速く回るときに遅れて、天体が画面から外れる）。
-      // ならすのは、衛星のほうへ向きを移す度合いだけ
+      // 見る向き：中心の天体。その時点の向きをそのまま使う（ならすと、天体のすぐそばを速く回るときに遅れて、天体が画面から外れる）
+      const here = craftPos(at);
       // 追う視点：ふだんは中心の天体をまっすぐ見る。天体のそばを回りこむあいだ（いちばん近づく時刻の前後）だけは、
       // 探査機の後ろから見る（進む向きを基準に、天体のほうへ多くても VIEW_YAW まで振る）。
       // 天体を見続けると、回りこむ前後で、後ろからの眺めが前からの眺めに一気に入れ替わるため。通り過ぎたあと、ゆっくり天体のほうへ向きを戻す
@@ -451,7 +438,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           if (Math.hypot(...to) > 1e-6) track = unit(to);
         }
       }
-      if (camNear > 0.001) look = unit(look.map((x, i) => x + (camF[i] - x) * camNear));
       // 環のすきまをくぐる見せ場では、中心の天体と環の中間を見る（前後でなめらかに向きを移す）。
       // 追う視点：くぐる前は進む向きを見る。カメラは探査機の後ろ＝環の面の手前にいるので、面を見下ろす形になり、片側に天体、反対側に環が広がる。
       // くぐった後は、振り返って面を見上げる。
@@ -607,7 +593,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const ride = false;
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       const usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
-      const back = ride ? 0 : usual * (Math.min(usual, camNearBack) / usual) ** camNear * zoom3d;
+      // 衛星のそばを通るときも、この距離は変えない（寄ると、探査機の絵の大きさは変わらないので、衛星だけがその場で縮んで見える）
+      const back = ride ? 0 : usual * zoom3d;
       const look = ride ? camRide : lookAt ?? camL;
       const side = cross(camUp, look);
       const behind = look.map((x, i) => -x * Math.cos(camYaw) + side[i] * Math.sin(camYaw));
