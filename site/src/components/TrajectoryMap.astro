@@ -737,6 +737,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       let scale = (Math.min(w, h) / 2) / view; // 1単位あたりの px
       const origin = px([0, 0, 0]); // 中心の天体の、図の上の位置
       if (cam) scale = focal / origin[2]; // 立体では、中心の天体の位置での大きさ
+      // 立体の図で、中心の天体の円の半径（図の上）と、ある点がその後ろに隠れているか
+      const centerR = cam && data.center && !origin[3] ? Math.max(3 * ratio, data.center.radius * scale) : 0;
+      const behindBall = (q: number[]) => centerR > 0 && q[2] > origin[2] && Math.hypot(q[0] - origin[0], q[1] - origin[1]) < centerR;
       const az = cam ? Math.atan2(cam.pos[1], cam.pos[0]) : 0; // 視点が、中心の天体から見てどの向きにあるか
       // 探査機の道すじを、時刻 from から to まで描く。side：0 すべて、1 中心の天体より奥だけ、-1 手前だけ
       let side = 0;
@@ -864,13 +867,25 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const i = Math.floor(g), k = g - i, a = probe.path[i], b = probe.path[Math.min(end, i + 1)];
           const now = a.map((v, n) => v + (b[n] - v) * k);
           ctx.strokeStyle = PROBE_COLOR; ctx.lineWidth = 1.5 * ratio; ctx.lineJoin = 'round'; ctx.setLineDash([]);
-          ctx.beginPath();
-          let pen = false;
           const stepBy = Math.max(1, Math.round(end / 240));
-          const add = (p: number[]) => { const q = px(p); if (q[3]) { pen = false; return; } if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; } };
-          for (let n = 0; n <= i; n += stepBy) add(probe.path[n]);
-          add(now);
-          ctx.stroke();
+          // 中心の天体より奥の分は、天体の円の外だけに描く（far）。手前の分は、そのまま描く
+          for (const far of centerR > 0 ? [true, false] : [false]) {
+            ctx.save();
+            if (far) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd'); }
+            ctx.beginPath();
+            let pen = false, was: number[] | undefined;
+            const add = (p: number[]) => {
+              const q = px(p), mine = centerR > 0 ? (q[2] > origin[2]) === far : true;
+              if (q[3]) { pen = false; was = undefined; return; }
+              if (!mine) { if (pen) ctx.lineTo(q[0], q[1]); pen = false; was = q; return; } // 奥と手前の境は、つないでおく
+              if (pen) ctx.lineTo(q[0], q[1]); else { if (was) { ctx.moveTo(was[0], was[1]); ctx.lineTo(q[0], q[1]); } else ctx.moveTo(q[0], q[1]); pen = true; }
+              was = q;
+            };
+            for (let n = 0; n <= i; n += stepBy) add(probe.path[n]);
+            add(now);
+            ctx.stroke();
+            ctx.restore();
+          }
           probeMarks.push({ name: probe.name, at: px(now), go: unit(b.map((v, n) => v - a[n])) }); // go：進む向き
         }
       };
@@ -1037,7 +1052,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 名前が重ならないように置く。先に探査機の名前の場所を決め、惑星の名前は外側の惑星から順に、空いていれば出す
       const placed: number[][] = []; // 置いた名前の範囲 [左, 上, 右, 下]
       const free = (box: number[]) => !placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]);
-      let [sx, sy] = px(craftPos(at));
+      const craftQ = px(craftPos(at)), craftBehind = behindBall(craftQ); // 中心の天体の後ろにいるあいだは、探査機の点と名前を出さない
+      let [sx, sy] = craftQ;
       // 探査機が図の外にいるときは、図のふちに、いる方向の矢印を出す
       const edge = 16 * ratio;
       const outside = sx < 0 || sx > w || sy < 0 || sy > h;
@@ -1063,7 +1079,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 立体の図では、奥の天体から順に描き、手前の天体が奥の天体を隠すようにする。
       // 中心の天体より奥にある衛星は、中心の天体の円の外にはみ出した分だけを描く。まるごと隠れた衛星は、名前も出さない
       const ballOf = (item: (typeof dots)[number]) => Math.max(dotR, (item.planet.radius ?? 0) * (cam ? focal / item.at[2] : scale));
-      const centerR = cam && data.center && !origin[3] ? Math.max(3 * ratio, data.center.radius * scale) : 0;
       const behindCenter = (item: (typeof dots)[number]) => centerR > 0 && item.at[2] > origin[2];
       const covered = new Set<string>();
       if (cam) {
@@ -1195,7 +1210,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.lineTo(sx + Math.cos(heading - 2.5) * tip, sy + Math.sin(heading - 2.5) * tip);
         ctx.closePath();
         ctx.fill();
-      } else {
+      } else if (!craftBehind) {
         // 探査機は点で描く（絵にすると、まわりの天体との大きさの比を取りちがえやすい）
         ctx.arc(sx, sy, craftDot, 0, Math.PI * 2); ctx.fill();
       }
@@ -1204,7 +1219,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const alphaWas = ctx.globalAlpha;
       ctx.globalAlpha = 1;
       for (const { name, at: q } of probeMarks) {
-        if (q[3]) continue;
+        if (q[3] || behindBall(q)) continue;
         // 子機も点で描く
         ctx.shadowColor = PROBE_COLOR; ctx.shadowBlur = 8 * ratio;
         ctx.fillStyle = PROBE_COLOR; ctx.beginPath(); ctx.arc(q[0], q[1], craftDot * 0.7, 0, Math.PI * 2); ctx.fill();
@@ -1241,7 +1256,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.globalAlpha = 0; ctx.fillStyle = '#ffffff';
       }
       ctx.font = `bold ${12 * ratio}px sans-serif`;
-      if (showNames && !pip) ctx.fillText(data.name, craftAt[0], craftAt[1]);
+      if (showNames && !pip && !craftBehind) ctx.fillText(data.name, craftAt[0], craftAt[1]);
       ctx.globalAlpha = 1;
       if (gone >= 0 && gone < 1) {
         ctx.strokeStyle = `rgba(255, 255, 255, ${1 - gone})`; ctx.lineWidth = 2 * ratio;
