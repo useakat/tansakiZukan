@@ -113,7 +113,7 @@ export function aroundPayload(craft: Spacecraft) {
       const end = probe.from + probe.path.length - 1, exact = (body.fine ?? []).some((f: any) => end >= f.from && end <= f.from + f.path.length - 1);
       const far = probe.path.map((p: number[], n: number) => { const m = bodyAt(body, probe.from + n); return exact ? Math.hypot(p[0] - m[0], p[1] - m[1], (p[2] ?? 0) - (m[2] ?? 0)) : Math.hypot(p[0] - m[0], p[1] - m[1]); });
       const least = Math.min(...far), n = far.findIndex((d: number) => d <= least + (exact ? 0.0015 : 0.3));
-      return { at: Math.min(probe.from + n, lastT), slow: { span: perDay * 0.5, min: 0.004, lead: true }, probe: probe.name };
+      return { at: Math.min(probe.from + n, lastT), slow: { span: perDay * 0.5, min: 0.03, lead: true }, probe: probe.name };
     }
     if (!body && inDay.length > 0 && data.rings) {
       // その日に環より内側まで近づくなら、いちばん近づいた時刻
@@ -280,7 +280,7 @@ export function aroundPayload(craft: Spacecraft) {
     probes: (data.probes ?? []).map((probe: any) => {
       const item = conf.probes?.find((entry: any) => entry.id === probe.id), unitsOf = (iso: string) => (new Date(iso).getTime() - startAt) / DAY / stepDays;
       // relay：探査機が子機のデータを受信していた時間帯（図の時刻の単位）
-      return { name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: item?.note, relay: item?.relay ? { from: unitsOf(item.relay.start), to: unitsOf(item.relay.end), note: item.relay.note } : undefined };
+      return { name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: item?.note, entry: item?.entry ? unitsOf(item.entry) : undefined, relay: item?.relay ? { from: unitsOf(item.relay.start), to: unitsOf(item.relay.end), note: item.relay.note } : undefined };
     }), // 途中で切り離した子機（切り離しから終わりまでの位置）
     seconds: 100, // ×1 で、最初から最後までにかける秒数
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）

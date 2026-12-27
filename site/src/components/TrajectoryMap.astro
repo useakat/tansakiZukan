@@ -86,7 +86,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -952,7 +952,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.strokeStyle = PROBE_COLOR; ctx.lineWidth = 1.5 * ratio; ctx.lineJoin = 'round'; ctx.setLineDash([]);
           const stepBy = Math.max(1, Math.round(end / 240));
           // 中心の天体より奥の分は、天体の円の外だけに描く（far）。手前の分は、そのまま描く
-          for (const far of centerR > 0 ? [true, false] : [false]) {
+          // 大気に入ったあとは、道すじの線を出さない（点と名前は出す）
+          const inAir = probe.entry !== undefined && at >= probe.entry;
+          for (const far of inAir ? [] : centerR > 0 ? [true, false] : [false]) {
             ctx.save();
             if (far) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd'); }
             ctx.beginPath();

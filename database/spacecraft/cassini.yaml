@@ -235,8 +235,10 @@ trajectory:
     # relay：探査機が子機のデータを受信していた時間帯（世界時）。図の「探査機を追う」視点に、電波の線で描く。
     # 始まりの 09:10 は ESA の打ち上げ前の予定表の「Probe begins transmission to Orbiter」（実際に受信が始まった時刻は公式ページで確認できていない）。
     # 終わりの 12:50:24 は ESA の確定した記録「Cassini signal detection ended, giving 72 minutes data on surface」。
+    # entry：子機が大気に入った時刻（世界時）。ESA の確定した記録「09:05:56 Interface altitude」（高度 1270km）。図では、この時刻から子機の道すじ（だいだい色の線）を消す。
     probes:
       - { id: huygens, horizons: "-150", name: ホイヘンス, start: 2004-12-25, start_time: "02:10", end: 2005-01-14, end_time: "12:00", note: 2005年1月6日時点の予測の軌道で、実際の降下の記録ではありません,
+          entry: "2005-01-14T09:05:56Z", entry_source: "https://sci.esa.int/web/cassini-huygens/-/36396-results-from-huygens",
           relay: { start: "2005-01-14T09:10:00Z", end: "2005-01-14T12:50:24Z", start_source: "https://sci.esa.int/web/cassini-huygens/-/36280-titan-surface-landing", end_source: "https://sci.esa.int/web/cassini-huygens/-/36396-results-from-huygens", note: 受信の始まりは打ち上げ前の予定の時刻、終わりは確定した記録の時刻です } }
     # 道すじの上で出す写真。date は公式ページに書かれた撮影日。near があれば、その日にその衛星へいちばん近づいた時刻に出す（なければ、その日のはじめ）。同じ日のできごとがあれば、できごとの名前と一緒に出す。lead_minutes を付けると、できごとのその分だけ前に出す（PIA21343 は、土星の北極の上を通るころ）
     # time（世界時）を付けると、その時刻に出す。PIA14599 は、公式ページの距離（約13万4000km）と角度（165度）に合う時刻を Horizons の位置から求めた。
