@@ -798,6 +798,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.restore();
     };
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
+      ctx.textAlign = 'left';
       const cx = w / 2, cy = h / 2;
       const focal = ((Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1)) * (mode3d && viewMode === 'ride' ? rideZoom : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
       const cam = mode3d ? camera() : undefined;
@@ -1095,7 +1096,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.strokeStyle = 'rgba(255, 233, 168, 0.9)'; ctx.lineWidth = 1.5 * ratio;
           const tip = [x + ux * 16 * ratio, y + uy * 16 * ratio], back = [x + ux * 10 * ratio, y + uy * 10 * ratio];
           ctx.beginPath(); ctx.moveTo(back[0] - uy * 4 * ratio, back[1] + ux * 4 * ratio); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(back[0] + uy * 4 * ratio, back[1] - ux * 4 * ratio); ctx.stroke();
-          if (showNames && !pip) { ctx.textAlign = ux > 0 ? 'right' : 'left'; ctx.fillStyle = '#ffe9a8'; ctx.fillText('太陽の方角', x - (ux > 0 ? 1 : -1) * 10 * ratio, y + (Math.abs(uy) > 0.7 ? -uy * 14 * ratio : 0)); }
+          if (showNames && !pip) { ctx.textAlign = ux > 0 ? 'right' : 'left'; ctx.fillStyle = '#ffe9a8'; ctx.fillText('太陽の方角', x - (ux > 0 ? 1 : -1) * 10 * ratio, y + (Math.abs(uy) > 0.7 ? -uy * 14 * ratio : 0)); ctx.textAlign = 'left'; }
         }
       }
       if (!data.center) {
@@ -1388,6 +1389,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.beginPath(); ctx.arc(sx, sy, (4 + gone * 30) * ratio, 0, Math.PI * 2); ctx.stroke();
       }
       if (pip) return; // 小窓には、文字や目盛りを出さない
+      ctx.textAlign = 'left'; // 前に描いた文字の寄せ方（太陽の方角の「右寄せ」や、小窓のボタンの「中央」）が残っていると、右上の表示が枠から左へずれる
       // 衛星のすぐそばを通る前後（立体の図で前後1秒ずつ）は、右上に「○○フライバイ」と出す。再生中は点滅する
       const lead = (last / FULL_SECONDS) * speed * (mode3d || paintFlat ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
       let passTall = 0; // フライバイの表示が使った高さ（スロー再生の表示を、その下へずらす）
