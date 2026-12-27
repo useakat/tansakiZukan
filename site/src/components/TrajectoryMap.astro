@@ -1137,8 +1137,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.strokeStyle = `rgba(255, 216, 102, ${left})`; ctx.lineWidth = 3 * ratio;
         ctx.beginPath(); ctx.arc(gx, gy, (8 + (1 - left) * 30) * ratio, 0, Math.PI * 2); ctx.stroke();
       }
-      // 探査機を追う視点：写真を撮るあいだ、写す天体を輪で囲む（追う視点では点にしか見えない衛星が、どこにあるか分かるように）
-      if (cam && viewMode === 'follow' && !pip && shoot) {
+      // 写真を撮るあいだ、写す天体を輪で囲む（追う視点では点にしか見えない衛星が、どこにあるか分かるように。探査機カメラにも同じ輪を出す）
+      if (cam && shoot && (viewMode === 'ride' || (viewMode === 'follow' && !pip))) {
         const spot = shootSpot(), q = spot && px(spot.at);
         if (spot && q && !q[3]) {
           const beat = 0.5 + 0.5 * Math.sin(performance.now() / 180), r = Math.max(9 * ratio, spot.radius * (focal / Math.max(1e-9, q[2])) + 5 * ratio) + beat * 2 * ratio;
@@ -1455,12 +1455,18 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             const turned = shoot.turn - (shoot.zoom ? TELE_WAIT : 0);
             if (now - shoot.from > turned) shoot.from = now - turned;
             shoot.ahead = false;
+            shoot.follow = undefined; // 追う視点の向きは、着いた所で選びなおす（写す天体が画面に入っていれば、そのまま）
           } else putPhoto(shot);
         } else if (at >= last) setPlaying(false);
         // 写真を撮る所が近づいたら、時刻は止めずに、先に探査機カメラを天体へ向けはじめる（着くころに向きおわる）。探査機カメラが出ているときだけ
         if (playing && !shoot && !holdUntil && showPhotos && mode3d && viewMode === 'follow') {
           const coming = data.photos?.find((photo) => !photo.event && photo.at > at);
-          if (coming && ((coming.at - at) / Math.max(1e-9, pace(at) * speed * BASE_3D)) * 1000 <= TURN_MS) putPhoto(coming, true);
+          // 着くまでの秒数は、この先の速さの変わり（スロー）をたどって数える（いまの速さだけで見積もると、手前にスローがあるとき、何時間も前から向けはじめてしまう）
+          if (coming) {
+            let t = at, ms = 0;
+            while (t < coming.at && ms <= TURN_MS) { t += pace(t) * speed * BASE_3D * 0.05; ms += 50; }
+            if (ms <= TURN_MS) putPhoto(coming, true);
+          }
         }
       }
       if (pausePhoto) { pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生'); }
