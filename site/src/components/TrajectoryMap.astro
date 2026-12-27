@@ -252,7 +252,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（2万km 以内）の時間帯は、全体を決まった秒数で通る。
     // その中では、いちばん近づく時刻へ向けてだんだん遅くし（入口の 1/6 まで）、過ぎたらだんだん速くする
     const pace = (f: number) => {
-      const near = data.slows?.find((s) => f >= s.from && f <= s.to);
+      // いちばん近づいたあとは、ここでは遅くしない（元の速さへは easedPace が RETURN_SECONDS 秒かけて戻す）
+      const near = data.slows?.find((s) => f >= s.from && f <= s.mid);
       if (near) {
         const half = f < near.mid ? near.mid - near.from : near.to - near.mid;
         const x = half > 0 ? Math.min(1, Math.abs(f - near.mid) / half) : 0;
@@ -262,17 +263,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       let factor = 1;
       for (const { at: t, slow } of slows) {
         const x = Math.abs(f - t) / slow!.span;
-        if (slow!.lead && f > t) continue; // できごとの前だけゆっくりにする見せ場
+        if (f > t) continue; // ゆっくりにするのは、できごとの前だけ（過ぎたあとは easedPace が戻す）
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
       let rate = (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
-      // 衛星のそばを抜けた直後は、速さを一気に戻さず、出口の速さから少しずつ上げる（×1 で、立体は約1秒、平らな図は約0.3秒かけて戻る）
-      let prev: { from: number; to: number } | undefined;
-      for (const s of data.slows ?? []) { if (s.to < f) prev = s; else break; }
-      if (prev) {
-        const exit = ((Math.max(prev.to - prev.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.1 + 0.4 * Math.min(1, speed))) * 6, grow = (f - prev.to) / (exit * (mode3d ? BASE_3D * 1 : 0.3));
-        if (grow < 12) rate = Math.min(rate, exit * Math.exp(grow));
-      }
       // 立体の図：中心の天体のそばを回りこむときは、天体の方角が1秒に TURN_RATE より速く変わらないところまで遅くする（カメラが天体を追えるように）
       if (mode3d && data.center) {
         const a = craftPos(Math.max(0, f - 0.5)), b = craftPos(Math.min(last, f + 0.5));
@@ -281,10 +275,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (turn > 1e-9) rate = Math.min(rate, TURN_RATE / (turn * BASE_3D));
       }
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
-      if (slows.some(({ at: t, slow }) => slow!.rings && Math.abs(f - t) < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
+      if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
       // くぐる前後（SPIN_SPAN のあいだ）は、探査機カメラが1周する。時刻は止めず、1周しおわるまでにそこを抜けてしまわない速さまで遅くする
       if (mode3d && spinAt !== undefined && Math.abs(f - spinAt) <= SPIN_SPAN / 2) rate = Math.min(rate, SPIN_SPAN / SPIN_SECONDS / (speed * BASE_3D));
       return rate;
+    };
+    // 実際に進める速さ。遅くなるほうは pace のとおり。速くなるほうは、いちばん遅かった速さからふだんの速さまで、
+    // ×1 で RETURN_SECONDS 秒かけて戻す（倍率が一定の割合で上がる）。それよりゆっくり戻る所は、pace のまま
+    const RETURN_SECONDS = 2;
+    let paceNow: number | undefined, paceLow = 0; // つまみなどで時刻を動かしたら paceNow を undefined に戻す
+    const easedPace = (dt: number) => {
+      const target = pace(at), usual = (last / FULL_SECONDS) * (data.closeup && at >= data.closeup.from ? CLOSE_RATE : 1);
+      if (paceNow === undefined) { paceNow = target; paceLow = target; }
+      else if (target <= paceNow) { paceNow = target; paceLow = Math.min(paceLow, target); }
+      else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / RETURN_SECONDS));
+      if (paceNow >= usual * 0.999) paceLow = usual;
+      return paceNow;
     };
     const TURN_RATE = 0.8;
     const RINGS_SLOW = 200;
@@ -1251,7 +1257,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
       }
       // 見せ場で再生をゆっくりにしているあいだは、右上（フライバイの表示があればその下）に「1/100 スロー再生」と出す
-      const slowBy = (last / FULL_SECONDS) / Math.max(1e-9, pace(at));
+      const slowBy = (last / FULL_SECONDS) / Math.max(1e-9, playing && paceNow !== undefined ? paceNow : pace(at));
       if (playing && slowBy >= 1.5) {
         const digits = 10 ** Math.max(0, Math.floor(Math.log10(slowBy)) - 1), text = `1/${Math.round(slowBy / digits) * digits} スロー再生`; // 上から2けたに丸める
         hud.slow = text;
@@ -1314,7 +1320,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 戻った先とできごとのあいだに写真があれば、その写真のすぐあとから始める（できごとを選んだのに、手前の写真で止まらないように）
       const shot = (data.photos ?? []).filter((photo) => !photo.event && photo.at >= t && photo.at < to).pop();
       if (shot) t = Math.min(to, shot.at + 0.01);
-      endHold(); at = t; endedAt = -1e9; aimCamera(1); show(); kick();
+      endHold(); paceNow = undefined; at = t; endedAt = -1e9; aimCamera(1); show(); kick();
     };
     let jumpRow: HTMLLIElement | undefined;
     const show = () => {
@@ -1390,7 +1396,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (now >= holdUntil) { endHold(); if (at >= last) setPlaying(false); }
       } else if (playing) {
         const before = at;
-        at = Math.max(0, Math.min(last, at + pace(at) * speed * (mode3d ? BASE_3D : 1) * dt));
+        at = Math.max(0, Math.min(last, at + easedPace(dt) * speed * (mode3d ? BASE_3D : 1) * dt));
         const gate = data.slows?.find((s) => s.from > before && s.from < at); // 衛星のすぐそばの時間帯は、飛びこえずに入口で止める
         if (gate) at = gate.from;
         if (mode3d) aimCamera(Math.min(1, dt * 3));
@@ -1468,7 +1474,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
 
     play.addEventListener('click', () => {
-      if (!playing && at >= last) at = 0; // 最後まで行っていたら、最初から
+      if (!playing && at >= last) { at = 0; paceNow = undefined; } // 最後まで行っていたら、最初から
       setPlaying(!playing);
     });
     // 少しだけ進む・戻る：ふつうの速さで0.25秒ぶん。衛星のすぐそばの時間帯は飛びこえない
@@ -1479,10 +1485,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const delta = pace(Math.max(0, at - (dir < 0 ? 1e-3 : 0))) * 0.25;
         const next = Math.max(0, Math.min(last, at + dir * delta));
         const gate = dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
-        at = gate ?? next; endedAt = -1e9; aimCamera(1); show(); kick();
+        at = gate ?? next; paceNow = undefined; endedAt = -1e9; aimCamera(1); show(); kick();
       });
     }
-    seek.addEventListener('input', () => { endHold(); at = (Number(seek.value) / 1000) * last; endedAt = -1e9; aimCamera(1); show(); kick(); });
+    seek.addEventListener('input', () => { endHold(); paceNow = undefined; at = (Number(seek.value) / 1000) * last; endedAt = -1e9; aimCamera(1); show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
@@ -1659,7 +1665,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (root.offsetParent !== null) setFull(true); // 選んだあとでデータを読みおえたとき
     }
     root.addEventListener('trajectory-pause', () => setPlaying(false));
-    root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) at = 0; setPlaying(true); } });
+    root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) { at = 0; paceNow = undefined; } setPlaying(true); } });
     // 「つづき」：次の図へ進む（切り替えは、図を並べているページ側が行う）
     root.querySelector('.trajectory-next')?.addEventListener('click', () => root.dispatchEvent(new Event('trajectory-next', { bubbles: true })));
 
