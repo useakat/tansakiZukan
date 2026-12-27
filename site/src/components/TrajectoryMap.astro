@@ -205,7 +205,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const narrowQuery = window.matchMedia('(max-width: 760px)');
     const isNarrow = () => narrowQuery.matches;
     const infoPass = root.querySelector<HTMLElement>('.trajectory-info-pass')!, infoFar = root.querySelector<HTMLElement>('.trajectory-info-far')!, infoSlow = root.querySelector<HTMLElement>('.trajectory-info-slow')!;
-    let hud = { pass: '', far: '', slow: '' }; // 図の外に出す文字（描くたびに決める）
+    let hud = { pass: '', far: '', slow: '', tint: '' }; // 図の外に出す文字（描くたびに決める）
     const closest = new Map<object, { t: number; gap: number; kind?: string }>(); // 通過ごとの、いちばん近づいた時刻と表面までの距離
 
     const lerp = (path: number[][], f: number) => {
@@ -1394,7 +1394,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const lead = (last / FULL_SECONDS) * speed * (mode3d || paintFlat ? BASE_3D : 0.3); // 平らな図は通過が次々に来るので、短めに出す
       let passTall = 0; // フライバイの表示が使った高さ（スロー再生の表示を、その下へずらす）
       const narrow = isNarrow();
-      hud = { pass: '', far: '', slow: '' };
+      hud = { pass: '', far: '', slow: '', tint: '' };
       const pass = data.slows?.find((s) => at >= s.from - lead && at <= s.to + lead);
       if (pass) {
         // その衛星の表面までの距離も出す。いちばん近づいた後は、そのときの距離（最接近距離）を出したままにする
@@ -1423,16 +1423,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
         const text = `${pass.name}フライバイ${pass.code ? ` ${pass.code}` : ''}${least.kind ? `（${least.kind}）` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
         inset = pane ? pane.m + 10 * ratio : 12 * ratio;
+        // 加速は青、減速は赤（信号やブレーキランプと同じ向き）。どちらでもない回と、ほかの衛星は、これまでの黄色
+        const tint = least.kind === '加速' ? '#8fc1ff' : least.kind === '減速' ? '#ff9a8f' : '#ffd866', tintBack = least.kind === '加速' ? 'rgba(6, 22, 52, 0.88)' : least.kind === '減速' ? 'rgba(52, 12, 10, 0.88)' : 'rgba(40, 28, 0, 0.85)';
+        hud.tint = least.kind ? tint : '';
         hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
         if (!narrow) {
           ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
           const tw = ctx.measureText(text).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw - manyAside(w, h, ratio), by = pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset; // 右上に小窓があるときは、その下に出す
           const lit = playing ? 0.55 + 0.45 * Math.sin(nowMs / 110) : 1;
           ctx.globalAlpha = lit;
-          ctx.fillStyle = 'rgba(40, 28, 0, 0.85)'; ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 1.5 * ratio;
-          ctx.shadowColor = '#ffd866'; ctx.shadowBlur = 12 * ratio;
+          ctx.fillStyle = tintBack; ctx.strokeStyle = tint; ctx.lineWidth = 1.5 * ratio;
+          ctx.shadowColor = tint; ctx.shadowBlur = 12 * ratio;
           ctx.beginPath(); ctx.moveTo(bx + bh / 2, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, bh / 2); ctx.arcTo(bx + bw, by + bh, bx, by + bh, bh / 2); ctx.arcTo(bx, by + bh, bx, by, bh / 2); ctx.arcTo(bx, by, bx + bw, by, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.shadowBlur = 0; ctx.fillStyle = '#ffd866'; ctx.fillText(text, bx + 11 * ratio, by + bh / 2 + 1 * ratio);
+          ctx.shadowBlur = 0; ctx.fillStyle = tint; ctx.fillText(text, bx + 11 * ratio, by + bh / 2 + 1 * ratio);
           ctx.globalAlpha = 1;
           passTall = 32 * ratio;
           if (highText) {
@@ -1441,8 +1444,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.font = `bold ${11 * ratio}px sans-serif`; const sw = ctx.measureText(small).width;
             ctx.font = `bold ${22 * ratio}px sans-serif`; const gw = ctx.measureText(big).width;
             const dw = sw + gw + 28 * ratio, dx = w - inset - dw - manyAside(w, h, ratio);
-            ctx.fillStyle = 'rgba(8, 12, 28, 0.82)'; ctx.strokeStyle = 'rgba(255, 216, 102, 0.6)'; ctx.lineWidth = 1 * ratio;
-            ctx.beginPath(); ctx.moveTo(dx + 10 * ratio, dy); ctx.arcTo(dx + dw, dy, dx + dw, dy + dh, 10 * ratio); ctx.arcTo(dx + dw, dy + dh, dx, dy + dh, 10 * ratio); ctx.arcTo(dx, dy + dh, dx, dy, 10 * ratio); ctx.arcTo(dx, dy, dx + dw, dy, 10 * ratio); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(8, 12, 28, 0.82)'; ctx.strokeStyle = tint; ctx.lineWidth = 1 * ratio;
+            ctx.beginPath(); ctx.moveTo(dx + 10 * ratio, dy); ctx.arcTo(dx + dw, dy, dx + dw, dy + dh, 10 * ratio); ctx.arcTo(dx + dw, dy + dh, dx, dy + dh, 10 * ratio); ctx.arcTo(dx, dy + dh, dx, dy, 10 * ratio); ctx.arcTo(dx, dy, dx + dw, dy, 10 * ratio); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
             ctx.fillStyle = '#ffffff'; ctx.fillText(big, dx + sw + 18 * ratio, dy + dh / 2 + 1 * ratio);
             ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(small, dx + 10 * ratio, dy + dh / 2 + 2 * ratio);
             passTall += dh + 6 * ratio;
@@ -1572,6 +1575,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       draw();
       // せまい画面：フライバイの名前・スロー再生と、距離を、図の上（日付の右）に出す
       if (infoPass.textContent !== hud.pass) infoPass.textContent = hud.pass;
+      if (infoPass.style.color !== hud.tint) infoPass.style.color = hud.tint; // せまい画面でも、加速は青、減速は赤
       if (infoSlow.textContent !== hud.slow) infoSlow.textContent = hud.slow;
       if (infoFar.textContent !== hud.far) infoFar.textContent = hud.far;
     };
