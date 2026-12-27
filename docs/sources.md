@@ -82,7 +82,10 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 
 - ページにあるのは引用の表記だけで、利用条件の文はない。NASA の PDS のデータとして、引用の表記を図の注記に出して使う。
 - ハイペリオンは自転が不規則で、向きのデータがない。図では向きを決めうちにしていて、実際の向きとは合っていない（図の注記に書いている）。
-- ハイペリオンの全球の地図は、公式のものを見つけられなかった（ないことを確かめたわけではない）。表面は色だけで描く。
+- ハイペリオンの全球の地図は、公式のものを見つけられなかった（2026-12-27 に調査）。表面は色だけで描く。
+  - 調べた先：NASA の画像検索（images-api.nasa.gov、"Hyperion" の43件に地図はなし）、2014年の色つき地図のシリーズ（6衛星のみ）、USGS Astropedia（ボイジャーの画像4枚の部分的な地図 https://astrogeology.usgs.gov/search/map/hyperion_image_control_network と、地名の図だけ）、PDS のカッシーニの地図のデータ集（説明書き https://planetarydata.jpl.nasa.gov/img/data/cassini/cassini_orbiter/coiss_3001/aareadme.txt に、収めているのはミマス〜イアペトゥスとフェーベだけ、とある）。
+  - 開けなかった先：月惑星研究所（LPI）の地図のページ、カッシーニ画像チーム（CICLOPS）の地図の一覧。形のデータの論文の本文と ESA のサイトは見ていない。
+  - NASA の3Dモデル（https://science.nasa.gov/resource/hyperion-3d-model/ ）に付いている表面の画像は、出どころの説明がなく、同じ模様が2か所に重なって見えるので、使わない。
 
 ### 根拠ページ
 
