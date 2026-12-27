@@ -58,14 +58,31 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 
 ### 衛星の球に貼る地図（旅の軌道の図）
 
-`site/public/images/bodies/` に置く。どちらも JPL Image Use Policy の対象として使う。クレジットにある Space Science Institute と Lunar and Planetary Institute は、カッシーニの画像チームと地図の作成者の所属で、NASA の公式ページが示すクレジット表記をそのまま載せている（2026-12-25 取得）。
+`site/public/images/bodies/` に置く。衛星の地図は、どれも JPL Image Use Policy の対象として使う。クレジットにある Space Science Institute と Lunar and Planetary Institute は、カッシーニの画像チームと地図の作成者の所属で、NASA の公式ページが示すクレジット表記をそのまま載せている（2026-12-25 取得）。
 
 | ファイル | 元の画像 | クレジット | 加工 |
 |---|---|---|---|
 | `titan.jpg` | PIA19658 Titan Global Map – June 2015 https://science.nasa.gov/photojournal/titan-global-map-june-2015/ | NASA/JPL-Caltech/Space Science Institute | わくと文字を切り落として縮小。白黒（近赤外）の地図をだいだい色に着色 |
 | `enceladus.jpg` | PIA18435 Color Maps of Enceladus – 2014 https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小し、全体を明るくした。色は紫外〜赤外を含む強調色 |
+| `mimas.jpg` | PIA18437 Color Maps of Mimas – 2014 https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
+| `tethys.jpg` | PIA18439 Color Maps of Tethys – 2014 https://science.nasa.gov/photojournal/color-maps-of-tethys-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
+| `dione.jpg` | PIA18434 Color Maps of Dione – 2014 https://science.nasa.gov/photojournal/color-maps-of-dione-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
+| `rhea.jpg` | PIA18438 Color Maps of Rhea – 2014 https://science.nasa.gov/photojournal/color-maps-of-rhea-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
+| `iapetus.jpg` | PIA18436 Color Maps of Iapetus – 2014 https://science.nasa.gov/photojournal/color-maps-of-iapetus-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
 | `saturn.jpg` | NASA の土星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/saturn-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | 立方体の展開図の形から、緯度・経度の地図に並べ直して縮小（NASA Media Usage Guidelines。2026-12-26 取得） |
 | `saturn_rings.png` | 同じ3Dモデルに付いている環の画像 | 同上 | 内から外への色と濃さを 128 点にならした |
+
+### 球でない衛星の形（旅の軌道の図）
+
+`site/src/shapes/` に置く。
+
+| ファイル | 元のデータ | 引用の表記 | 加工 |
+|---|---|---|---|
+| `hyperion.json` | NASA の惑星データ保管庫（PDS）Small Bodies Node の Saturn Small Moon Shape Models V1.0（カッシーニの画像から作られた形のデータ）https://sbn.psi.edu/pds/resource/saturnsatshapes.html 。使ったのは、同じ保管庫が配っている OBJ 形式の `hyperion_30k_plt.tab.obj` | Thomas, P., Joseph, J., and Ansty, T., Saturn Small Moon Shape Models V1.0. urn:nasa:pds:saturn_satellite_shape_models::1.0. NASA Planetary Data System, 2018; doi: 10.26033/ewy3-jy61 | 14,636 個の頂点から、中心からの半径を 経度48等分 × 緯度25段 の格子にならした（2026-12-27 取得） |
+
+- ページにあるのは引用の表記だけで、利用条件の文はない。NASA の PDS のデータとして、引用の表記を図の注記に出して使う。
+- ハイペリオンは自転が不規則で、向きのデータがない。図では向きを決めうちにしていて、実際の向きとは合っていない（図の注記に書いている）。
+- ハイペリオンの全球の地図は、公式のものを見つけられなかった（ないことを確かめたわけではない）。表面は色だけで描く。
 
 ### 根拠ページ
 

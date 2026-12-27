@@ -2,6 +2,7 @@
 // 位置は scripts/fetch_trajectory.py が NASA/JPL Horizons から取得した site/src/trajectories/<id>.json。
 import type { Spacecraft } from './data';
 import { destinationLabel } from './labels';
+import hyperionShape from '../shapes/hyperion.json';
 
 const files = import.meta.glob('../trajectories/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 const DAY = 24 * 3600 * 1000;
@@ -13,7 +14,17 @@ const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef
 const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
   titan: { file: 'images/bodies/titan.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute', source: 'https://science.nasa.gov/photojournal/titan-global-map-june-2015/' },
   saturn: { file: 'images/bodies/saturn.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/saturn-3d-model/' },
+  mimas: { file: 'images/bodies/mimas.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/' },
+  tethys: { file: 'images/bodies/tethys.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-tethys-2014/' },
+  dione: { file: 'images/bodies/dione.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-dione-2014/' },
+  rhea: { file: 'images/bodies/rhea.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-rhea-2014/' },
+  iapetus: { file: 'images/bodies/iapetus.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-iapetus-2014/' },
   enceladus: { file: 'images/bodies/enceladus.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/' },
+};
+// 球でない衛星の形：中心からの半径（1000km 単位）を、経度 lon 等分 × 緯度 lat 段（南極から北極）の格子で持つ。
+// ハイペリオンは、NASA の惑星データ保管庫（PDS）にあるカッシーニの画像から作られた形のデータから作った
+const MOON_SHAPES: Record<string, { lon: number; lat: number; r: number[]; credit: string; source: string }> = {
+  hyperion: { ...(hyperionShape as { lon: number; lat: number; r: number[] }), credit: 'Thomas, P., Joseph, J., Ansty, T., Saturn Small Moon Shape Models V1.0, NASA Planetary Data System', source: 'https://sbn.psi.edu/pds/resource/saturnsatshapes.html' },
 };
 const COLORS: Record<string, string> = { mercury: '#b9b2a6', venus: '#e8c27a', earth: '#5aa9ff', mars: '#e0694a', jupiter: '#d9a066', saturn: '#e6d08a', uranus: '#9ad8de', neptune: '#6f8dff' };
 
@@ -61,7 +72,7 @@ export function aroundPayload(craft: Spacecraft) {
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, shape: MOON_SHAPES[body.id], path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
   const perDayOf = Math.round(1 / stepDays);
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
