@@ -956,15 +956,26 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.save();
             if (far) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd'); }
             ctx.beginPath();
-            let pen = false, was: number[] | undefined;
-            const add = (p: number[]) => {
-              const q = px(p), mine = centerR > 0 ? (q[2] > origin[2]) === far : true;
-              if (q[3]) { pen = false; was = undefined; return; }
+            let pen = false, was: number[] | undefined, last3: number[] | undefined, lastHid = false;
+            const put = (q: number[]) => {
+              const mine = centerR > 0 ? (q[2] > origin[2]) === far : true;
               if (!mine) { if (pen) ctx.lineTo(q[0], q[1]); pen = false; was = q; return; } // 奥と手前の境は、つないでおく
               if (pen) ctx.lineTo(q[0], q[1]); else { if (was) { ctx.moveTo(was[0], was[1]); ctx.lineTo(q[0], q[1]); } else ctx.moveTo(q[0], q[1]); pen = true; }
               was = q;
             };
-            for (let n = 0; n <= i; n += stepBy) add(probe.path[n]);
+            const add = (p: number[]) => {
+              const q = px(p), hid = Boolean(q[3]);
+              // 片方の端が視点の後ろにある区間は、捨てずに、見える所までを描く（捨てると、探査機カメラでは道すじが急に短くなったり消えたりする）
+              if (cam && last3 && hid !== lastHid) {
+                const deep = (v: number[]) => dot([v[0] - cam.pos[0], v[1] - cam.pos[1], (v[2] ?? 0) - cam.pos[2]], cam.fwd);
+                const da = deep(last3), db = deep(p), k = (cam.near * 1.02 - da) / (db - da), edge = px(last3.map((v, n) => v + ((p[n] ?? 0) - v) * k));
+                if (!edge[3]) put(edge);
+              }
+              if (hid) { pen = false; was = undefined; } else put(q);
+              last3 = p; lastHid = hid;
+            };
+            // 古い分は間引き、いまに近い分（150点＝約1日）は1点ずつたどる
+            for (let n = 0; n <= i; n += n < i - 150 ? stepBy : 1) add(probe.path[n]);
             add(now);
             ctx.stroke();
             ctx.restore();
