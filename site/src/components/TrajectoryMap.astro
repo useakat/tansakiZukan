@@ -1419,7 +1419,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
         const highText = high === undefined || high > 1e5 || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
         const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
-        const text = `${pass.name}${least.kind}フライバイ${pass.code ? ` ${pass.code}` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
+        const text = `${pass.name}フライバイ${pass.code ? ` ${pass.code}` : ''}${least.kind ? `（${least.kind}）` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
         inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
         if (!narrow) {
