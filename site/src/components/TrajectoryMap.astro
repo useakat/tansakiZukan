@@ -206,7 +206,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const isNarrow = () => narrowQuery.matches;
     const infoPass = root.querySelector<HTMLElement>('.trajectory-info-pass')!, infoFar = root.querySelector<HTMLElement>('.trajectory-info-far')!, infoSlow = root.querySelector<HTMLElement>('.trajectory-info-slow')!;
     let hud = { pass: '', far: '', slow: '' }; // 図の外に出す文字（描くたびに決める）
-    const closest = new Map<object, { t: number; gap: number }>(); // 通過ごとの、いちばん近づいた時刻と表面までの距離
+    const closest = new Map<object, { t: number; gap: number; kind?: string }>(); // 通過ごとの、いちばん近づいた時刻と表面までの距離
 
     const lerp = (path: number[][], f: number) => {
       const i = Math.max(0, Math.min(Math.floor(f), path.length - 2));
@@ -706,6 +706,24 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (kind === 'ride') focusFx(c, w, h, ratio, pip);
       } finally { mode3d = true; paintFlat = false; viewMode = 'follow'; }
     };
+    // 小窓の名前（左下）。下の絵に埋もれないよう、暗い帯を敷く
+    const pipTitle = (text: string, x: number, bottom: number, ratio: number) => {
+      ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(8, 12, 28, 0.7)'; ctx.fillRect(x + 1 * ratio, bottom - 21 * ratio, ctx.measureText(text).width + 12 * ratio, 20 * ratio);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(text, x + 6 * ratio, bottom - 6 * ratio);
+    };
+    // 2D の小窓の右上に置く、縮尺のボタンの場所
+    const flatButtons = (x: number, y: number, pw: number, ratio: number) => {
+      const size = 24 * ratio, gap = 4 * ratio, top = y + 5 * ratio, list: { kind: 'in' | 'out' | 'auto'; x: number; y: number; w: number; h: number }[] = [];
+      let right = x + pw - 5 * ratio;
+      for (const kind of ['in', 'out'] as const) { list.push({ kind, x: right - size, y: top, w: size, h: size }); right -= size + gap; }
+      if (manualView !== undefined) list.push({ kind: 'auto', x: right - size * 1.6, y: top, w: size * 1.6, h: size });
+      return list;
+    };
+    const zoomFlat = (kind: string | undefined) => {
+      if (kind === 'auto') manualView = undefined;
+      else manualView = Math.max(MIN_VIEW, Math.min(MAX_VIEW, (manualView ?? view) * (kind === 'in' ? 1 / 1.5 : 1.5)));
+    };
     const pipCanvas = document.createElement('canvas'), pipCtx = pipCanvas.getContext('2d')!;
     const draw = () => {
       const w = canvas.width, h = canvas.height;
@@ -728,8 +746,16 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           paintAs(panes[n + 1], small.getContext('2d')!, pw, ph, ratio, true);
           ctx.drawImage(small, x, y);
           ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph);
-          ctx.font = `bold ${10 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
-          ctx.fillText(`${PANE_NAMES[panes[n + 1]]} ⇄`, x + 6 * ratio, y + ph - 5 * ratio);
+          pipTitle(`${PANE_NAMES[panes[n + 1]]} ⇄`, x, y + ph, ratio);
+          if (panes[n + 1] === 'flat') {
+            // 2D の小窓には、2D の縮尺のボタンを右上に置く（自分で縮尺を決めているあいだは「自動」も出す）
+            for (const b of flatButtons(x, y, pw, ratio)) {
+              ctx.fillStyle = 'rgba(8, 12, 28, 0.8)'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 * ratio;
+              ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 6 * ratio); ctx.fill(); ctx.stroke();
+              ctx.font = `bold ${(b.kind === 'auto' ? 11 : 14) * ratio}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+              ctx.fillText(b.kind === 'auto' ? '自動' : b.kind === 'in' ? '＋' : '－', b.x + b.w / 2, b.y + b.h / 2 + 1 * ratio);
+            }
+          }
         }
         flash(); return;
       }
@@ -746,8 +772,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       } finally { viewMode = 'follow'; }
       ctx.drawImage(pipCanvas, x, y);
       ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph);
-      ctx.font = `bold ${10 * ratio}px sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fillText(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x + 6 * ratio, y + ph - 5 * ratio);
+      pipTitle(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x, y + ph, ratio);
       flash();
     };
     // 望遠カメラに切り替えたときの見た目：切り替わる瞬間に一度暗くなり、正方形の視野の外を暗くして、枠とカメラの名前を出す。
@@ -1375,11 +1400,26 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const highAt = (t: number) => { const m = moon && bodyPos(moon, t), c = craftPos(t); return m ? Math.max(0, Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon!.radius ?? 0)) : Infinity; };
         let least = closest.get(pass);
         if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } const mid = least.t; for (let t = mid - 0.02; t <= mid + 0.02; t += 0.0005) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); } // 粗く探してから、その前後を細かく探す
+        // タイタンのフライバイ：タイタンの進む向きの前側を横切ると、探査機は土星を回る勢いを失う（減速）。後ろ側を横切ると、勢いをもらう（加速）。
+        // 通過の前後で探査機の向きが変わった分（タイタンから見た速度の変化）が、タイタンの進む向きと同じ側なら加速、逆なら減速。
+        // ほぼ直角（極の上や、土星の側・反対側を通る回）は、どちらでもないので、何も付けない
+        if (least.kind === undefined) {
+          least.kind = '';
+          const span = moon?.skin === 'titan' ? moon.fine?.find((f) => least!.t >= f.from && least!.t <= f.from + f.path.length - 1) : undefined;
+          if (span && span.path.length >= 5) {
+            const end = span.path.length - 1, rel = (i: number) => { const c = craftPos(span.from + i); return c.map((v, n) => v - span.path[i][n]); };
+            const sub = (a: number[], b: number[]) => a.map((v, n) => v - b[n]);
+            const k = Math.max(1, Math.min(end - 1, Math.round(least.t - span.from)));
+            const turn = sub(sub(rel(end), rel(end - 1)), sub(rel(1), rel(0))), go = sub(span.path[k + 1], span.path[k - 1]);
+            const along = dot(turn, go) / (Math.hypot(...turn) * Math.hypot(...go) || 1);
+            least.kind = along > 0.04 ? '加速' : along < -0.04 ? '減速' : '';
+          }
+        }
         const reached = at >= least.t;
         const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
         const highText = high === undefined || high > 1e5 || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
         const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
-        const text = `${pass.name}フライバイ${pass.code ? ` ${pass.code}` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
+        const text = `${pass.name}${least.kind}フライバイ${pass.code ? ` ${pass.code}` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
         inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
         if (!narrow) {
@@ -1700,8 +1740,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       button.addEventListener('click', () => {
         const kind = button.dataset.zoom;
         if (many ? panes[0] !== 'flat' : mode3d) zoom3d = kind === 'auto' ? 1 : Math.max(ZOOM_NEAR, Math.min(ZOOM_FAR, zoom3d * (kind === 'in' ? 1 / 1.5 : 1.5)));
-        else if (kind === 'auto') manualView = undefined;
-        else manualView = Math.max(MIN_VIEW, Math.min(MAX_VIEW, (manualView ?? view) * (kind === 'in' ? 1 / 1.5 : 1.5)));
+        else zoomFlat(kind);
         show();
         kick();
       });
@@ -1840,6 +1879,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, px2 = (event.clientX - box.left) * k, py2 = (event.clientY - box.top) * k;
           for (let n = 0; n < 3; n++) {
             const b = manyBox(canvas.width, canvas.height, k, n);
+            const hit = panes[n + 1] === 'flat' ? flatButtons(b.x, b.y, b.pw, k).find((f) => px2 >= f.x && px2 <= f.x + f.w && py2 >= f.y && py2 <= f.y + f.h) : undefined;
+            if (hit) { zoomFlat(hit.kind); show(); kick(); break; } // 2D の小窓の縮尺のボタン
             if (px2 >= b.x && px2 <= b.x + b.pw && py2 >= b.y && py2 <= b.y + b.ph) { [panes[0], panes[n + 1]] = [panes[n + 1], panes[0]]; show(); kick(); break; }
           }
         }
