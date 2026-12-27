@@ -1060,11 +1060,31 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 位置のない天体（軌道の輪だけ描くもの）は、輪の上の1点に名前を出す
       const dotR = (data.center ? 2.25 : 4.5) * ratio; // 点の大きさ（天体のまわりを回る図の衛星は小さめ）
       const dots = data.planets.map((planet) => ({ planet, dot: Boolean(planet.path), at: px(bodyPos(planet, at) ?? planet.orbit[Math.floor(planet.orbit.length * 0.9)]) }));
-      for (const { planet, dot, at: [x, y, depth, hidden] } of dots) {
+      // 立体の図では、奥の天体から順に描き、手前の天体が奥の天体を隠すようにする。
+      // 中心の天体より奥にある衛星は、中心の天体の円の外にはみ出した分だけを描く。まるごと隠れた衛星は、名前も出さない
+      const ballOf = (item: (typeof dots)[number]) => Math.max(dotR, (item.planet.radius ?? 0) * (cam ? focal / item.at[2] : scale));
+      const centerR = cam && data.center && !origin[3] ? Math.max(3 * ratio, data.center.radius * scale) : 0;
+      const behindCenter = (item: (typeof dots)[number]) => centerR > 0 && item.at[2] > origin[2];
+      const covered = new Set<string>();
+      if (cam) {
+        dots.sort((a, b) => b.at[2] - a.at[2]);
+        for (const item of dots) {
+          if (!item.dot || item.at[3]) continue;
+          const [x, y, depth] = item.at;
+          if ((behindCenter(item) && Math.hypot(x - origin[0], y - origin[1]) < centerR) || dots.some((other) => other !== item && other.dot && !other.at[3] && other.at[2] < depth && ballOf(other) > dotR && Math.hypot(x - other.at[0], y - other.at[1]) < ballOf(other))) covered.add(item.planet.name);
+        }
+      }
+      for (const item of dots) {
+        const { planet, dot, at: [x, y, depth, hidden] } = item;
         if (!dot || hidden) continue;
+        const clipped = behindCenter(item) && Math.hypot(x - origin[0], y - origin[1]) < centerR + ballOf(item) + 2 * ratio;
+        if (clipped) {
+          if (covered.has(planet.name) && Math.hypot(x - origin[0], y - origin[1]) + ballOf(item) < centerR) continue; // まるごと隠れている
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd');
+        }
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
-        if (size <= dotR) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); continue; }
+        if (size <= dotR) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); if (clipped) ctx.restore(); continue; }
         const r = size;
         // 南極から噴き出す氷のつぶを描く（南極が向こう側なら球の後ろ、こちら側なら球の前）
         const spray = cam ? plumeOf(planet.name) : 0;
@@ -1112,11 +1132,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, Math.PI * 2); ctx.stroke();
         }
         if (spray > 0 && !southFar) plume();
+        if (clipped) ctx.restore();
       }
       if (data.center && !origin[3]) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [origin[0] + Math.max(0, data.center.radius * scale - 4 * ratio), origin[1], 0, 0] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
       for (const { planet, at: [x, y, depth, hidden] } of [...dots].sort((a, b) => far(b.at) - far(a.at))) {
-        if (hidden || !showNames || pip) continue;
+        if (hidden || !showNames || pip || covered.has(planet.name)) continue;
         if (!planet.path && planet.orbit.length > 0 && far([x, y]) < 30 * ratio) continue; // 輪だけの天体は、輪が小さく見える縮尺では名前を出さない
         const tw = ctx.measureText(planet.name).width;
         // 右、だめなら左・下・上
