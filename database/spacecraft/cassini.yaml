@@ -63,6 +63,172 @@ trajectory:
       - { id: rhea, horizons: "605", name: レア, quiet: true }
       - { id: iapetus, horizons: "608", name: イアペトゥス, quiet: true }
       - { id: hyperion, horizons: "607", name: ハイペリオン, quiet: true }
+    # 狙ったフライバイ（targeted flyby）の公式の一覧。160回：タイタン127、エンケラドス22、ディオネ5、レア4、ハイペリオン1、イアペトゥス1（flybys_source）。
+    # name は出典の番号、date と time（世界時）は出典の表にある最接近の時刻（計画の値。実際との差は数秒以内）。図に出す最接近の時刻と高度は、この時刻の前後で Horizons の位置から求める。
+    # E6・T67・E10・D3 は、出典の本文では160回に数えるが、付録の表では「狙っていない」扱い（2つの衛星を続けて通る回の片方）。時刻は分まで。
+    # このほかに、狙っていない通過でも、表面から 5000km 以内まで近づいた回は、図でフライバイとして出す（番号なし。Horizons の位置から求める）。
+    flybys_source: s12
+    flybys:
+      - { body: titan, name: TA, date: 2004-10-26, time: "15:30:09" }
+      - { body: titan, name: TB, date: 2004-12-13, time: "11:38:13" }
+      - { body: titan, name: TC, date: 2005-01-14, time: "11:11:56" }
+      - { body: titan, name: T3, date: 2005-02-15, time: "06:57:53" }
+      - { body: enceladus, name: E1, date: 2005-03-09, time: "09:08:01" }
+      - { body: titan, name: T4, date: 2005-03-31, time: "20:05:16" }
+      - { body: titan, name: T5, date: 2005-04-16, time: "19:11:46" }
+      - { body: enceladus, name: E2, date: 2005-07-14, time: "19:55:22" }
+      - { body: titan, name: T6, date: 2005-08-22, time: "08:53:37" }
+      - { body: titan, name: T7, date: 2005-09-07, time: "08:11:58" }
+      - { body: hyperion, name: H1, date: 2005-09-26, time: "02:24:46" }
+      - { body: dione, name: D1, date: 2005-10-11, time: "17:52:02" }
+      - { body: titan, name: T8, date: 2005-10-28, time: "04:15:25" }
+      - { body: rhea, name: R1, date: 2005-11-26, time: "22:37:39" }
+      - { body: titan, name: T9, date: 2005-12-26, time: "18:59:30" }
+      - { body: titan, name: T10, date: 2006-01-15, time: "11:41:27" }
+      - { body: titan, name: T11, date: 2006-02-27, time: "08:25:19" }
+      - { body: titan, name: T12, date: 2006-03-19, time: "00:05:57" }
+      - { body: titan, name: T13, date: 2006-04-30, time: "20:58:14" }
+      - { body: titan, name: T14, date: 2006-05-20, time: "12:18:11" }
+      - { body: titan, name: T15, date: 2006-07-02, time: "09:20:47" }
+      - { body: titan, name: T16, date: 2006-07-22, time: "00:25:26" }
+      - { body: titan, name: T17, date: 2006-09-07, time: "20:16:51" }
+      - { body: titan, name: T18, date: 2006-09-23, time: "18:58:49" }
+      - { body: titan, name: T19, date: 2006-10-09, time: "17:30:07" }
+      - { body: titan, name: T20, date: 2006-10-25, time: "15:58:07" }
+      - { body: titan, name: T21, date: 2006-12-12, time: "11:41:31" }
+      - { body: titan, name: T22, date: 2006-12-28, time: "10:05:22" }
+      - { body: titan, name: T23, date: 2007-01-13, time: "08:38:31" }
+      - { body: titan, name: T24, date: 2007-01-29, time: "07:15:55" }
+      - { body: titan, name: T25, date: 2007-02-22, time: "03:12:24" }
+      - { body: titan, name: T26, date: 2007-03-10, time: "01:49:00" }
+      - { body: titan, name: T27, date: 2007-03-26, time: "00:23:27" }
+      - { body: titan, name: T28, date: 2007-04-10, time: "22:58:00" }
+      - { body: titan, name: T29, date: 2007-04-26, time: "21:32:58" }
+      - { body: titan, name: T30, date: 2007-05-12, time: "20:09:58" }
+      - { body: titan, name: T31, date: 2007-05-28, time: "18:51:55" }
+      - { body: titan, name: T32, date: 2007-06-13, time: "17:46:11" }
+      - { body: titan, name: T33, date: 2007-06-29, time: "16:59:46" }
+      - { body: titan, name: T34, date: 2007-07-19, time: "01:11:20" }
+      - { body: titan, name: T35, date: 2007-08-31, time: "06:32:34" }
+      - { body: iapetus, name: I1, date: 2007-09-10, time: "14:15:40" }
+      - { body: titan, name: T36, date: 2007-10-02, time: "04:42:43" }
+      - { body: titan, name: T37, date: 2007-11-19, time: "00:47:25" }
+      - { body: titan, name: T38, date: 2007-12-05, time: "00:06:50" }
+      - { body: titan, name: T39, date: 2007-12-20, time: "22:57:55" }
+      - { body: titan, name: T40, date: 2008-01-05, time: "21:30:20" }
+      - { body: titan, name: T41, date: 2008-02-22, time: "17:32:07" }
+      - { body: enceladus, name: E3, date: 2008-03-12, time: "19:06:12" }
+      - { body: titan, name: T42, date: 2008-03-25, time: "14:27:48" }
+      - { body: titan, name: T43, date: 2008-05-12, time: "10:01:58" }
+      - { body: titan, name: T44, date: 2008-05-28, time: "08:24:32" }
+      - { body: titan, name: T45, date: 2008-07-31, time: "02:13:11" }
+      - { body: enceladus, name: E4, date: 2008-08-11, time: "21:06:19" }
+      - { body: enceladus, name: E5, date: 2008-10-09, time: "19:06:40" }
+      - { body: enceladus, name: E6, date: 2008-10-31, time: "17:15" }
+      - { body: titan, name: T46, date: 2008-11-03, time: "17:35:23" }
+      - { body: titan, name: T47, date: 2008-11-19, time: "15:56:28" }
+      - { body: titan, name: T48, date: 2008-12-05, time: "14:25:45" }
+      - { body: titan, name: T49, date: 2008-12-21, time: "12:59:52" }
+      - { body: titan, name: T50, date: 2009-02-07, time: "08:50:52" }
+      - { body: titan, name: T51, date: 2009-03-27, time: "04:43:37" }
+      - { body: titan, name: T52, date: 2009-04-04, time: "01:47:48" }
+      - { body: titan, name: T53, date: 2009-04-20, time: "00:20:46" }
+      - { body: titan, name: T54, date: 2009-05-05, time: "22:54:16" }
+      - { body: titan, name: T55, date: 2009-05-21, time: "21:26:42" }
+      - { body: titan, name: T56, date: 2009-06-06, time: "20:00:01" }
+      - { body: titan, name: T57, date: 2009-06-22, time: "18:32:36" }
+      - { body: titan, name: T58, date: 2009-07-08, time: "17:04:04" }
+      - { body: titan, name: T59, date: 2009-07-24, time: "15:34:04" }
+      - { body: titan, name: T60, date: 2009-08-09, time: "14:03:54" }
+      - { body: titan, name: T61, date: 2009-08-25, time: "12:51:39" }
+      - { body: titan, name: T62, date: 2009-10-12, time: "08:36:25" }
+      - { body: enceladus, name: E7, date: 2009-11-02, time: "07:41:59" }
+      - { body: enceladus, name: E8, date: 2009-11-21, time: "02:09:51" }
+      - { body: titan, name: T63, date: 2009-12-12, time: "01:03:15" }
+      - { body: titan, name: T64, date: 2009-12-28, time: "00:16:60" }
+      - { body: titan, name: T65, date: 2010-01-12, time: "23:10:36" }
+      - { body: titan, name: T66, date: 2010-01-28, time: "22:28:49" }
+      - { body: rhea, name: R2, date: 2010-03-02, time: "17:40:36" }
+      - { body: titan, name: T67, date: 2010-04-05, time: "15:51" }
+      - { body: dione, name: D2, date: 2010-04-07, time: "05:16:11" }
+      - { body: enceladus, name: E9, date: 2010-04-28, time: "00:10:17" }
+      - { body: enceladus, name: E10, date: 2010-05-18, time: "06:05" }
+      - { body: titan, name: T68, date: 2010-05-20, time: "03:24:20" }
+      - { body: titan, name: T69, date: 2010-06-05, time: "02:26:27" }
+      - { body: titan, name: T70, date: 2010-06-21, time: "01:27:43" }
+      - { body: titan, name: T71, date: 2010-07-07, time: "00:22:45" }
+      - { body: enceladus, name: E11, date: 2010-08-13, time: "22:30:59" }
+      - { body: titan, name: T72, date: 2010-09-24, time: "18:38:41" }
+      - { body: titan, name: T73, date: 2010-11-11, time: "13:37:01" }
+      - { body: enceladus, name: E12, date: 2010-11-30, time: "11:53:59" }
+      - { body: enceladus, name: E13, date: 2010-12-21, time: "01:08:27" }
+      - { body: rhea, name: R3, date: 2011-01-11, time: "04:53:25" }
+      - { body: titan, name: T74, date: 2011-02-18, time: "16:04:11" }
+      - { body: titan, name: T75, date: 2011-04-19, time: "05:00:39" }
+      - { body: titan, name: T76, date: 2011-05-08, time: "22:53:44" }
+      - { body: titan, name: T77, date: 2011-06-20, time: "18:32:00" }
+      - { body: titan, name: T78, date: 2011-09-12, time: "02:50:06" }
+      - { body: enceladus, name: E14, date: 2011-10-01, time: "13:52:26" }
+      - { body: enceladus, name: E15, date: 2011-10-19, time: "09:22:12" }
+      - { body: enceladus, name: E16, date: 2011-11-06, time: "04:58:53" }
+      - { body: dione, name: D3, date: 2011-12-12, time: "09:39" }
+      - { body: titan, name: T79, date: 2011-12-13, time: "20:11:24" }
+      - { body: titan, name: T80, date: 2012-01-02, time: "15:13:38" }
+      - { body: titan, name: T81, date: 2012-01-30, time: "13:39:48" }
+      - { body: titan, name: T82, date: 2012-02-19, time: "08:43:17" }
+      - { body: enceladus, name: E17, date: 2012-03-27, time: "18:30:09" }
+      - { body: enceladus, name: E18, date: 2012-04-14, time: "14:01:38" }
+      - { body: enceladus, name: E19, date: 2012-05-02, time: "09:31:29" }
+      - { body: titan, name: T83, date: 2012-05-22, time: "01:10:11" }
+      - { body: titan, name: T84, date: 2012-06-07, time: "00:07:21" }
+      - { body: titan, name: T85, date: 2012-07-24, time: "20:03:08" }
+      - { body: titan, name: T86, date: 2012-09-26, time: "14:35:39" }
+      - { body: titan, name: T87, date: 2012-11-13, time: "10:22:09" }
+      - { body: titan, name: T88, date: 2012-11-29, time: "08:56:60" }
+      - { body: titan, name: T89, date: 2013-02-17, time: "01:56:36" }
+      - { body: rhea, name: R4, date: 2013-03-09, time: "18:17:28" }
+      - { body: titan, name: T90, date: 2013-04-05, time: "21:43:32" }
+      - { body: titan, name: T91, date: 2013-05-23, time: "17:32:56" }
+      - { body: titan, name: T92, date: 2013-07-10, time: "13:21:48" }
+      - { body: titan, name: T93, date: 2013-07-26, time: "11:56:23" }
+      - { body: titan, name: T94, date: 2013-09-12, time: "07:43:57" }
+      - { body: titan, name: T95, date: 2013-10-14, time: "04:56:28" }
+      - { body: titan, name: T96, date: 2013-12-01, time: "00:41:20" }
+      - { body: titan, name: T97, date: 2014-01-01, time: "21:59:42" }
+      - { body: titan, name: T98, date: 2014-02-02, time: "19:12:39" }
+      - { body: titan, name: T99, date: 2014-03-06, time: "16:26:48" }
+      - { body: titan, name: T100, date: 2014-04-07, time: "13:41:15" }
+      - { body: titan, name: T101, date: 2014-05-17, time: "16:12:16" }
+      - { body: titan, name: T102, date: 2014-06-18, time: "13:28:26" }
+      - { body: titan, name: T103, date: 2014-07-20, time: "10:40:59" }
+      - { body: titan, name: T104, date: 2014-08-21, time: "08:09:10" }
+      - { body: titan, name: T105, date: 2014-09-22, time: "05:23:20" }
+      - { body: titan, name: T106, date: 2014-10-24, time: "02:40:31" }
+      - { body: titan, name: T107, date: 2014-12-10, time: "22:26:35" }
+      - { body: titan, name: T108, date: 2015-01-11, time: "19:48:35" }
+      - { body: titan, name: T109, date: 2015-02-12, time: "17:08:04" }
+      - { body: titan, name: T110, date: 2015-03-16, time: "14:29:48" }
+      - { body: titan, name: T111, date: 2015-05-07, time: "22:50:23" }
+      - { body: dione, name: D4, date: 2015-06-16, time: "20:11:52" }
+      - { body: titan, name: T112, date: 2015-07-07, time: "08:09:51" }
+      - { body: dione, name: D5, date: 2015-08-17, time: "18:33:26" }
+      - { body: titan, name: T113, date: 2015-09-28, time: "21:37:13" }
+      - { body: enceladus, name: E20, date: 2015-10-14, time: "10:41:30" }
+      - { body: enceladus, name: E21, date: 2015-10-28, time: "15:22:43" }
+      - { body: titan, name: T114, date: 2015-11-13, time: "05:46:32" }
+      - { body: enceladus, name: E22, date: 2015-12-19, time: "17:49:17" }
+      - { body: titan, name: T115, date: 2016-01-16, time: "02:20:25" }
+      - { body: titan, name: T116, date: 2016-02-01, time: "01:00:06" }
+      - { body: titan, name: T117, date: 2016-02-16, time: "23:49:42" }
+      - { body: titan, name: T118, date: 2016-04-04, time: "19:42:43" }
+      - { body: titan, name: T119, date: 2016-05-06, time: "16:54:37" }
+      - { body: titan, name: T120, date: 2016-06-07, time: "14:06:17" }
+      - { body: titan, name: T121, date: 2016-07-25, time: "09:58:23" }
+      - { body: titan, name: T122, date: 2016-08-10, time: "08:30:53" }
+      - { body: titan, name: T123, date: 2016-09-27, time: "04:16:59" }
+      - { body: titan, name: T124, date: 2016-11-13, time: "23:55:56" }
+      - { body: titan, name: T125, date: 2016-11-29, time: "22:14:32" }
+      - { body: titan, name: T126, date: 2017-04-22, time: "06:08:08" }
     probes:
       - { id: huygens, horizons: "-150", name: ホイヘンス, start: 2004-12-25, start_time: "02:10", end: 2005-01-14, end_time: "12:00", note: 2005年1月6日時点の予測の軌道で、実際の降下の記録ではありません }
     # 道すじの上で出す写真。date は公式ページに書かれた撮影日。near があれば、その日にその衛星へいちばん近づいた時刻に出す（なければ、その日のはじめ）。同じ日のできごとがあれば、できごとの名前と一緒に出す。lead_minutes を付けると、できごとのその分だけ前に出す（PIA21343 は、土星の北極の上を通るころ）
@@ -157,6 +323,12 @@ sources:
     publisher: NASA/JPL NAIF
     official: true
     accessed: 2026-12-26
+  s12:
+    url: https://descanso.jpl.nasa.gov/DPSummary/DESCANSO17_Cassini_RevA.pdf
+    title: Cassini Navigation Performance Assessment（DESCANSO Design and Performance Summary Series, Article 17。狙ったフライバイの一覧）
+    publisher: NASA/JPL
+    official: true
+    accessed: 2026-12-27
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。

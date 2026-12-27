@@ -85,7 +85,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -427,7 +427,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         let bestGap = Infinity;
         for (const body of data.planets) {
           const m = bodyPos(body, at), m2 = bodyPos(body, soon);
-          if (!m || !m2 || !body.radius || body.quiet) continue; // 静かな衛星（quiet）は追わない
+          // 静かな衛星（quiet）は、フライバイの時間帯だけ追う
+          if (!m || !m2 || !body.radius || (body.quiet && !data.slows?.some((s) => s.name === body.name && at >= s.from && at <= s.to))) continue;
           const to = [m[0] - here[0], m[1] - here[1], (m[2] ?? 0) - here[2]], gap = Math.hypot(...to);
           const coming = Math.hypot(m2[0] - ahead[0], m2[1] - ahead[1], (m2[2] ?? 0) - ahead[2]) < gap;
           // 離れていくときは、2万km 以内を通った後（3日以内）だけ
@@ -1239,9 +1240,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } const mid = least.t; for (let t = mid - 0.02; t <= mid + 0.02; t += 0.0005) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); } // 粗く探してから、その前後を細かく探す
         const reached = at >= least.t;
         const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
-        const highText = high === undefined || high > 1e5 ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
+        const highText = high === undefined || high > 1e5 || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
         const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
-        const text = `${pass.name}フライバイ`, inset = pane ? pane.m + 10 * ratio : 12 * ratio;
+        const text = `${pass.name}フライバイ${pass.code ? ` ${pass.code}` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
+        inset = pane ? pane.m + 10 * ratio : 12 * ratio;
         hud.pass = text; hud.far = highText ? `${small} ${big}` : '';
         if (!narrow) {
           ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';

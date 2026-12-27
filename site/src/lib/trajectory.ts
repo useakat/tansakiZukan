@@ -132,13 +132,41 @@ export function aroundPayload(craft: Spacecraft) {
     // 名前に「噴出」があれば、そのあいだだけ衛星に噴出を描く
     return { at: Math.round(best * 100) / 100, plume: label.includes('噴出') ? body.name : undefined };
   };
-  // 位置のある衛星のそばを通った時刻（図の上で 2万km 以内に近づいたときの、いちばん近い時刻）。図で衛星を光らせる
-  const NEAR = 20;
-  const passes: { t: number; name: string; first: boolean }[] = [];
-  // quiet の衛星は数えない（位置と軌道の線だけを描き、フライバイの表示やスロー再生にしない）
-  const quiet = new Set((conf.bodies ?? []).filter((item: any) => item.quiet).map((item: any) => item.id));
-  for (const body of bodies.filter((b: any) => b.path && !quiet.has(b.skin))) {
-    const push = (t: number) => passes.push({ t, name: body.name, first: !passes.some((p) => p.name === body.name) });
+  const craftAt = (t: number) => {
+    let lo = 0, hi = points.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= t) lo = mid; else hi = mid; }
+    const [a, b] = [points[lo], points[hi]], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
+    return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k];
+  };
+  // フライバイ（図で衛星を光らせ、名前を出し、再生をゆっくりにする通過）：
+  // （1）公式の一覧（conf.flybys。狙ったフライバイ）にある回。code は出典の番号。一覧の時刻の前後で、いちばん近づく時刻を求める
+  // （2）一覧にない通過でも、表面から NEAR_ALT（5000km）以内まで近づいた回（番号なし）
+  // 一覧がない図では、これまでどおり 中心から NEAR（2万km）以内に近づいた回
+  const NEAR = 20, NEAR_ALT = 5;
+  const passes: { t: number; name: string; code?: string }[] = [];
+  const gapOf = (body: any, t: number) => { const c = craftAt(t), m = bodyAt(body, t); return Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); };
+  const closestNear = (body: any, t0: number, half: number) => {
+    let best = t0, least = Infinity;
+    for (let t = Math.max(0, t0 - half); t <= Math.min(lastT, t0 + half); t += 0.02) { const g = gapOf(body, t); if (g < least) { least = g; best = t; } }
+    return { t: best, gap: least };
+  };
+  const listed: any[] = conf.flybys ?? [];
+  for (const item of listed) {
+    const body = bodies.find((b: any) => b.skin === item.body && b.path);
+    if (!body) continue;
+    // 出典の時刻は「時:分」か「時:分:秒」（秒が 60 と書かれた行もある）
+    const [hh, mm, ss] = String(item.time ?? '12:00').split(':').map(Number);
+    const t0 = (Date.parse(`${String(item.date)}T00:00:00Z`) + ((hh * 60 + mm) * 60 + (ss || 0)) * 1000 - startAt) / DAY / stepDays;
+    if (!(t0 >= 0 && t0 <= lastT)) continue;
+    passes.push({ t: closestNear(body, t0, 6).t, name: body.name, code: String(item.name) });
+  }
+  for (const body of bodies.filter((b: any) => b.path && (listed.length ? b.radius : !b.quiet))) {
+    const reach = listed.length ? body.radius + NEAR_ALT : NEAR;
+    const push = (t: number) => {
+      if (!listed.length) { passes.push({ t, name: body.name }); return; }
+      const near = closestNear(body, t, 1.5);
+      if (near.gap - body.radius <= NEAR_ALT && !passes.some((p) => p.name === body.name && Math.abs(p.t - near.t) < 30)) passes.push({ t: near.t, name: body.name });
+    };
     let best: { t: number; gap: number } | undefined;
     for (let i = 0; i < points.length - 1; i++) {
       const [a, b] = [points[i], points[i + 1]];
@@ -146,7 +174,7 @@ export function aroundPayload(craft: Spacecraft) {
         const k = (t - a[0]) / (b[0] - a[0]);
         const at = bodyAt(body, t);
         const gap = Math.hypot(a[1] + (b[1] - a[1]) * k - at[0], a[2] + (b[2] - a[2]) * k - at[1], (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k - at[2]);
-        if (gap < NEAR) { if (!best || gap < best.gap) best = { t, gap }; }
+        if (gap < reach + (listed.length ? 3 : 0)) { if (!best || gap < best.gap) best = { t, gap }; } // 時刻1つ分のきざみで粗く拾い、あとで細かく調べる
         else if (best) { push(best.t); best = undefined; }
       }
     }
@@ -157,13 +185,7 @@ export function aroundPayload(craft: Spacecraft) {
   // 衛星の見かけの大きさは 距離÷半径 で決まるので、どの衛星でも同じ大きさに見えはじめる所から始まる（タイタン 約5万km、エンケラドス 約5000km）。
   // それより遠くを通るだけの回は、「いちばん近づいた距離の FAR_TIMES 倍」まで広げる。通過の前後を 0.1 きざみで調べる
   const NEAR_RADII = 20, FAR_TIMES = 2, SLOW_NEAR = 20; // SLOW_NEAR：半径の分からない衛星の範囲
-  const craftAt = (t: number) => {
-    let lo = 0, hi = points.length - 1;
-    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= t) lo = mid; else hi = mid; }
-    const [a, b] = [points[lo], points[hi]], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
-    return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (a[3] ?? 0) + ((b[3] ?? 0) - (a[3] ?? 0)) * k];
-  };
-  const slows: { from: number; to: number; mid: number; name: string }[] = [];
+  const slows: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[] = [];
   for (const pass of passes) {
     const body = bodies.find((b: any) => b.name === pass.name);
     const gapAt = (t: number) => { const c = craftAt(t), m = bodyAt(body, t); return Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); };
@@ -176,7 +198,7 @@ export function aroundPayload(craft: Spacecraft) {
     let from = mid, to = mid;
     while (from - 0.1 >= Math.max(0, mid - 80) && gapAt(from - 0.1) < reach) from -= 0.1;
     while (to + 0.1 <= Math.min(lastT, mid + 80) && gapAt(to + 0.1) < reach) to += 0.1;
-    slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name }); // mid：いちばん近づく時刻
+    slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name, code: pass.code, rough: !(body.fine ?? []).some((f: any) => mid >= f.from && mid <= f.from + f.path.length - 1) || undefined }); // rough：細かい位置がない回（3万km より遠くを通る回）。距離は数千km ずれるので、図に出さない // mid：いちばん近づく時刻
   }
   // 子機が衛星に着いて終わるとき：図では衛星を環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
   // 最後の2日で、子機の高さを少しずつ面へ寄せて、衛星の絵の所に着くようにする
@@ -205,6 +227,7 @@ export function aroundPayload(craft: Spacecraft) {
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
     flybyNames: passes.map((p) => p.name),
+    flybyCodes: passes.map((p) => p.code ?? ''), // 公式の番号（狙ったフライバイ）。番号のない回は空
     slows, // フライバイの時間帯（衛星まで、半径の20倍より近いあいだ）。再生をゆっくりにする
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
