@@ -274,7 +274,11 @@ export function aroundPayload(craft: Spacecraft) {
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
       .sort((a: any, b: any) => a.at - b.at),
-    probes: (data.probes ?? []).map((probe: any) => ({ name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: conf.probes?.find((item: any) => item.id === probe.id)?.note })), // 途中で切り離した子機（切り離しから終わりまでの位置）
+    probes: (data.probes ?? []).map((probe: any) => {
+      const item = conf.probes?.find((entry: any) => entry.id === probe.id), unitsOf = (iso: string) => (new Date(iso).getTime() - startAt) / DAY / stepDays;
+      // relay：探査機が子機のデータを受信していた時間帯（図の時刻の単位）
+      return { name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: item?.note, relay: item?.relay ? { from: unitsOf(item.relay.start), to: unitsOf(item.relay.end), note: item.relay.note } : undefined };
+    }), // 途中で切り離した子機（切り離しから終わりまでの位置）
     seconds: 100, // ×1 で、最初から最後までにかける秒数
     trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
     viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ

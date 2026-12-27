@@ -142,3 +142,16 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 - Roscosmos と Lavochkin の公式サイトは取得できなかった。
 - IKI（ロシア科学アカデミー宇宙科学研究所、https://iki.cosmos.ru/research/missions ）は取得でき、一部の科学ミッションを収録している。
 - NSSDCA の静的な年表ページ（https://nssdc.gsfc.nasa.gov/planetary/chronology.html ）は残っており、打ち上げ日の確認には使える。
+
+## ホイヘンスのデータの受信（カッシーニの旅の軌道）
+
+図に描く「受信していた時間帯」（2005年1月14日、世界時）の出典。値は `database/spacecraft/cassini.yaml` の `probes[].relay`。
+
+| 値 | 出典 | 種類 |
+|---|---|---|
+| 始まり 09:10 | ESA「Titan Surface Landing」の表「Probe begins transmission to Orbiter」 https://sci.esa.int/web/cassini-huygens/-/36280-titan-surface-landing | 打ち上げ前の予定（表に「Pre-mission predicted times」と注記） |
+| 終わり 12:50:24 | ESA「Results from Huygens」の「Cassini signal detection ended, giving 72 minutes data on surface」 https://sci.esa.int/web/cassini-huygens/-/36396-results-from-huygens | 確定した記録（「Confirmed mission event times in UTC」） |
+
+- 実際に受信が始まった時刻は、開けた公式ページでは確認できていない（2026-12-27 時点）。ESA の PSA の資料（INSTRUMENT_HOST.CAT、PEREZ_LINK_2005.PDF）は開けなかった（401）。
+- 「Results from Huygens」は時刻を UTC とだけ書いていて、探査機の場所での時刻か地球に届いた時刻かは明記していない。同じページの着陸 11:38:11 は、Horizons のホイヘンスの軌道がタイタンの表面に着く時刻（11:40 ごろ）と合うので、探査機の場所での時刻として扱っている（これは図鑑側の解釈）。
+

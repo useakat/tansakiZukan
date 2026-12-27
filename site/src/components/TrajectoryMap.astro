@@ -86,7 +86,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -336,7 +336,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     if (data.probes?.length) {
       // 切り離した子機の線の説明を、注記に足す
       const about = document.createElement('span');
-      about.textContent = data.probes.map((probe) => `だいだい色の線は、切り離した${probe.name}の道すじです${probe.note ? `（${probe.note}）` : ''}。`).join('');
+      about.textContent = data.probes.map((probe) => `だいだい色の線は、切り離した${probe.name}の道すじです${probe.note ? `（${probe.note}）` : ''}。${probe.relay ? `探査機を追う視点では、${data.name}が${probe.name}のデータを受信しているあいだ、${probe.name}から${data.name}へ流れる点線を出します${probe.relay.note ? `（${probe.relay.note}）` : ''}。` : ''}`).join('');
       root.querySelector('.trajectory-note')?.append(' ', about);
     }
     const shaped = (data.planets as Body[]).filter((body) => body.shape);
@@ -1301,6 +1301,42 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.shadowBlur = 0;
         ctx.strokeStyle = `rgba(255, 216, 102, ${left})`; ctx.lineWidth = 3 * ratio;
         ctx.beginPath(); ctx.arc(gx, gy, (8 + (1 - left) * 30) * ratio, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 子機のデータを受信しているあいだ（探査機を追う視点）：子機から探査機へ流れる点線と、子機から広がる輪で、電波を受けていることを示す。
+      // 子機の道すじが終わったあと（着いたあと）は、着いた天体の上の同じ場所から出す
+      if (cam && viewMode === 'follow') {
+        for (const probe of data.probes ?? []) {
+          const relay = probe.relay;
+          if (!relay || at < relay.from || at > relay.to) continue;
+          const end = probe.path.length - 1, g = at - probe.from;
+          let from3: number[] | undefined;
+          if (g >= 0 && g <= end) { const i = Math.floor(g), k = g - i, a = probe.path[i], b = probe.path[Math.min(end, i + 1)]; from3 = a.map((v, n) => v + (b[n] - v) * k); }
+          else if (g > end) {
+            const lastP = probe.path[end], host = data.planets.map((planet) => ({ planet, m: bodyPos(planet, probe.from + end) })).filter((x) => x.m).sort((p, q) => Math.hypot(lastP[0] - p.m![0], lastP[1] - p.m![1]) - Math.hypot(lastP[0] - q.m![0], lastP[1] - q.m![1]))[0];
+            const m0 = host?.m, m1 = host && bodyPos(host.planet, at);
+            if (m0 && m1) from3 = lastP.map((v, n) => v - (m0[n] ?? 0) + (m1[n] ?? 0));
+          }
+          if (!from3) continue;
+          const p = px(from3), q = px(craftPos(at));
+          if (p[3] || q[3]) continue;
+          const beat = (performance.now() / 1000) % 1;
+          ctx.save();
+          ctx.strokeStyle = '#7dffb0'; ctx.shadowColor = '#7dffb0'; ctx.shadowBlur = 6 * ratio;
+          ctx.lineWidth = (pip ? 1.2 : 2) * ratio; ctx.setLineDash([5 * ratio, 7 * ratio]); ctx.lineDashOffset = -beat * 12 * ratio * 3; // 子機から探査機のほうへ流れる
+          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+          ctx.setLineDash([]); ctx.lineWidth = (pip ? 1 : 1.5) * ratio;
+          for (const shift of [0, 0.5]) { const x = (beat + shift) % 1; ctx.globalAlpha = 1 - x; ctx.beginPath(); ctx.arc(p[0], p[1], (3 + x * 14) * ratio, 0, Math.PI * 2); ctx.stroke(); }
+          ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+          if (!pip) {
+            const text = `${probe.name}のデータを受信中`;
+            ctx.font = `bold ${12 * ratio}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const tw = ctx.measureText(text).width, mx = (p[0] + q[0]) / 2, my = Math.max(p[1], q[1]) + 26 * ratio;
+            ctx.fillStyle = 'rgba(4, 24, 14, 0.85)'; ctx.beginPath(); ctx.roundRect(mx - tw / 2 - 9 * ratio, my - 11 * ratio, tw + 18 * ratio, 22 * ratio, 11 * ratio); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#7dffb0'; ctx.fillText(text, mx, my + 1 * ratio);
+            ctx.textAlign = 'left';
+          }
+          ctx.restore();
+        }
       }
       // 写真を撮るあいだ、写す天体を輪で囲む（追う視点では点にしか見えない衛星が、どこにあるか分かるように。探査機カメラにも同じ輪を出す）
       if (cam && shoot && ((viewMode === 'ride' && rideZoom <= 1) || (viewMode === 'follow' && !pip))) { // 望遠カメラに切り替わったら、探査機カメラの輪は出さない
