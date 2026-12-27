@@ -153,8 +153,10 @@ export function aroundPayload(craft: Spacecraft) {
     if (best) push(best.t);
   }
   passes.sort((a, b) => a.t - b.t);
-  // 衛星に 2万km 以内まで近づいている時間帯（再生をゆっくりにする。探査機カメラが衛星を追いはじめる距離と同じ）。通過の前後を 0.1 きざみで調べる
-  const SLOW_NEAR = 20;
+  // フライバイの時間帯（再生をゆっくりにする）：衛星までの距離が「半径の NEAR_RADII 倍」より近いあいだ。
+  // 衛星の見かけの大きさは 距離÷半径 で決まるので、どの衛星でも同じ大きさに見えはじめる所から始まる（タイタン 約5万km、エンケラドス 約5000km）。
+  // それより遠くを通るだけの回は、「いちばん近づいた距離の FAR_TIMES 倍」まで広げる。通過の前後を 0.1 きざみで調べる
+  const NEAR_RADII = 20, FAR_TIMES = 2, SLOW_NEAR = 20; // SLOW_NEAR：半径の分からない衛星の範囲
   const craftAt = (t: number) => {
     let lo = 0, hi = points.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= t) lo = mid; else hi = mid; }
@@ -164,12 +166,17 @@ export function aroundPayload(craft: Spacecraft) {
   const slows: { from: number; to: number; mid: number; name: string }[] = [];
   for (const pass of passes) {
     const body = bodies.find((b: any) => b.name === pass.name);
-    let from: number | undefined, to: number | undefined;
-    for (let t = Math.max(0, pass.t - 40); t <= Math.min(lastT, pass.t + 40); t += 0.1) {
-      const c = craftAt(t), m = bodyAt(body, t);
-      if (Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]) < SLOW_NEAR) { from ??= t; to = t; }
-    }
-    if (from !== undefined && to !== undefined) slows.push({ from: Math.round(from * 10) / 10, to: Math.round(to * 10) / 10, mid: Math.max(from, Math.min(to, pass.t)), name: pass.name }); // mid：いちばん近づく時刻
+    const gapAt = (t: number) => { const c = craftAt(t), m = bodyAt(body, t); return Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); };
+    // いちばん近づく時刻を細かく探す（pass.t は時刻1つ分のきざみ）
+    let least = Infinity, mid = pass.t;
+    for (let t = Math.max(0, pass.t - 2); t <= Math.min(lastT, pass.t + 2); t += 0.02) { const g = gapAt(t); if (g < least) { least = g; mid = t; } }
+    for (let t = Math.max(0, mid - 0.02), end = Math.min(lastT, mid + 0.02); t <= end; t += 0.0005) { const g = gapAt(t); if (g < least) { least = g; mid = t; } }
+    const reach = Math.max(body.radius ? body.radius * NEAR_RADII : SLOW_NEAR, least * FAR_TIMES);
+    // いちばん近づく時刻から前と後ろへ、範囲を出る所までたどる
+    let from = mid, to = mid;
+    while (from - 0.1 >= Math.max(0, mid - 80) && gapAt(from - 0.1) < reach) from -= 0.1;
+    while (to + 0.1 <= Math.min(lastT, mid + 80) && gapAt(to + 0.1) < reach) to += 0.1;
+    slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name }); // mid：いちばん近づく時刻
   }
   // 子機が衛星に着いて終わるとき：図では衛星を環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
   // 最後の2日で、子機の高さを少しずつ面へ寄せて、衛星の絵の所に着くようにする
@@ -198,7 +205,7 @@ export function aroundPayload(craft: Spacecraft) {
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
     flybys,
     flybyNames: passes.map((p) => p.name),
-    slows, // 衛星に 2万km 以内まで近づいている時間帯。再生をゆっくりにする
+    slows, // フライバイの時間帯（衛星まで、半径の20倍より近いあいだ）。再生をゆっくりにする
     // 最後の見せ場：この時刻から、環のすぐ外までが入る縮尺に寄る
     closeup: closeFrom !== undefined && data.rings ? { from: closeFrom, view: data.rings[1] * 1.9 } : undefined,
     vanish: Boolean(conf.ending),

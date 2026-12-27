@@ -255,10 +255,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // いちばん近づいたあとは、ここでは遅くしない（元の速さへは easedPace が RETURN_SECONDS 秒かけて戻す）
       const near = data.slows?.find((s) => f >= s.from && f <= s.mid);
       if (near) {
-        const half = f < near.mid ? near.mid - near.from : near.to - near.mid;
-        const x = half > 0 ? Math.min(1, Math.abs(f - near.mid) / half) : 0;
-        // 速さを 最小×(1+5x²) とすると、通るのにかかる時間は 長さ×0.5135÷最小
-        return ((Math.max(near.to - near.from, 0.5) * 0.5135) / (mode3d ? 0.1 : 0.1 + 0.4 * Math.min(1, speed))) * (1 + 5 * x * x); // 立体は ×1 で約3秒。平らな図は ×1 で0.5秒
+        // 範囲に入ってから、いちばん近づくまでを、×1 で APPROACH 秒かける。だんだん遅くして、いちばん近い所で入口の 1/6 の速さ。
+        // 速さを 最小×(1+5x²) とすると、かかる時間は 長さ×0.5135÷最小
+        const half = Math.max(near.mid - near.from, 0.25), x = Math.min(1, (near.mid - f) / half);
+        const seconds = mode3d ? APPROACH_3D : (0.1 + 0.4 * Math.min(1, speed)) / 2; // 平らな図は通過が次々に来るので、短く（×1 で0.25秒）
+        return ((half * 0.5135) / (seconds * (mode3d ? BASE_3D : 1))) * (1 + 5 * x * x);
       }
       let factor = 1;
       for (const { at: t, slow } of slows) {
@@ -282,13 +283,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     // 実際に進める速さ。遅くなるほうは pace のとおり。速くなるほうは、いちばん遅かった速さからふだんの速さまで、
     // ×1 で RETURN_SECONDS 秒かけて戻す（倍率が一定の割合で上がる）。それよりゆっくり戻る所は、pace のまま
-    const RETURN_SECONDS = 2;
+    const RETURN_SECONDS = 2, RETURN_FLAT = 0.3, APPROACH_3D = 3; // フライバイは、近づく3秒＋戻る2秒で、×1 で5秒。平らな図は短く戻す
     let paceNow: number | undefined, paceLow = 0; // つまみなどで時刻を動かしたら paceNow を undefined に戻す
     const easedPace = (dt: number) => {
       const target = pace(at), usual = (last / FULL_SECONDS) * (data.closeup && at >= data.closeup.from ? CLOSE_RATE : 1);
       if (paceNow === undefined) { paceNow = target; paceLow = target; }
       else if (target <= paceNow) { paceNow = target; paceLow = Math.min(paceLow, target); }
-      else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / RETURN_SECONDS));
+      else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / (mode3d ? RETURN_SECONDS : RETURN_FLAT)));
       if (paceNow >= usual * 0.999) paceLow = usual;
       return paceNow;
     };
@@ -431,7 +432,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const coming = Math.hypot(m2[0] - ahead[0], m2[1] - ahead[1], (m2[2] ?? 0) - ahead[2]) < gap;
           // 離れていくときは、2万km 以内を通った後（3日以内）だけ
           const passed = data.flybys?.some((t, n) => data.flybyNames?.[n] === body.name && t <= at + 1 && at - t < dayLong * 3);
-          const on = coming ? gap < 20000 / (data.unitKm ?? 1000) : Boolean(passed) && gap < body.radius * dotAt;
+          const on = coming ? gap < Math.max(20000 / (data.unitKm ?? 1000), body.radius * 20) : Boolean(passed) && gap < body.radius * dotAt;
           if (on && gap < bestGap) { bestGap = gap; track = unit(to); }
         }
         // 切り離した子機が着くできごとの前は、着くまで、その子機を追う
