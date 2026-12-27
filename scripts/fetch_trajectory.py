@@ -234,7 +234,7 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         if offset != int(offset) or final <= first:
             sys.exit(f"probes の {item['id']}：start_time は step_minutes（{minutes}分）の倍数の時刻で、end が後であること")
         part = query(str(item["horizons"]), "VECTORS", first.strftime("%Y-%m-%d %H:%M"), final.strftime("%Y-%m-%d %H:%M"), f"{minutes} m", **kw)
-        entry = {"id": item["id"], "from": int(offset), "path": [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1), round(float(c[4]) / 1000, 1)] for c in part]}
+        entry = {"id": item["id"], "from": int(offset), "path": [[round(float(c[n]) / 1000, 3) for n in (2, 3, 4)] for c in part]}  # 1km 単位（衛星に着く所で、衛星の細かい位置と重なるように）
         if item.get("name"):
             entry["name"] = item["name"]
         probes.append(entry)

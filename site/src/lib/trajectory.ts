@@ -207,6 +207,8 @@ export function aroundPayload(craft: Spacecraft) {
     const end = probe.path.length - 1, lastP = probe.path[end];
     const target = bodies.find((b: any) => { if (!b.path) return false; const m = bodyAt(b, probe.from + end); return Math.hypot(lastP[0] - m[0], lastP[1] - m[1]) < 10; });
     if (!target) return probe.path;
+    // 着く時刻に衛星の細かい位置があれば、子機も衛星も実際の位置なので、寄せない
+    if ((target.fine ?? []).some((f: any) => probe.from + end >= f.from && probe.from + end <= f.from + f.path.length - 1)) return probe.path;
     const ramp = perDay * 2;
     const lift = lastP[2] - (bodyAt(target, probe.from + end)[2] ?? 0); // 着く時刻に、図の衛星がある高さとの差（細かい位置があれば実際の高さ、なければ 0）
     return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lift * w) * 100) / 100]; });
