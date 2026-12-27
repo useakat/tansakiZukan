@@ -173,7 +173,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // turn：カメラを向ける時間。zoom：望遠カメラに切り替えて見せる時間（切り替えないときは 0）。
     // そのあとフラッシュが光り、PHOTO_DELAY 後に写真を出す。focus は使っていない（実際のカメラはピントが固定で、合わせる動作がない）
     let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean; ahead?: boolean } | undefined; // ahead：撮る所へ着く前で、時刻は進めたままカメラを向けている
-    const TURN_MS = 1500, TELE_WAIT = 500, ZOOM_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
+    const TURN_MS = 1500, TELE_WAIT = 1000, ZOOM_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
     let rideZoom = 1; // 探査機カメラの望遠の倍率
     const flashOf = (now: number) => {
       if (!shoot || shoot.ahead) return 0;
