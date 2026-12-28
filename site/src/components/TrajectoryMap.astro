@@ -75,7 +75,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -804,7 +804,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const cx = w / 2, cy = h / 2;
       const focal = ((Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1)) * (mode3d && viewMode === 'ride' ? rideZoom : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
       const cam = mode3d ? camera() : undefined;
-      const shift = pip ? [0, 0] : [panX, panY]; // 平らな図を引いて動かした分（小窓は動かさない）
+      const shift = [panX, panY]; // 平らな図を引いて動かした分（大きい画面でも、小窓でも同じ）
       const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       // 図の上の位置 [x, y, 視点からの奥行き, 視点のすぐそばか後ろなら 1（描かない）]
       const px = (p: number[]) => {
@@ -2025,22 +2025,28 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       mode3d = true; toggle3d.setAttribute('aria-pressed', 'true'); toggle3d.setAttribute('aria-label', '平らな図（2D）に切り替える'); canvas.classList.add('turnable'); syncViews();
       let grab: { x: number; y: number } | undefined;
       let press: { x: number; y: number } | undefined;
-      let drag: { x: number; y: number } | undefined; // 平らな図を引いて動かしているあいだ
+      let drag: { x: number; y: number; side?: number } | undefined; // 平らな図を引いて動かしているあいだ（side：小窓の中で引いているときの、小窓の短い辺の px）
       const flatBigNow = () => (many ? panes[0] === 'flat' : !mode3d);
       canvas.addEventListener('pointerdown', (event) => {
         // 平らな図が大きい画面のとき：引いて、図を動かす（PC の全画面と、マウス）
         if (flatBigNow() && (many || event.pointerType === 'mouse')) { drag = { x: event.clientX, y: event.clientY }; press = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); }
+        else if (many && !manyHidden) {
+          // 2D の小窓の中で引いたとき：小窓の図を動かす（動かさずに離せば、これまでどおり大きい画面と入れ替わる）
+          const box = canvas.getBoundingClientRect(), k = canvas.width / box.width, x = (event.clientX - box.left) * k, y = (event.clientY - box.top) * k;
+          const n = panes.indexOf('flat') - 1, b = manyBox(canvas.width, canvas.height, k, n);
+          if (x >= b.x && x <= b.x + b.pw && y >= b.y && y <= b.y + b.ph) { drag = { x: event.clientX, y: event.clientY, side: Math.min(b.pw, b.ph) }; press = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); }
+        }
       });
       canvas.addEventListener('pointermove', (event) => {
         if (!drag) return;
-        const k = canvas.width / canvas.getBoundingClientRect().width, per = (Math.min(canvas.width, canvas.height) / 2) / view; // 図の1単位が何 px か
+        const k = canvas.width / canvas.getBoundingClientRect().width, per = ((drag.side ?? Math.min(canvas.width, canvas.height)) / 2) / view; // 図の1単位が何 px か
         panX = Math.max(-MAX_VIEW, Math.min(MAX_VIEW, panX - ((event.clientX - drag.x) * k) / per));
         panY = Math.max(-MAX_VIEW, Math.min(MAX_VIEW, panY + ((event.clientY - drag.y) * k) / per));
-        drag = { x: event.clientX, y: event.clientY };
+        drag = { x: event.clientX, y: event.clientY, side: drag.side };
         show();
       });
       for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { drag = undefined; });
-      canvas.addEventListener('pointerdown', (event) => { if (mode3d && !flatBigNow()) { grab = { x: event.clientX, y: event.clientY }; press = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); } });
+      canvas.addEventListener('pointerdown', (event) => { if (mode3d && !flatBigNow() && !drag) { grab = { x: event.clientX, y: event.clientY }; press = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); } });
       canvas.addEventListener('pointermove', (event) => {
         if (!grab) return;
         camYaw -= (event.clientX - grab.x) * 0.008;
