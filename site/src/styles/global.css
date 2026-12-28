@@ -777,3 +777,5 @@ html.full-open { overflow: hidden; }
 .trajectory-setup small { display: block; font-size: 0.74rem; color: rgba(255, 255, 255, 0.72); }
 .trajectory.is-full .trajectory-setup { bottom: 64px; max-height: calc(100% - 80px); }
 @media (max-width: 760px) { .trajectory.is-full .trajectory-setup { bottom: 150px; max-height: calc(100% - 170px); } }
+.trajectory-zoom button.trajectory-settings { position: relative; }
+.trajectory-settings.changed::after { content: ""; position: absolute; right: -1px; top: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 2px solid #0b1030; }

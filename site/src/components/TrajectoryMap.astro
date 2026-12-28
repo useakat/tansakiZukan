@@ -36,8 +36,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <div class="trajectory-setup" role="group" aria-label="表示の設定" hidden>
       <p>表示の設定<button type="button" aria-label="設定をしまう">×</button></p>
       <label data-set="names"><input type="checkbox" checked /><span><b>名前を出す</b><small>天体や探査機の名前などを図に出します。</small></span></label>
-      <label data-set="photos" hidden><input type="checkbox" checked /><span><b>写真を出す</b><small>撮影した所で止まり、写真を出します。</small></span></label>
-      <label data-set="slow" hidden><input type="checkbox" checked /><span><b>見せ場でスロー再生</b><small>衛星のそばなどで、ゆっくり進みます。</small></span></label>
+      <label data-set="photos" hidden><input type="checkbox" checked /><span><b>写真を出す</b><small>探査機が実際に撮影した日で止まり、撮影された画像を出します。</small></span></label>
+      <label data-set="slow" hidden><input type="checkbox" checked /><span><b>見せ場でスロー再生</b><small>イベントやフライバイの際に、スロー再生されます。</small></span></label>
     </div>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
       <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.center ?? '天体'}のまんなかから、探査機を見る`}>{around?.center ?? '天体'}の視点</button>
@@ -80,7 +80,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません（{around.center}のすぐそばを回りこむ所だけは、カメラが追えるように、外しても遅くなります）。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -277,9 +277,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (f > t) continue; // ゆっくりにするのは、できごとの前だけ（過ぎたあとは easedPace が戻す）
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
       }
-      let rate = (last / FULL_SECONDS) * (data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
+      let rate = (last / FULL_SECONDS) * (slowUse() && data.closeup && f >= data.closeup.from ? CLOSE_RATE : 1) * factor;
       // 立体の図：中心の天体のそばを回りこむときは、天体の方角が1秒に TURN_RATE より速く変わらないところまで遅くする（カメラが天体を追えるように）
-      if (mode3d && data.center) {
+      if (mode3d && data.center && slowUse()) {
         const a = craftPos(Math.max(0, f - 0.5)), b = craftPos(Math.min(last, f + 0.5));
         const la = Math.hypot(a[0], a[1], a[2] ?? 0), lb = Math.hypot(b[0], b[1], b[2] ?? 0);
         const turn = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / Math.max(1e-9, la * lb)))); // 時刻1つ分で変わる角度
@@ -296,7 +296,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const RETURN_SECONDS = 2, RETURN_FLAT = 0.3, APPROACH_3D = 3; // フライバイは、近づく3秒＋戻る2秒で、×1 で5秒。平らな図は短く戻す
     let paceNow: number | undefined, paceLow = 0; // つまみなどで時刻を動かしたら paceNow を undefined に戻す
     const easedPace = (dt: number) => {
-      const target = pace(at), usual = (last / FULL_SECONDS) * (data.closeup && at >= data.closeup.from ? CLOSE_RATE : 1);
+      const target = pace(at), usual = (last / FULL_SECONDS) * (slowUse() && data.closeup && at >= data.closeup.from ? CLOSE_RATE : 1);
       if (paceNow === undefined) { paceNow = target; paceLow = target; }
       else if (target <= paceNow) { paceNow = target; paceLow = Math.min(paceLow, target); }
       else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / (mode3d ? RETURN_SECONDS : RETURN_FLAT)));
@@ -1981,6 +1981,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const setSetup = (on: boolean) => { if (setup) setup.hidden = !on; gear?.setAttribute('aria-pressed', String(on)); };
       gear?.addEventListener('click', () => setSetup(Boolean(setup?.hidden)));
       setup?.querySelector('p button')?.addEventListener('click', () => setSetup(false));
+      // どれかを外しているあいだは、歯車に小さな印を付ける（枠を閉じていても、はじめの設定でないことが分かるように）
+      const mark = () => gear?.classList.toggle('changed', [...(setup?.querySelectorAll<HTMLInputElement>('label:not([hidden]) input') ?? [])].some((box) => !box.checked));
       const wire = (key: string, usable: boolean, apply: (on: boolean) => void) => {
         const row = setup?.querySelector<HTMLElement>(`[data-set="${key}"]`), box = row?.querySelector('input');
         if (!row || !box || !usable) return;
@@ -1988,7 +1990,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         try { if (localStorage.getItem(`trajectory-set-${key}`) === '0') box.checked = false; } catch { /* 覚えられない環境では、毎回はじめの設定になるだけ */ }
         if (!box.checked) apply(false);
         box.addEventListener('change', () => {
-          apply(box.checked);
+          apply(box.checked); mark();
           try { localStorage.setItem(`trajectory-set-${key}`, box.checked ? '1' : '0'); } catch { /* 覚えられなくても、そのまま使える */ }
           show(); kick();
         });
@@ -1996,6 +1998,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       wire('names', true, (on) => { showNames = on; });
       wire('photos', Boolean(data.photos?.length), (on) => { showPhotos = on; if (!on) photoBox.hidden = true; });
       wire('slow', Boolean(data.slows?.length || slows.length), (on) => { wantSlow = on; });
+      mark();
     }
     if (data.photos?.length) {
       // 写真の出典を、注記に足す
