@@ -258,7 +258,7 @@ trajectory:
     rings: [74658, 136780]
     rings_source: s10
     closeup_from: 2017-04-24
-    hint: タイタンのそばを通るたびに、その重力で軌道の向きや形が変わります。道すじの上で光る所が、タイタンのそばを通った場所です。
+    hint: タイタンのそばを通るたびに、その重力で軌道の向きや形が変わります。
     # 図の最後（大気への突入）に続けて、画面いっぱいに再生する動画。NASA/JPL の想像図のアニメーション（54秒版から、終わりのロゴの部分と音を外して圧縮したもの）
     movie: { file: cassini/final-moments.mp4, caption: 大気に突入するカッシーニの想像図（アニメーション）, credit: NASA/JPL-Caltech, source_url: "https://science.nasa.gov/resource/cassinis-final-moments" }
     ending: 13年の旅は、ここで終わりました。カッシーニは土星の大気に入り、土星の一部になりました。
