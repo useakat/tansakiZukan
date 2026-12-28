@@ -723,3 +723,37 @@ html.full-open { overflow: hidden; }
   .trajectory-events time { min-width: 7em; }
 }
 @media (max-width: 760px), (max-height: 520px) { .trajectory.is-full .trajectory-events { width: auto; } .trajectory.is-full .trajectory-events select { width: auto; } }
+/* 2D｜3D の切り替え：2つ並べて、いまの図のほうに色をつける（押すたびに入れ替わる） */
+.trajectory button.trajectory-3d, .trajectory button.trajectory-3d[aria-pressed="true"] { display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); }
+.trajectory button.trajectory-3d[hidden] { display: none; }
+.trajectory-3d span { display: grid; place-items: center; padding: 0 8px; opacity: 0.7; }
+.trajectory-3d[aria-pressed="false"] span:first-child, .trajectory-3d[aria-pressed="true"] span:last-child { background: var(--type); color: #08101f; opacity: 1; }
+.trajectory-views .trajectory-3d span { padding: 6px 7px; }
+/* 平らな図（天体を回る図）は、引いて動かせる */
+.trajectory canvas.pannable { cursor: grab; }
+/* せまい画面：全画面のボタンは、視点のボタンの列の右はし（図の外）に置く */
+.trajectory-views .trajectory-full { position: static; width: auto; height: auto; display: block; }
+.trajectory-views .trajectory-full svg { width: 16px; height: 16px; display: block; }
+.trajectory-views .trajectory-full .shut, .trajectory-views .trajectory-full[aria-pressed="true"] .open { display: none; }
+.trajectory-views .trajectory-full[aria-pressed="true"] .shut { display: block; }
+.trajectory-views button.trajectory-full[aria-pressed="true"] { background: rgba(8,12,28,0.7); border-color: rgba(255,255,255,0.35); color: #fff; }
+.trajectory.is-full .trajectory-views.with-full { right: 8px; }
+/* せまい画面：できごとのプルダウンは、経過時間の右に置く */
+.trajectory-clock select { display: none; }
+@media (max-width: 760px) {
+  .trajectory-clock, .trajectory.is-full .trajectory-clock { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; column-gap: 8px; align-items: center; align-content: center; min-height: 4rem; }
+  .trajectory-date, .trajectory.is-full .trajectory-date { position: static; grid-column: 1 / span 2; grid-row: 1; }
+  .trajectory-elapsed, .trajectory.is-full .trajectory-elapsed { position: static; grid-column: 1; grid-row: 2; }
+  .trajectory-info, .trajectory.is-full .trajectory-info { position: static; grid-column: 3; grid-row: 1 / span 2; }
+  .trajectory-clock select { display: block; grid-column: 2; grid-row: 2; justify-self: start; min-width: 0; max-width: 100%; pointer-events: auto; font: inherit; font-size: 0.74rem; color: var(--text); background: rgba(16, 23, 48, 0.9); border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px; cursor: pointer; }
+  .trajectory-clock.has-info select { display: none; }
+  .trajectory.is-full .trajectory-clock { position: absolute; left: 14px; right: 12px; top: 8px; z-index: 2; margin: 0; pointer-events: none; text-shadow: 0 1px 3px #05070f; }
+  .trajectory.is-full .trajectory-events { display: none; }
+  /* できごとの名前は、図の下のはしに重ねる（図の下に、空きを取らない） */
+  .trajectory-banner, .trajectory-banner.top { position: absolute; top: auto; bottom: calc(100% - min(62vw, 460px) + 10px); margin: 0 auto; min-height: 0; }
+  .trajectory-banner[hidden] { display: none; }
+  .trajectory-info span { white-space: nowrap; }
+  .trajectory-views { flex-wrap: wrap; gap: 2px; }
+  .trajectory-views button { font-size: 0.68rem; padding: 7px 6px; }
+  .trajectory-views .trajectory-3d span { padding: 7px 5px; }
+}
