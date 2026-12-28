@@ -62,17 +62,24 @@ export function hasAround(craft: Spacecraft): boolean {
   return Boolean(craft.trajectory?.around && files[`../trajectories/${craft.id}-around.json`]);
 }
 
-/** 第2幕のデータ。中心の天体の赤道面で見た位置（1000km 単位）。探査機の点は [通し番号, x, y]（間引いてある） */
-export function aroundPayload(craft: Spacecraft) {
-  const data = files[`../trajectories/${craft.id}-around.json`];
-  const conf = craft.trajectory?.around;
+/** 第1幕を立体の図にするデータ（太陽を中心に、第2幕と同じ形で取ったもの）がある機体か */
+export function hasCruise(craft: Spacecraft): boolean {
+  return Boolean((craft.trajectory as any)?.cruise && files[`../trajectories/${craft.id}-cruise.json`]);
+}
+
+/** 第2幕のデータ。中心の天体の赤道面で見た位置（1000km 単位）。探査機の点は [通し番号, x, y]（間引いてある）。
+ *  kind が cruise のときは、第1幕を立体の図にするデータ（太陽を中心とした黄道面で見た位置。形は同じ） */
+export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'around') {
+  const data = files[`../trajectories/${craft.id}-${kind}.json`];
+  const conf: any = kind === 'cruise' ? (craft.trajectory as any)?.cruise : craft.trajectory?.around;
   if (!data || !conf) return undefined;
+  const solar = data.center === 'sun';
   const stepDays = data.step_minutes / 1440;
   const startAt = new Date(data.start).getTime();
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? destinationLabel(body.id) }, radius: body.radius, shape: MOON_SHAPES[body.id], path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? NAMES[body.id] ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? NAMES[body.id] ?? destinationLabel(body.id) }, radius: body.radius, shape: MOON_SHAPES[body.id], path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
   const perDayOf = Math.round(1 / stepDays);
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {
@@ -82,15 +89,16 @@ export function aroundPayload(craft: Spacecraft) {
     let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
     if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
     const r = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k;
-    const rough = [r * Math.cos(angle), r * Math.sin(angle), 0];
+    const rough = [r * Math.cos(angle), r * Math.sin(angle), (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * k]; // 高さは、あれば（太陽を中心にした図の惑星）
     // 探査機がそばを通る前後は、細かく取った位置（fine。面からの高さも入る）を使う。端の1時間で、粗い位置からなめらかに移す
-    const list = body.fine as { from: number; path: number[][] }[] | undefined;
+    const list = body.fine as { from: number; step?: number; path: number[][] }[] | undefined;
     if (!list?.length) return rough;
     let lo = 0, hi = list.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (list[mid].from <= t) lo = mid; else hi = mid - 1; }
-    const span = list[lo], f = t - span.from, end = span.path.length - 1;
+    // step：細かい位置の間隔（時刻の単位。省くと 1）
+    const span = list[lo], every = span.step ?? 1, f = (t - span.from) / every, end = span.path.length - 1;
     if (f < 0 || f > end) return rough;
-    const n = Math.min(end - 1, Math.floor(f)), q = f - n, pad = Math.max(1, perDayOf / 24);
+    const n = Math.min(end - 1, Math.floor(f)), q = f - n, pad = Math.max(1, perDayOf / 24) / every;
     const x = Math.max(0, Math.min(1, f / pad, (end - f) / pad)), w = x * x * (3 - 2 * x);
     return rough.map((v, c) => v + (span.path[n][c] + (span.path[n + 1][c] - span.path[n][c]) * q - v) * w);
   };
@@ -213,7 +221,7 @@ export function aroundPayload(craft: Spacecraft) {
     let from = mid, to = mid;
     while (from - 0.1 >= Math.max(0, mid - 80) && gapAt(from - 0.1) < reach) from -= 0.1;
     while (to + 0.1 <= Math.min(lastT, mid + 80) && gapAt(to + 0.1) < reach) to += 0.1;
-    slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name, code: pass.code, rough: !(body.fine ?? []).some((f: any) => mid >= f.from && mid <= f.from + f.path.length - 1) || undefined }); // rough：細かい位置がない回（3万km より遠くを通る回）。距離は数千km ずれるので、図に出さない // mid：いちばん近づく時刻
+    slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name, code: pass.code, rough: !(body.fine ?? []).some((f: any) => mid >= f.from && mid <= f.from + (f.path.length - 1) * (f.step ?? 1)) || undefined }); // rough：細かい位置がない回（3万km より遠くを通る回）。距離は数千km ずれるので、図に出さない // mid：いちばん近づく時刻
   }
   // 子機が衛星に着いて終わるとき：細かい位置のない所では、図の衛星は環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
   // 最後の2日で、子機の高さを少しずつ、図の衛星の高さへ寄せて、衛星の絵の所に着くようにする
@@ -238,8 +246,10 @@ export function aroundPayload(craft: Spacecraft) {
   return {
     name: craft.name.ja,
     start: data.start,
-    launch: data.start, // 経過は、着いた日から数える
-    elapsedLabel: `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
+    launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）
+    elapsedLabel: solar ? undefined : `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
+    plane: solar ? '黄道面' : '環の面', // 高さを測る面の呼び名
+    base3d: solar ? 0.25 : undefined, // 立体の図の進み方（平らな図の何倍か。省くと 0.03）
     step: stepDays,
     timed: true,
     unitKm: 1000, // 位置の単位（km）。距離の目盛りを出す
@@ -252,7 +262,7 @@ export function aroundPayload(craft: Spacecraft) {
     vanish: Boolean(conf.ending),
     movie: conf.movie ? { file: `videos/${conf.movie.file}`, caption: String(conf.movie.caption ?? ''), credit: String(conf.movie.credit ?? ''), source: String(conf.movie.source_url ?? '') } : undefined, // 図の最後に続けて再生する動画
     craft: points,
-    center: { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
+    center: solar ? { name: '太陽', color: '#ffd866', radius: data.center_radius ?? 0, skin: 'sun', star: true } : { name: NAMES[data.center] ?? destinationLabel(data.center), color: COLORS[data.center] ?? '#cfd3e6', radius: data.center_radius ?? 0, skin: data.center, map: MOON_MAPS[data.center] && { ...MOON_MAPS[data.center], name: NAMES[data.center] ?? destinationLabel(data.center) }, ring: RING_MAPS[data.center] },
     rings: data.rings ?? null,
     tele: conf.camera?.fov_deg ? { name: String(conf.camera.name ?? '望遠カメラ'), fov: Number(conf.camera.fov_deg) } : undefined, // 写真を撮るときに切り替える望遠カメラ（視野は度）
     // 中心の天体から見た太陽の向き（長さ1）。every は、何点（step_minutes）ごとに1つあるか
@@ -282,9 +292,10 @@ export function aroundPayload(craft: Spacecraft) {
       // relay：探査機が子機のデータを受信していた時間帯（図の時刻の単位）
       return { name: probe.name ?? probe.id, from: probe.from, path: landed(probe), note: item?.note, entry: item?.entry ? unitsOf(item.entry) : undefined, relay: item?.relay ? { from: unitsOf(item.relay.start), to: unitsOf(item.relay.end), note: item.relay.note } : undefined };
     }), // 途中で切り離した子機（切り離しから終わりまでの位置）
-    seconds: 100, // ×1 で、最初から最後までにかける秒数
-    trail: Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分）
-    viewMin: maxOrbit * 1.15, // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ
+    seconds: solar ? 40 : 100, // ×1 で、最初から最後までにかける秒数
+    trail: solar ? lastT * 2 : Math.round(60 / stepDays), // 明るく描く道すじの長さ（60日分。太陽を中心にした図は、はじめからの全部）
+    // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ。太陽を中心にした図は、いちばん内側の2つめの軌道（地球のあたり）まで。そこから先は探査機の遠さに合わせて広がる
+    viewMin: solar ? bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))).sort((a: number, b: number) => a - b)[Math.min(1, bodies.length - 1)] * 1.2 : maxOrbit * 1.15,
     viewStart: data.rings ? data.rings[1] * 2.4 : undefined, // 最初は中心の天体と環が大きく見える縮尺から始める
     events,
   };

@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Card from '../../components/Card.astro';
 import NodeThumb from '../../components/NodeThumb.astro';
 import Candidate from '../../components/Candidate.astro';
-import { hasAround } from '../../lib/trajectory';
+import { hasAround, hasCruise } from '../../lib/trajectory';
 import SizeCompare from '../../components/SizeCompare.astro';
 import TrajectoryMap from '../../components/TrajectoryMap.astro';
 import {
@@ -39,6 +39,7 @@ const all = loadAll();
 const byId = new Map(all.map((item) => [item.id, item]));
 const picture = craft.image?.main;
 const around = craft.trajectory?.around && hasAround(craft) ? craft.trajectory.around : undefined; // 第2幕（目的地のまわりを回る間の図）
+const cruise = hasCruise(craft); // 目的地までの旅も、立体の図で出すか
 const model = craft.image?.model;
 
 const sourceKeys = Object.keys(craft.sources);
@@ -270,7 +271,7 @@ const media = [
                 <button type="button" role="tab" aria-selected="false">② {around.title}</button>
               </div>
               <div class="trajectory-pane">
-                <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} next={around.title} />
+                <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(craft.trajectory.source)} next={around.title} around={cruise ? { center: '太陽', kind: 'cruise' } : undefined} />
               </div>
               <div class="trajectory-pane" hidden>
                 <TrajectoryMap id={craft.id} name={craft.name.ja} sourceNo={sourceNo(around.source)} around={{ center: destinationLabel(around.center), ringsNo: around.rings_source ? sourceNo(around.rings_source) : undefined, hint: around.hint, ending: around.ending }} />

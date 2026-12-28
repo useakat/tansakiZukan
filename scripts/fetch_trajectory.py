@@ -4,6 +4,7 @@
 使い方:
     python3 scripts/fetch_trajectory.py <機体ID>
     python3 scripts/fetch_trajectory.py <機体ID> --around-only   # 第2幕（around）だけ取り直す
+    python3 scripts/fetch_trajectory.py <機体ID> --cruise-only   # 立体の図にする第1幕（cruise）だけ取り直す
 
 機体の yaml の `trajectory` を読む:
     trajectory:
@@ -39,6 +40,15 @@
     衛星のそばを通る前後（3万km 以内と、around.flybys の一覧にある回。その前後1時間）は、探査機と衛星の位置を step_minutes おきにそのまま持つ
     （bodies[].fine。面からの高さ z も入る）。最接近の距離を正しく出すため。
     sun は、中心の天体から見た太陽の向き（長さ1のベクトル、30日おき）。図に太陽の方角を描くため。
+
+目的地までの旅（第1幕）も立体の図にするときは、`trajectory.cruise` を足す（太陽を中心にした、第2幕と同じ形のデータ）:
+      cruise:
+        step_minutes: 10            # 位置を取る間隔（分）。期間は trajectory.start〜end
+        bodies: [venus, earth, mars, jupiter, saturn]   # 一緒に描く惑星
+        flybys:                     # フライバイの一覧（body・name・date。time があれば世界時）
+          - { body: venus, name: 1回目, date: 1998-04-26 }
+    出力は site/src/trajectories/<機体ID>-cruise.json。座標は太陽を中心とした黄道面の x, y と、面からの高さ z（1000km 単位）。
+    100万km より遠くを通るフライバイは、いちばん近づく時刻の前後1時間だけ細かい位置を持つ。
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
@@ -81,7 +91,12 @@ def query(command: str, kind: str, start: str, stop: str, step: str,
     args = ["curl", "--silent", "--max-time", "300", "--get", API]
     for key, value in params.items():
         args += ["--data-urlencode", f"{key}={value}"]
-    text = subprocess.run(args, capture_output=True, check=False).stdout.decode("utf-8", "replace")
+    # 応答が空のことがある（続けて問い合わせたとき）。間をあけて、4回まで取り直す
+    for attempt in range(6):
+        text = subprocess.run(args, capture_output=True, check=False).stdout.decode("utf-8", "replace")
+        if text.strip():
+            break
+        time.sleep(20 * (attempt + 1))
     LAST_TEXT = text
     if "$$SOE" not in text:
         tail = " / ".join(line.strip() for line in text.strip().splitlines()[-4:])
@@ -102,25 +117,30 @@ def period_days(command: str, start: date) -> float:
     return float(row[13])
 
 
-def around(craft_id: str, horizons_id: str, conf: dict) -> None:
-    """第2幕：中心の天体（惑星）のまわりを回る間の位置。中心の赤道面の x, y と、面からの高さ z を 1000km 単位で出す。"""
+def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") -> None:
+    """第2幕：中心の天体（惑星）のまわりを回る間の位置。中心の赤道面の x, y と、面からの高さ z を 1000km 単位で出す。
+    center が sun のとき（第1幕を立体の図にするとき）は、太陽を中心とした黄道面の x, y と、面からの高さ z。"""
     import math
     import re
 
     start, end = conf["start"], conf["end"]
-    if conf["center"] not in BODIES:
+    solar = conf["center"] == "sun"
+    if not solar and conf["center"] not in BODIES:
         sys.exit(f"around.center の {conf['center']} は惑星の名前でない")
-    center = f"500@{BODIES[conf['center']][0]}"
+    center_number = "10" if solar else BODIES[conf["center"]][0]
+    center = f"500@{center_number}"
+    plane = "ECLIPTIC" if solar else "BODY EQUATOR"
     minutes = int(conf.get("step_minutes", 10))
     stop_at = f"{end.isoformat()} {conf.get('end_time', '00:00')}"
-    kw = {"center": center, "plane": "BODY EQUATOR", "units": "KM-S"}
+    kw = {"center": center, "plane": plane, "units": "KM-S"}
 
     def whole(command: str) -> list[tuple[float, float, float]]:
         """全期間の位置を step_minutes おきに取る。1年ずつに分けて取り（1回の行数に上限があるため）、つなぐ。"""
         out: list[tuple[float, float, float]] = []
         cursor = start
         while cursor < end:
-            nxt = min(date(cursor.year + 1, cursor.month, cursor.day), end)
+            # 太陽を中心にした図は、3か月ずつ（1年分の応答は大きく、空で返ることが続いたため）
+            nxt = min(cursor + timedelta(days=92) if solar else date(cursor.year + 1, cursor.month, cursor.day), end)
             stop = stop_at if nxt == end else nxt.isoformat()
             part = query(command, "VECTORS", cursor.isoformat(), stop, f"{minutes} m", **kw)
             if out:
@@ -147,25 +167,34 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             kept.append(i)
             turned = 0.0
     kept.append(len(rows) - 1)
+    if solar:
+        # となり合う2点が両方残るのは、10分のあいだに向きが6度以上変わった所。惑星のそば（下で細かい位置に置きかえる）のほかは、
+        # 位置のデータのつなぎ目の小さな段差（数百km）で、そのまま持つと、図で点と点をなめらかにつなぐときに道すじが大きくふくらむ。先の点を外す
+        kept = [k for n, k in enumerate(kept) if n + 1 >= len(kept) or kept[n + 1] - k > 1]
 
     # 衛星のそばを通る前後（3万km 以内と、一覧 flybys にある回。その前後1時間）は、探査機も衛星も step_minutes おきの値をそのまま持つ（fine）。
     # 間引いた点や、粗い間隔の衛星の位置から補うと、最接近の距離が数千km ずれるため
-    FINE_NEAR, FINE_PAD = 30.0, max(1, 60 // minutes)
+    FINE_NEAR, FINE_PAD, FINE_FAR = 30.0, max(1, 60 // minutes), 1000.0
     fine_steps: set[int] = set()
 
     bodies = []
     for item in conf.get("bodies", []):
+        if isinstance(item, str):  # 惑星は名前だけ（太陽を中心にした図）
+            if item not in BODIES:
+                sys.exit(f"bodies の {item} は惑星の名前でない")
+            item = {"id": item, "horizons": BODIES[item][0]}
         number = str(item["horizons"])
-        row = query(number, "ELEMENTS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=center, plane="BODY EQUATOR")[0]
+        row = query(number, "ELEMENTS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=center, plane=plane)[0]
         period = float(row[13])  # 1周の日数
         ring_minutes = max(1, round(period * 1440 / ORBIT_POINTS))
         ring_stop = start + timedelta(days=math.ceil(period) + 1)
-        ring = query(number, "VECTORS", start.isoformat(), ring_stop.isoformat(), f"{ring_minutes} m", **kw)[: ORBIT_POINTS + 1]
+        ring_step = f"{ring_minutes} m" if ring_minutes < 600 else f"{round(ring_minutes / 60)} h"  # 1周の長い天体は、時間のきざみで取る
+        ring = query(number, "VECTORS", start.isoformat(), ring_stop.isoformat(), ring_step, **kw)[: ORBIT_POINTS + 1]
         entry = {"id": item["id"], "orbit": [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in ring]}
         # 衛星の半径（Horizons の値。3つの軸の平均）。図で球として描く。
         # 半径は「中心にした天体」についてだけ返るので、衛星を中心にした問い合わせを1回する。
         # 基準面は黄道面（自転が不規則なハイペリオンには赤道面の定義がなく、BODY EQUATOR だと断られる。ここで読むのは半径だけ）
-        query(BODIES[conf["center"]][0], "VECTORS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=f"500@{number}", plane="ECLIPTIC", units="KM-S")
+        query(center_number, "VECTORS", start.isoformat(), (start + timedelta(days=1)).isoformat(), "1 d", center=f"500@{number}", plane="ECLIPTIC", units="KM-S")
         radii_text = re.search(r"Center radii\s*:\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)", LAST_TEXT)
         if radii_text:
             entry["radius"] = round(sum(float(v) for v in radii_text.groups()) / 3 / 1000, 2)
@@ -175,7 +204,8 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
             # 位置を取る間隔（時間）：1周の35%以下で、いちばん長いもの。図では円に沿って補う
             body_hours = next((h for h in (24, 12, 8, 6, 4, 3, 2, 1) if h <= period * 24 * 0.35), 1)
             path = query(number, "VECTORS", start.isoformat(), (end + timedelta(days=1)).isoformat(), f"{body_hours} h", **kw)
-            entry["path"] = [[round(float(c[2]) / 1000, 1), round(float(c[3]) / 1000, 1)] for c in path]
+            # 太陽を中心にした図では、面からの高さ z も持つ（惑星の軌道は黄道面から数度傾いていて、遠い惑星では高さが何千万km にもなる）
+            entry["path"] = [[round(float(c[n]) / 1000, 1) for n in ((2, 3, 4) if solar else (2, 3))] for c in path]
             entry["every"] = body_hours * 60 // minutes  # 探査機の通し番号で、何個おきか
             full = whole(number)
             if len(full) != len(rows):
@@ -205,9 +235,10 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
                 if dist[k] < FINE_NEAR:
                     continue
                 lo = hi = k
-                while lo > 0 and dist[lo] < 2 * dist[k]:
+                # 100万km より遠くを通る回（惑星の遠いフライバイ）は、いちばん近づく時刻の前後だけ（距離が2倍になるまでだと、何十日分にもなる）
+                while dist[k] < FINE_FAR and lo > 0 and dist[lo] < 2 * dist[k]:
                     lo -= 1
-                while hi < len(rows) - 1 and dist[hi] < 2 * dist[k]:
+                while dist[k] < FINE_FAR and hi < len(rows) - 1 and dist[hi] < 2 * dist[k]:
                     hi += 1
                 pad(lo, hi)
             spans: list[list[int]] = []
@@ -222,6 +253,28 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         bodies.append(entry)
     # 探査機の点：間引いた点（100km 単位）と、衛星のそばの点（間引かず、1km 単位）
     craft = [[i, *(round(v, 3 if i in fine_steps else 1) for v in rows[i])] for i in sorted(set(kept) | fine_steps)]
+    if solar and minutes > 1:
+        # 太陽を中心にした図：惑星のそばは、1分おきで取り直す（惑星のすぐそばでは10分で数千km 進み、道すじが大きく曲がるので、
+        # 10分おきの位置から補うと最接近の高度が数十km ずれる）。細かい位置の時刻は、通し番号の小数（1分 = 1/minutes）で持つ
+        from datetime import datetime
+        day0 = datetime.fromisoformat(start.isoformat())
+        stamp = lambda i: (day0 + timedelta(minutes=i * minutes)).strftime("%Y-%m-%d %H:%M")
+        minute_rows: dict[float, list[float]] = {}
+        covered: set[int] = set()
+        for entry in bodies:
+            number = str(next(BODIES[b][0] if isinstance(b, str) else b["horizons"] for b in conf["bodies"] if (b if isinstance(b, str) else b["id"]) == entry["id"]))
+            for span in entry.get("fine", []):
+                lo, hi = span["from"], span["from"] + len(span["path"]) - 1
+                body_part = query(number, "VECTORS", stamp(lo), stamp(hi), "1 m", **kw)
+                craft_part = query(horizons_id, "VECTORS", stamp(lo), stamp(hi), "1 m", **kw)
+                if len(body_part) != (hi - lo) * minutes + 1 or len(craft_part) != len(body_part):
+                    sys.exit(f"{entry['id']} の細かい位置の点の数が合わない（{len(body_part)} / {len(craft_part)} / {(hi - lo) * minutes + 1}）")
+                span["step"] = round(1 / minutes, 6)
+                span["path"] = [[round(float(c[n]) / 1000, 3) for n in (2, 3, 4)] for c in body_part]
+                for k, c in enumerate(craft_part):
+                    minute_rows[round(lo + k / minutes, 4)] = [round(float(c[n]) / 1000, 3) for n in (2, 3, 4)]
+                covered.update(range(lo, hi + 1))
+        craft = sorted([row for row in craft if row[0] not in covered] + [[t, *v] for t, v in minute_rows.items()])
 
     # 途中で切り離した子機：切り離しから終わりまでの位置を、探査機と同じ間隔で取る（間引かない）。
     # from は、探査機の通し番号で数えた最初の時刻
@@ -238,32 +291,33 @@ def around(craft_id: str, horizons_id: str, conf: dict) -> None:
         if item.get("name"):
             entry["name"] = item["name"]
         probes.append(entry)
-    # 太陽の方角：中心の天体から見た太陽の向き（長さ1）を、30日おきに取る。sun.au は期間のはじめの距離（天文単位）
-    SUN_DAYS = 30
-    sun_rows = query("10", "VECTORS", start.isoformat(), stop_at, f"{SUN_DAYS} d", **kw)
-    sun_path = []
-    for c in sun_rows:
-        v = (float(c[2]), float(c[3]), float(c[4]))
-        sun_path.append([round(x / math.hypot(*v), 4) for x in v])
-    first_sun = math.hypot(*(float(sun_rows[0][n]) for n in (2, 3, 4)))
     out = {
         "id": craft_id, "center": conf["center"], "start": start.isoformat(), "end": end.isoformat(), "step_minutes": minutes,
         "unit": "1000km", "source": "NASA/JPL Horizons", "craft": craft, "bodies": bodies,
     }
-    out["sun"] = {"step_days": SUN_DAYS, "au": round(first_sun / 149597870.7, 2), "path": sun_path}
+    if not solar:
+        # 太陽の方角：中心の天体から見た太陽の向き（長さ1）を、30日おきに取る。sun.au は期間のはじめの距離（天文単位）
+        SUN_DAYS = 30
+        sun_rows = query("10", "VECTORS", start.isoformat(), stop_at, f"{SUN_DAYS} d", **kw)
+        sun_path = []
+        for c in sun_rows:
+            v = (float(c[2]), float(c[3]), float(c[4]))
+            sun_path.append([round(x / math.hypot(*v), 4) for x in v])
+        first_sun = math.hypot(*(float(sun_rows[0][n]) for n in (2, 3, 4)))
+        out["sun"] = {"step_days": SUN_DAYS, "au": round(first_sun / 149597870.7, 2), "path": sun_path}
     if radius_text:
         out["center_radius"] = round(float(radius_text.group(1)) / 1000, 1)
     if probes:
         out["probes"] = probes
     if conf.get("rings"):
         out["rings"] = [round(float(value) / 1000, 1) for value in conf["rings"]]
-    path = ROOT / "site" / "src" / "trajectories" / f"{craft_id}-around.json"
+    path = ROOT / "site" / "src" / "trajectories" / f"{craft_id}-{suffix}.json"
     path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"OK  {path.relative_to(ROOT)}（取得 {len(rows)}点 → 間引いて {len(craft)}点、衛星 {len(bodies)}個、{path.stat().st_size // 1024}KB）")
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--around-only"):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only")):
         print(__doc__)
         return 2
     craft_id = sys.argv[1]
@@ -271,6 +325,15 @@ def main() -> int:
     conf = data.get("trajectory")
     if not conf:
         sys.exit(f"{craft_id}.yaml に trajectory がない")
+    def cruise() -> None:
+        # 第1幕を立体の図にするデータ：太陽を中心に、trajectory.start〜end を第2幕と同じ形で取る
+        around(craft_id, str(conf["horizons_id"]), {**conf["cruise"], "center": "sun", "start": conf["start"], "end": conf["end"]}, suffix="cruise")
+
+    if len(sys.argv) == 3 and sys.argv[2] == "--cruise-only":
+        if not conf.get("cruise"):
+            sys.exit(f"{craft_id}.yaml に trajectory.cruise がない")
+        cruise()
+        return 0
     if len(sys.argv) == 3:  # --around-only：第2幕だけ取り直す
         if not conf.get("around"):
             sys.exit(f"{craft_id}.yaml に trajectory.around がない")
@@ -309,6 +372,8 @@ def main() -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"OK  {path.relative_to(ROOT)}（探査機 {len(craft)}点、惑星 {len(planets)}個、{path.stat().st_size // 1024}KB）")
+    if conf.get("cruise"):
+        cruise()
     if conf.get("around"):
         around(craft_id, str(conf["horizons_id"]), conf["around"])
     return 0

@@ -46,6 +46,15 @@ trajectory:
   step_days: 5
   bodies: [venus, earth, mars, jupiter, saturn]
   source: s9
+  # 立体の図にする第1幕のデータ（太陽を中心に、第2幕と同じ形で取る）。flybys の日付は events と同じ（出典 s2）
+  cruise:
+    step_minutes: 10
+    bodies: [venus, earth, mars, jupiter, saturn]
+    flybys:
+      - { body: venus, name: 1回目, date: 1998-04-26 }
+      - { body: venus, name: 2回目, date: 1999-06-24 }
+      - { body: earth, date: 1999-08-18 }
+      - { body: jupiter, date: 2000-12-30 }
   around:
     title: 土星を回った13年
     center: saturn

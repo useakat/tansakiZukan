@@ -10,21 +10,21 @@ interface Props {
   /** 図の終わりより後にも、旅の記録にできごとがあるか */
   more?: boolean;
   /** 第2幕（目的地のまわりを回る間の図）として出すとき：中心の天体の名前と、環の出典番号 */
-  around?: { center: string; ringsNo?: number; hint?: string; ending?: string };
+  around?: { center: string; ringsNo?: number; hint?: string; ending?: string; kind?: 'cruise' }; // kind: 'cruise' は、太陽を中心にした第1幕を、第2幕と同じ立体の図で出すとき
   /** 第1幕の終わりに出す、第2幕へ進むボタンの文字 */
   next?: string;
 }
 const { id, name, sourceNo, more, around, next } = Astro.props;
 const BUILD = Date.now().toString(36); // 位置のデータを取り直したあと、古いデータがブラウザに残らないようにする
 ---
-<div class="trajectory" data-src={`${withBase(`/trajectories/${id}${around ? '-around' : ''}.json`)}?v=${BUILD}`}>
+<div class="trajectory" data-src={`${withBase(`/trajectories/${id}${around ? (around.kind === 'cruise' ? '-cruise' : '-around') : ''}.json`)}?v=${BUILD}`}>
   <div class="trajectory-clock">
     <p class="trajectory-date" aria-live="off"></p>
     <p class="trajectory-elapsed"></p>
     <p class="trajectory-info" aria-live="off"><span class="trajectory-info-pass"></span><span class="trajectory-info-far"></span><span class="trajectory-info-slow"></span></p>
   </div>
   <div class="trajectory-view">
-    <canvas aria-label={around ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
+    <canvas aria-label={around && around.kind !== 'cruise' ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
@@ -40,7 +40,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <label data-set="slow" hidden><input type="checkbox" checked /><span><b>見せ場でスロー再生</b><small>イベントやフライバイの際に、スロー再生されます。</small></span></label>
     </div>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
-      <button type="button" data-view="saturn" aria-pressed="false" data-tip={`環の面の真横の遠くから、${around?.center ?? '天体'}と探査機を見る（図を横になぞると、見る方角が回る）`}>横から見る</button>
+      <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.kind === 'cruise' ? '黄道面' : '環の面'}の真横の遠くから、${around?.center ?? '天体'}と探査機を見る（図を横になぞると、見る方角が回る）`}>横から見る</button>
       <button type="button" data-view="follow" aria-pressed="true" data-tip="探査機の後ろから、追いかけて見る">探査機を追う</button>
       <button type="button" class="trajectory-swap" aria-pressed="false" aria-label="大きい画面と小窓を入れ替える" data-tip="大きい画面と小窓（探査機カメラ）を入れ替える">⇄</button>
       <button type="button" class="trajectory-corner" aria-label="小窓の場所を変える" data-name="四角の印" data-tip="小窓の場所を変える（右上 → 右下 → 左下 → 左上）"><svg viewBox="0 0 20 16" aria-hidden="true"><rect class="frame" x="1" y="1" width="18" height="14" rx="2" /><rect class="spot" x="10" y="3" width="7" height="5" rx="1" /></svg></button>
@@ -79,7 +79,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   <details class="trajectory-note">
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
-    {around
+    {around?.kind === 'cruise'
+      ? <>太陽のまわりを進む探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、黄道面（地球が太陽を回る軌道の面）の真横の遠くから見た図で、探査機の上下の位置がそのまま黄道面からの高さになります。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、太陽系を真上（北）から見た平らな図（2D）が切り替わります。道すじは、黄道面より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、黄道面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。太陽と惑星は、近づくと実際の大きさの球で描きます（遠くでは点です）。惑星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、惑星のそばを通った回を選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>
+      : around
       ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、環の面の真横の遠くから見た図で、探査機の上下の位置がそのまま環の面からの高さになります（左右は平らな図と同じ向き。図を横になぞると、見る方角が回ります）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。探査機カメラの眺めには、道すじを描きません。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
@@ -87,11 +89,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 </div>
 
 <script>
-  interface Body { name: string; color: string; fine?: { from: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
+  interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
-    timed?: boolean; center?: { name: string; color: string; radius: number; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -250,7 +252,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 天体のまわりを回る図では、前後（道すじの長さ分）でいちばん遠い距離（そのときの軌道が入る大きさ）
     const far = Array.from({ length: count }, (_, i) => Math.hypot(...pointOf(i)));
     const reach: number[] = [];
-    if (data.timed) {
+    if (data.timed && !data.center?.star) {
       const span = (data.trail ?? 0) * 1.5; // 前後90日：長い周回でも、いちばん遠い所が入る
       let from = 0, to = 0;
       for (let i = 0; i < count; i++) {
@@ -633,8 +635,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
+    const PLANE = data.plane ?? '環の面'; // 高さを測る面の呼び名（太陽を中心にした図は「黄道面」）
     const SOUTH_DASH = [7, 5], splitHalf = Boolean(data.center) && has3d; // 環の面より南の道すじの点線の刻み。面からの高さのデータがある、天体を回る図だけ分ける
-    const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
+    const BASE_3D = data.base3d ?? 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
     const SIDE_FAR = 40; // 横から見る図で、視点を置く遠さ（図に入れる半径の何倍か）
     let sideYaw = 0, sideEl = 0; // 横から見る図で、自分で回した方角と、見下ろす角度
     // 横から見る図に入れる広さ：描いている道すじ（直近1か月分）と探査機が、いまの見る向きで、左右・上下にどこまで広がるか（中心の天体から）。
@@ -698,15 +701,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
       if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
       const r = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k;
-      const rough = [r * Math.cos(angle), r * Math.sin(angle), 0];
+      const rough = [r * Math.cos(angle), r * Math.sin(angle), (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * k]; // 高さは、あれば（太陽を中心にした図の惑星）
       // 探査機がそばを通る前後は、細かく取った位置（fine。面からの高さも入る）を使う。端の1時間で、粗い位置からなめらかに移す
       const list = body.fine;
       if (!list?.length) return rough;
       let lo = 0, hi = list.length - 1;
       while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (list[mid].from <= f) lo = mid; else hi = mid - 1; }
-      const span = list[lo], t = f - span.from, end = span.path.length - 1;
+      const span = list[lo], every = span.step ?? 1, t = (f - span.from) / every, end = span.path.length - 1; // step：細かい位置の間隔（省くと 1）
       if (t < 0 || t > end) return rough;
-      const n = Math.min(end - 1, Math.floor(t)), q = t - n, pad = Math.max(1, 1 / data.step / 24);
+      const n = Math.min(end - 1, Math.floor(t)), q = t - n, pad = Math.max(1, 1 / data.step / 24) / every;
       const x = Math.max(0, Math.min(1, t / pad, (end - t) / pad)), w = x * x * (3 - 2 * x);
       return rough.map((v, c) => v + (span.path[n][c] + (span.path[n + 1][c] - span.path[n][c]) * q - v) * w);
     };
@@ -1158,8 +1161,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       };
       // 立体の図の光と影：太陽のある側を明るく、反対側を暗くする（昼と夜の境は、見る向きによって三日月や半月の形になる）。
       // 太陽の向きがない図では、左上が明るい決まった陰影
-      const lightDir = cam ? sunAt(at) : undefined;
+      // 太陽を中心にした図では、太陽は図のまんなかにあるので、天体ごとに「天体から太陽への向き」を使う
+      const sunOf = (where: number[]) => (data.center?.star ? (Math.hypot(where[0], where[1], where[2] ?? 0) > 0 ? unit([-where[0], -where[1], -(where[2] ?? 0)]) : undefined) : sunAt(at));
+      const lightDir = cam ? (data.center?.star ? [1, 0, 0] : sunAt(at)) : undefined; // 太陽を中心にした図では、あるかどうかの印（向きは sunOf で天体ごとに求める）
       const shadeBall = (x: number, y: number, r: number, where: number[], soft: number) => {
+        const lightDir = cam ? sunOf(where) : undefined;
         if (!cam || !lightDir) {
           const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
           shade.addColorStop(0, `rgba(255,255,255,${soft})`); shade.addColorStop(0.55, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(20, 15, 15, 0.6)');
@@ -1195,6 +1201,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           // 地図を貼り、立体の図では光と影を重ねる
           wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0]);
           if (mode3d) shadeBall(bx, by, r, [0, 0, 0], 0.28);
+          return;
+        }
+        if (data.center.star) {
+          // 太陽：自分で光る球（近くでは実際の大きさ、遠くでは小さな光る点）
+          const sr = Math.max(5 * ratio, data.center.radius * scale);
+          ctx.save();
+          ctx.fillStyle = '#ffd866'; ctx.shadowColor = '#ffd866'; ctx.shadowBlur = Math.max(14 * ratio, sr * 0.5);
+          ctx.beginPath(); ctx.arc(bx, by, sr, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          const core = ctx.createRadialGradient(bx, by, 0, bx, by, sr);
+          core.addColorStop(0, '#fffbe6'); core.addColorStop(0.7, '#ffe08a'); core.addColorStop(1, '#ffc94a');
+          ctx.fillStyle = core; ctx.beginPath(); ctx.arc(bx, by, sr, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
           return;
         }
         if (mode3d) {
@@ -1539,7 +1558,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           }
           if (showNames && !pip) {
             const km = Math.abs(z) * (data.unitKm ?? 1);
-            const text = `環の面から ${z > 0 ? '+' : '−'}${km >= 1e4 ? `${Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`}`;
+            const text = `${PLANE}から ${z > 0 ? '+' : '−'}${km >= 1e8 ? `${Math.round(km / 1e6) / 100}億km` : km >= 1e6 ? `${Math.round(km / 1e4)}万km` : km >= 1e4 ? `${Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`}`;
             ctx.globalAlpha = 1; ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
             const tw = ctx.measureText(text).width, edgeY = 24 * ratio; // 足もとが図の外でも、数字は図の中に出す
             const tx = Math.max(tw + 10 * ratio, (craftQ[0] + foot[0]) / 2 - 8 * ratio), ty = Math.max(edgeY, Math.min(h - edgeY, (craftQ[1] + foot[1]) / 2));
@@ -1611,7 +1630,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const least = leastOf(pass);
         const reached = at >= least.t;
         const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
-        const highText = high === undefined || high > 1e5 || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
+        const highText = high === undefined || high > (data.center?.star ? 5e7 : 1e5) || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
         const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
         const text = `${pass.name}フライバイ${pass.code ? ` ${pass.code}` : ''}${least.kind ? `（${least.kind}）` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
         inset = pane ? pane.m + 10 * ratio : 12 * ratio;
@@ -1664,7 +1683,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const base = ctx.textBaseline;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.lineWidth = 2 * ratio;
         let x = lx;
-        for (const [dash, text] of [[false, '環の面より北（＋）'], [true, '南（－）']] as const) {
+        for (const [dash, text] of [[false, `${PLANE}より北（＋）`], [true, '南（－）']] as const) {
           ctx.strokeStyle = accent; ctx.setLineDash(dash ? [5 * ratio, 3 * ratio] : []); ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + 18 * ratio, ly); ctx.stroke(); ctx.setLineDash([]);
           ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(text, x + 23 * ratio, ly);
           x += 23 * ratio + ctx.measureText(text).width + 12 * ratio;
