@@ -75,7 +75,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじの色は、環の面（{around.center}の赤道面）より北にいるあいだと、南にいるあいだで分けています。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -601,7 +601,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return { fwd, right: rideRight, up: cross(rideRight, fwd) };
     };
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
-    const SOUTH = '#3fc6b4', splitHalf = Boolean(data.center) && has3d; // 環の面より南の道すじの色。面からの高さのデータがある、天体を回る図だけ色を分ける
+    const SOUTH_DASH = [7, 5], splitHalf = Boolean(data.center) && has3d; // 環の面より南の道すじの点線の刻み。面からの高さのデータがある、天体を回る図だけ分ける
     const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
     let saturnLook = [1, 0, 0]; // 中心の天体から見る方角（探査機が真上にいる間は、前の方角のまま）
     const camera = (lookAt?: number[]) => {
@@ -828,6 +828,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         let down = false, prev: number[] | undefined;
         let last3: number[] | undefined;
         let zNow = 0; // いま足している点の、面からの高さ
+        let tail: number[] | undefined; // 点線で、直前に描いた線の終わり
         // 面を横切る区間には、横切る所の点を足す（北と南の線を、そこでちょうど分ける）
         const add = (p: number[]) => {
           const za = last3?.[2] ?? 0, zb = p[2] ?? 0;
@@ -852,8 +853,24 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const step = (q: number[]) => {
           if (q[3]) { down = false; prev = undefined; return; }
           const ok = (side === 0 || (side === 1) === q[2] > origin[2]) && (half === 0 || zNow === 0 || half > 0 === zNow > 0);
-          if (ok) { if (!down) { const s0 = half && zNow === 0 ? q : prev ?? q; ctx.moveTo(s0[0], s0[1]); down = true; } if (prev || down) ctx.lineTo(q[0], q[1]); }
-          else down = false;
+          if (ok && half < 0) {
+            // 南の分は点線。画面の中に入る分だけを描く（画面の外へ長くのびる線は、点線を刻むのに時間がかかるため）
+            const a = down ? prev! : half && zNow === 0 ? q : prev ?? q, pad = 20 * ratio;
+            let t0 = 0, t1 = 1, seen = true;
+            for (let c = 0; c < 2 && seen; c++) {
+              const d = q[c] - a[c], lo = -pad, hi = (c ? h : w) + pad;
+              if (Math.abs(d) < 1e-9) { if (a[c] < lo || a[c] > hi) seen = false; continue; }
+              const ta = (lo - a[c]) / d, tb = (hi - a[c]) / d;
+              t0 = Math.max(t0, Math.min(ta, tb)); t1 = Math.min(t1, Math.max(ta, tb));
+            }
+            if (seen && t0 < t1) {
+              const from = [a[0] + (q[0] - a[0]) * t0, a[1] + (q[1] - a[1]) * t0], to = [a[0] + (q[0] - a[0]) * t1, a[1] + (q[1] - a[1]) * t1];
+              if (!tail || Math.abs(tail[0] - from[0]) + Math.abs(tail[1] - from[1]) > 0.01) ctx.moveTo(from[0], from[1]);
+              ctx.lineTo(to[0], to[1]); tail = to;
+            } else tail = undefined;
+            down = true;
+          } else if (ok) { if (!down) { const s0 = half && zNow === 0 ? q : prev ?? q; ctx.moveTo(s0[0], s0[1]); down = true; } if (prev || down) ctx.lineTo(q[0], q[1]); }
+          else { down = false; tail = undefined; }
           prev = q;
         };
         add(craftPos(from));
@@ -1007,11 +1024,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           // 立体の図は線が重なって見づらいので、直近1か月分だけ
           const old = Math.max(0, at - span * (mode3d ? 0.5 : 1.5));
           const recent = mode3d ? old : close ? Math.max(data.closeup!.from, old) : Math.max(0, at - span);
-          // 天体を回る図：環の面より北の道すじはいつもの色、南の道すじは別の色（SOUTH）で描く
+          // 天体を回る図：環の面より北の道すじは実線、南の道すじは同じ色の点線で描く
           const line = (color: string, tone: string, from: number, to: number) => {
             if (!splitHalf) { ctx.strokeStyle = color + tone; trail(from, to); return; }
             half = 1; ctx.strokeStyle = color + tone; trail(from, to);
-            half = -1; ctx.strokeStyle = SOUTH + tone; trail(from, to);
+            half = -1; ctx.setLineDash(SOUTH_DASH.map((n) => n * ratio)); trail(from, to); ctx.setLineDash([]);
             half = 0;
           };
           if (recent > old) { ctx.lineWidth = 1 * ratio; line(accent, close ? '30' : '78', old, recent); }
@@ -1415,7 +1432,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const c3 = craftPos(at), z = c3[2] ?? 0, foot = px([c3[0], c3[1], 0]);
         if (!foot[3] && Math.abs(z) * (data.unitKm ?? 1) >= 100) {
           ctx.save();
-          const tone = z > 0 ? accent : SOUTH;
+          const tone = accent;
           ctx.strokeStyle = tone; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.2 * ratio;
           ctx.setLineDash([2 * ratio, 3 * ratio]);
           ctx.beginPath(); ctx.moveTo(craftQ[0], craftQ[1]); ctx.lineTo(foot[0], foot[1]); ctx.stroke();
@@ -1430,7 +1447,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           }
           if (showNames && !pip) {
             const km = Math.abs(z) * (data.unitKm ?? 1);
-            const text = `環の面の${z > 0 ? '北' : '南'}へ ${km >= 1e4 ? `${Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`}`;
+            const text = `環の面から ${z > 0 ? '+' : '−'}${km >= 1e4 ? `${Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`}`;
             ctx.globalAlpha = 1; ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
             const tw = ctx.measureText(text).width, edgeY = 24 * ratio; // 足もとが図の外でも、数字は図の中に出す
             const tx = Math.max(tw + 10 * ratio, (craftQ[0] + foot[0]) / 2 - 8 * ratio), ty = Math.max(edgeY, Math.min(h - edgeY, (craftQ[1] + foot[1]) / 2));
@@ -1571,8 +1588,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const base = ctx.textBaseline;
         ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.lineWidth = 2 * ratio;
         let x = lx;
-        for (const [color, text] of [[accent, '環の面より北'], [SOUTH, '南']]) {
-          ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + 18 * ratio, ly); ctx.stroke();
+        for (const [dash, text] of [[false, '環の面より北（＋）'], [true, '南（－）']] as const) {
+          ctx.strokeStyle = accent; ctx.setLineDash(dash ? [5 * ratio, 3 * ratio] : []); ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + 18 * ratio, ly); ctx.stroke(); ctx.setLineDash([]);
           ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(text, x + 23 * ratio, ly);
           x += 23 * ratio + ctx.measureText(text).width + 12 * ratio;
         }
