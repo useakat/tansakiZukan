@@ -40,7 +40,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <label data-set="slow" hidden><input type="checkbox" checked /><span><b>見せ場でスロー再生</b><small>イベントやフライバイの際に、スロー再生されます。</small></span></label>
     </div>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
-      <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.center ?? '天体'}のまんなかから、探査機を見る`}>{around?.center ?? '天体'}の視点</button>
+      <button type="button" data-view="saturn" aria-pressed="false" data-tip={`環の面の真横の遠くから、${around?.center ?? '天体'}と探査機を見る（図を横になぞると、見る方角が回る）`}>横から見る</button>
       <button type="button" data-view="follow" aria-pressed="true" data-tip="探査機の後ろから、追いかけて見る">探査機を追う</button>
       <button type="button" class="trajectory-swap" aria-pressed="false" aria-label="大きい画面と小窓を入れ替える" data-tip="大きい画面と小窓（探査機カメラ）を入れ替える">⇄</button>
       <button type="button" class="trajectory-corner" aria-label="小窓の場所を変える" data-name="四角の印" data-tip="小窓の場所を変える（右上 → 右下 → 左下 → 左上）"><svg viewBox="0 0 20 16" aria-hidden="true"><rect class="frame" x="1" y="1" width="18" height="14" rx="2" /><rect class="spot" x="10" y="3" width="7" height="5" rx="1" /></svg></button>
@@ -80,7 +80,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。探査機カメラの眺めには、道すじを描きません。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、環の面の真横の遠くから見た図で、探査機の上下の位置がそのまま環の面からの高さになります（左右は平らな図と同じ向き。図を横になぞると、見る方角が回ります）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。探査機カメラの眺めには、道すじを描きません。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -635,15 +635,18 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const RIDE_FOV = 1.0; // 探査機カメラの視野（ラジアン）
     const SOUTH_DASH = [7, 5], splitHalf = Boolean(data.center) && has3d; // 環の面より南の道すじの点線の刻み。面からの高さのデータがある、天体を回る図だけ分ける
     const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
-    let saturnLook = [1, 0, 0]; // 中心の天体から見る方角（探査機が真上にいる間は、前の方角のまま）
+    const SIDE_FAR = 40; // 横から見る図で、視点を置く遠さ（図に入れる半径の何倍か）
+    let sideYaw = 0, sideEl = 0; // 横から見る図で、自分で回した方角と、見下ろす角度
     const camera = (lookAt?: number[]) => {
       const here = craftPos(at);
       if (viewMode === 'saturn') {
-        // 中心の天体からの視点：天体のまんなかから、探査機のいる方角を水平に見る。
-        // 上下の向きは北を上に固定するので、環の面（衛星の軌道の面）はいつも画面のまんなかを水平に通る。探査機は上下に動く
-        if (Math.hypot(here[0], here[1]) > 1e-6) saturnLook = unit([here[0], here[1], 0]);
-        const fwd = saturnLook, right = unit(cross(fwd, [0, 0, 1]));
-        return { pos: [0, 0, 0], fwd, right, up: cross(right, fwd), near: data.center?.radius ?? 1, back: Math.hypot(...here) };
+        // 横から見る：環の面の真横の遠くから、中心の天体をまんなかに見る（平らな図を、下のふちの側から見た向き。左右は平らな図と同じ）。
+        // 北が上で、環の面は画面のまんなかを水平に通る。探査機の上下の位置が、そのまま環の面からの高さになる。
+        // 遠く（図に入れる半径の SIDE_FAR 倍）から望遠で見るので、奥行きによる大きさの差はほとんど出ない。
+        // 図を横になぞると見る方角が回り、マウスで縦に引くと少し見下ろせる
+        const dist = view * SIDE_FAR, ce = Math.cos(sideEl), se = Math.sin(sideEl);
+        const fwd = [-Math.sin(sideYaw) * ce, Math.cos(sideYaw) * ce, -se], right = unit(cross(fwd, [0, 0, 1]));
+        return { pos: fwd.map((x) => -x * dist), fwd, right, up: cross(right, fwd), near: dist * 0.05, back: view * 0.24 * zoom3d };
       }
       if (viewMode === 'ride') { const b = rideBasis(); return { pos: here, ...b, near: (data.center?.radius ?? 1) * 0.002, back: 0 }; }
       const ride = false;
@@ -723,7 +726,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // このあいだも、進み方やカメラの向きは「立体の図・探査機を追う」のまま（mode3d と viewMode は、描くあいだだけ切り替える）
     type Pane = 'follow' | 'ride' | 'saturn' | 'flat';
     const panes: Pane[] = ['follow', 'ride', 'saturn', 'flat'];
-    const PANE_NAMES: Record<Pane, string> = { follow: '探査機を追う', ride: '探査機カメラ', saturn: `${data.center?.name ?? '天体'}の視点`, flat: '2D' };
+    const PANE_NAMES: Record<Pane, string> = { follow: '探査機を追う', ride: '探査機カメラ', saturn: '横から見る', flat: '2D' };
     let many = false, manyHidden = false, paintFlat = false;
     let syncMany = () => {}, syncViews = () => {};
     const manyCanvases = [0, 1, 2].map(() => document.createElement('canvas'));
@@ -858,7 +861,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       ctx.textAlign = 'left';
       const cx = w / 2, cy = h / 2;
-      const focal = ((Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2) / (mode3d && viewMode === 'saturn' ? zoom3d : 1)) * (mode3d && viewMode === 'ride' ? rideZoom : 1); // 中心の天体からの視点では、縮尺ボタンは望遠の倍率
+      // 横から見る図：図に入れる半径（平らな図と同じ）が、窓の短い辺の半分に入る倍率。縮尺ボタンで変えられる
+      const focal = mode3d && viewMode === 'saturn' ? ((Math.min(w, h) / 2) * SIDE_FAR) / zoom3d
+        : ((Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2)) * (mode3d && viewMode === 'ride' ? rideZoom : 1);
       const cam = mode3d ? camera() : undefined;
       const shift = [panX, panY]; // 平らな図を引いて動かした分（大きい画面でも、小窓でも同じ）
       const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -2000,7 +2005,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         viewMode = button.dataset.view as typeof viewMode;
         for (const other of viewsBox!.querySelectorAll('button[data-view]')) other.setAttribute('aria-pressed', String(other === button));
         syncViews();
-        camYaw = 0; aimCamera(1);
+        camYaw = 0; sideYaw = 0; sideEl = 0; aimCamera(1);
         show(); kick();
       });
     }
@@ -2139,6 +2144,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       canvas.addEventListener('pointerdown', (event) => { if (mode3d && !flatBigNow() && !drag) { grab = { x: event.clientX, y: event.clientY }; press = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); } });
       canvas.addEventListener('pointermove', (event) => {
         if (!grab) return;
+        // 横から見る図が大きい画面のときは、その図の見る方角を回す（マウスで縦に引くと、少し見下ろす・見上げる）
+        if (many ? panes[0] === 'saturn' : viewMode === 'saturn') {
+          sideYaw -= (event.clientX - grab.x) * 0.008;
+          if (event.pointerType === 'mouse') sideEl = Math.max(-0.6, Math.min(0.6, sideEl + (event.clientY - grab.y) * 0.004));
+          grab = { x: event.clientX, y: event.clientY };
+          show();
+          return;
+        }
         camYaw -= (event.clientX - grab.x) * 0.008;
         // 縦になぞるのは、指ではページを動かす操作にゆずる。マウスなら見下ろす角度を変える
         if (event.pointerType === 'mouse') camEl = Math.max(0, Math.min(2, camEl + (event.clientY - grab.y) * 0.006));
