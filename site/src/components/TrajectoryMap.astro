@@ -75,7 +75,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじの色は、環の面（{around.center}の赤道面）より北にいるあいだと、南にいるあいだで分けています。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじの色は、環の面（{around.center}の赤道面）より北にいるあいだと、南にいるあいだで分けています。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -1410,6 +1410,36 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.arc(sx, sy, craftDot, 0, Math.PI * 2); ctx.fill();
       }
       ctx.shadowBlur = 0;
+      // 環の面からの高さ：探査機から環の面へまっすぐ下ろした線と、面の上の足もとの輪、高さの数字（立体の図の、探査機を外から見る視点）
+      if (cam && splitHalf && viewMode !== 'ride' && !outside && !craftBehind && !craftQ[3]) {
+        const c3 = craftPos(at), z = c3[2] ?? 0, foot = px([c3[0], c3[1], 0]);
+        if (!foot[3] && Math.abs(z) * (data.unitKm ?? 1) >= 100) {
+          ctx.save();
+          const tone = z > 0 ? accent : SOUTH;
+          ctx.strokeStyle = tone; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.2 * ratio;
+          ctx.setLineDash([2 * ratio, 3 * ratio]);
+          ctx.beginPath(); ctx.moveTo(craftQ[0], craftQ[1]); ctx.lineTo(foot[0], foot[1]); ctx.stroke();
+          ctx.setLineDash([]);
+          if (!behindBall(foot)) {
+            // 足もとの輪は、環の面に寝かせた円（図の上で半径 6px ほどになる大きさ）
+            const r = (6 * ratio * foot[2]) / focal;
+            ctx.beginPath();
+            for (let n = 0; n <= 24; n++) { const a = (n / 24) * Math.PI * 2, q = px([c3[0] + r * Math.cos(a), c3[1] + r * Math.sin(a), 0]); if (q[3]) break; if (n) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+            ctx.stroke();
+            ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(foot[0], foot[1], 1.6 * ratio, 0, Math.PI * 2); ctx.fill();
+          }
+          if (showNames && !pip) {
+            const km = Math.abs(z) * (data.unitKm ?? 1);
+            const text = `環の面の${z > 0 ? '北' : '南'}へ ${km >= 1e4 ? `${Math.round(km / 1e3) / 10}万km` : `${Math.round(km / 100) * 100}km`}`;
+            ctx.globalAlpha = 1; ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+            const tw = ctx.measureText(text).width, edgeY = 24 * ratio; // 足もとが図の外でも、数字は図の中に出す
+            const tx = Math.max(tw + 10 * ratio, (craftQ[0] + foot[0]) / 2 - 8 * ratio), ty = Math.max(edgeY, Math.min(h - edgeY, (craftQ[1] + foot[1]) / 2));
+            ctx.fillStyle = 'rgba(8, 12, 28, 0.6)'; ctx.fillRect(tx - tw - 4 * ratio, ty - 8 * ratio, tw + 8 * ratio, 16 * ratio);
+            ctx.fillStyle = tone; ctx.fillText(text, tx, ty);
+          }
+          ctx.restore();
+        }
+      }
       // 切り離した子機の印と名前（探査機の絵に隠れないよう、絵の上に、名前は下側に出す）
       const alphaWas = ctx.globalAlpha;
       ctx.globalAlpha = 1;
