@@ -742,10 +742,10 @@ html.full-open { overflow: hidden; }
 .trajectory-clock select { display: none; }
 @media (max-width: 760px) {
   .trajectory-clock, .trajectory.is-full .trajectory-clock { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; column-gap: 8px; align-items: center; align-content: center; min-height: 4rem; }
-  .trajectory-date, .trajectory.is-full .trajectory-date { position: static; grid-column: 1 / span 2; grid-row: 1; }
-  .trajectory-elapsed, .trajectory.is-full .trajectory-elapsed { position: static; grid-column: 1; grid-row: 2; }
+  .trajectory-date, .trajectory.is-full .trajectory-date { position: static; grid-column: 1; grid-row: 1; white-space: nowrap; }
+  .trajectory-elapsed, .trajectory.is-full .trajectory-elapsed { position: static; grid-column: 1 / span 2; grid-row: 2; }
   .trajectory-info, .trajectory.is-full .trajectory-info { position: static; grid-column: 3; grid-row: 1 / span 2; }
-  .trajectory-clock select { display: block; grid-column: 2; grid-row: 2; justify-self: start; min-width: 0; max-width: 100%; pointer-events: auto; font: inherit; font-size: 0.74rem; color: var(--text); background: rgba(16, 23, 48, 0.9); border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px; cursor: pointer; }
+  .trajectory-clock select { display: block; width: 10.5em; grid-column: 2; grid-row: 1; justify-self: start; min-width: 0; max-width: 100%; pointer-events: auto; font: inherit; font-size: 0.74rem; color: var(--text); background: rgba(16, 23, 48, 0.9); border: 1px solid var(--line); border-radius: 8px; padding: 3px 22px 3px 8px; cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23e8ecff'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; background-size: 9px 6px; }
   .trajectory-clock.has-info select { display: none; }
   .trajectory.is-full .trajectory-clock { position: absolute; left: 14px; right: 12px; top: 8px; z-index: 2; margin: 0; pointer-events: none; text-shadow: 0 1px 3px #05070f; }
   .trajectory.is-full .trajectory-events { display: none; }
@@ -757,3 +757,5 @@ html.full-open { overflow: hidden; }
   .trajectory-views button { font-size: 0.68rem; padding: 7px 6px; }
   .trajectory-views .trajectory-3d span { padding: 7px 5px; }
 }
+/* スマホでも、「？」は操作の列のいちばん右に置く */
+@media (max-width: 760px) { .trajectory-help { order: 9; margin-left: 0; } }
