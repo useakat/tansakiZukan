@@ -1514,6 +1514,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       } else if (!craftBehind) {
         // 探査機は点で描く（絵にすると、まわりの天体との大きさの比を取りちがえやすい）
         ctx.arc(sx, sy, craftDot, 0, Math.PI * 2); ctx.fill();
+        // 点のまわりに、道すじと同じ色の輪を付ける（衛星の点と、形と色で見分けられるように。名前の出ない小窓でも）
+        ctx.shadowBlur = 0; ctx.strokeStyle = accent; ctx.lineWidth = (pip ? 1.4 : 1.8) * ratio;
+        ctx.beginPath(); ctx.arc(sx, sy, craftDot + (pip ? 2.8 : 3.6) * ratio, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.shadowBlur = 0;
       // 環の面からの高さ：探査機から環の面へまっすぐ下ろした線と、面の上の足もとの輪、高さの数字（立体の図の、探査機を外から見る視点）
