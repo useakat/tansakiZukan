@@ -33,6 +33,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20l-6.5-6.5M13.5 19v-5.5H19M4 4l6.5 6.5M10.500 5v5.5H5" /></svg>
     </button>
     <div class="trajectory-guide" hidden><p>ボタンの説明<button type="button" aria-label="説明をしまう">×</button></p><dl></dl></div>
+    <div class="trajectory-setup" role="group" aria-label="表示の設定" hidden>
+      <p>表示の設定<button type="button" aria-label="設定をしまう">×</button></p>
+      <label data-set="names"><input type="checkbox" checked /><span><b>名前を出す</b><small>天体や探査機の名前などを図に出します。</small></span></label>
+      <label data-set="photos" hidden><input type="checkbox" checked /><span><b>写真を出す</b><small>撮影した所で止まり、写真を出します。</small></span></label>
+      <label data-set="slow" hidden><input type="checkbox" checked /><span><b>見せ場でスロー再生</b><small>衛星のそばなどで、ゆっくり進みます。</small></span></label>
+    </div>
     <div class="trajectory-views" role="group" aria-label="視点" hidden>
       <button type="button" data-view="saturn" aria-pressed="false" data-tip={`${around?.center ?? '天体'}のまんなかから、探査機を見る`}>{around?.center ?? '天体'}の視点</button>
       <button type="button" data-view="follow" aria-pressed="true" data-tip="探査機の後ろから、追いかけて見る">探査機を追う</button>
@@ -60,8 +66,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <button type="button" data-zoom="out" aria-label="広い範囲を見る" data-tip="引いて、広い範囲を見る">－</button>
       <button type="button" data-zoom="in" aria-label="拡大する" data-tip="寄って、大きく見る">＋</button>
       <button type="button" data-zoom="auto" aria-pressed="true" data-tip="縮尺をおまかせに戻す">自動</button>
-      <button type="button" class="trajectory-names" aria-pressed="true" aria-label="名前の表示を切り替える" data-tip="天体や探査機の名前を出す／消す">名前</button>
-      <button type="button" class="trajectory-photos" aria-pressed="true" aria-label="写真の表示を切り替える" data-tip="撮影した所で写真を出す／出さない" hidden>写真</button>
+      <button type="button" class="trajectory-settings" aria-pressed="false" aria-label="表示の設定" data-name="歯車" data-tip="表示の設定（名前・写真・スロー再生）を出す／しまう"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="teeth" cx="12" cy="12" r="8" /><circle class="ring" cx="12" cy="12" r="5.6" /></svg></button>
       <button type="button" class="trajectory-3d" aria-pressed="false" aria-label="立体の図（3D）に切り替える" data-name="2D｜3D" data-tip="平らな図（2D）と立体の図（3D）を切り替える。色のついているほうが、いまの図" hidden><span>2D</span><span>3D</span></button>
     </div>
   </div>
@@ -75,7 +80,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません（{around.center}のすぐそばを回りこむ所だけは、カメラが追えるように、外しても遅くなります）。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -199,6 +204,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     const photoBox = root.querySelector<HTMLElement>('.trajectory-photo')!;
     let showPhotos = true, photosLoaded = false, pausePhoto = false;
+    let wantSlow = true; // 見せ場でスロー再生にするか（表示の設定で選ぶ）
+    const slowUse = () => wantSlow || tourDev; // 開発者モードでは、つねにスロー
     photoBox.addEventListener('click', () => setPlaying(true));
     const photoUrl = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
     const endHold = () => { holdUntil = 0; holdEvent = undefined; spinning = false; shoot = undefined; rideZoom = 1; banner.hidden = true; photoBox.hidden = true; };
@@ -256,7 +263,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // その中では、いちばん近づく時刻へ向けてだんだん遅くし（入口の 1/6 まで）、過ぎたらだんだん速くする
     const pace = (f: number) => {
       // いちばん近づいたあとは、ここでは遅くしない（元の速さへは easedPace が RETURN_SECONDS 秒かけて戻す）
-      const near = data.slows?.find((s) => f >= s.from && f <= s.mid);
+      const near = slowUse() ? data.slows?.find((s) => f >= s.from && f <= s.mid) : undefined;
       if (near) {
         // 範囲に入ってから、いちばん近づくまでを、×1 で APPROACH 秒かける。だんだん遅くして、いちばん近い所で入口の 1/6 の速さ。
         // 速さを 最小×(1+5x²) とすると、かかる時間は 長さ×0.5135÷最小
@@ -265,7 +272,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         return ((half * 0.5135) / (seconds * (mode3d ? BASE_3D : 1))) * (1 + 5 * x * x);
       }
       let factor = 1;
-      for (const { at: t, slow } of slows) {
+      for (const { at: t, slow } of slowUse() ? slows : []) {
         const x = Math.abs(f - t) / slow!.span;
         if (f > t) continue; // ゆっくりにするのは、できごとの前だけ（過ぎたあとは easedPace が戻す）
         if (x < 1) factor = Math.min(factor, slow!.min + (1 - slow!.min) * x * x);
@@ -281,7 +288,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
       if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
       // くぐる前後（SPIN_SPAN のあいだ）は、探査機カメラが1周する。時刻は止めず、1周しおわるまでにそこを抜けてしまわない速さまで遅くする
-      if (mode3d && spinAt !== undefined && Math.abs(f - spinAt) <= SPIN_SPAN / 2) rate = Math.min(rate, SPIN_SPAN / SPIN_SECONDS / (speed * BASE_3D));
+      if (mode3d && slowUse() && spinAt !== undefined && Math.abs(f - spinAt) <= SPIN_SPAN / 2) rate = Math.min(rate, SPIN_SPAN / SPIN_SECONDS / (speed * BASE_3D));
       return rate;
     };
     // 実際に進める速さ。遅くなるほうは pace のとおり。速くなるほうは、いちばん遅かった速さからふだんの速さまで、
@@ -581,7 +588,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const side = unit(ridePerp.map((x, i) => x - camF[i] * e));
       // 環のすきまをくぐる前後に、機体が進む向きを軸にぐるりと1周する（時刻は止めない。まんなかで、くぐる）：
       // 探査機カメラに、天体 → 環 → 天体の順に映り、そのあいだを通っているのが分かる
-      if (spinAt !== undefined && Math.abs(at - spinAt) < SPIN_SPAN / 2) {
+      if (slowUse() && spinAt !== undefined && Math.abs(at - spinAt) < SPIN_SPAN / 2) { // スロー再生をしないときは、回らない（回りきる前に通りすぎるため）
         const p = Math.max(0, Math.min(1, (at - spinAt) / SPIN_SPAN + 0.5)), angle = 2 * Math.PI * (p * p * (3 - 2 * p));
         const other = cross(camF, side);
         return unit(side.map((x, n) => x * Math.cos(angle) - other[n] * Math.sin(angle))); // 回す向きは、進む向きを軸に左ねじの向き
@@ -1769,7 +1776,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       } else if (playing) {
         const before = at;
         at = Math.max(0, Math.min(last, at + easedPace(dt) * speed * (mode3d ? BASE_3D : 1) * dt));
-        const gate = data.slows?.find((s) => s.from > before && s.from < at); // 衛星のすぐそばの時間帯は、飛びこえずに入口で止める
+        const gate = slowUse() ? data.slows?.find((s) => s.from > before && s.from < at) : undefined; // 衛星のすぐそばの時間帯は、飛びこえずに入口で止める
         if (gate) at = gate.from;
         if (mode3d) aimCamera(Math.min(1, dt * 3));
         const passed = data.flybys?.findIndex((t) => t > before && t <= at) ?? -1;
@@ -1868,7 +1875,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         setPlaying(false); endHold();
         const delta = pace(Math.max(0, at - (dir < 0 ? 1e-3 : 0))) * SPEED_UNIT * (mode3d ? BASE_3D * 0.5 : 0.2);
         const next = Math.max(0, Math.min(last, at + dir * delta));
-        const gate = dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
+        const gate = !slowUse() ? undefined : dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
         at = gate ?? next; paceNow = undefined; endedAt = -1e9; aimCamera(1); show(); kick();
       });
     }
@@ -1968,10 +1975,29 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       });
     }
     // 名前の表示を消す・出す
-    const photosButton = root.querySelector<HTMLButtonElement>('.trajectory-photos');
-    if (photosButton && data.photos?.length) {
-      photosButton.hidden = false;
-      photosButton.addEventListener('click', () => { showPhotos = !showPhotos; photosButton.setAttribute('aria-pressed', String(showPhotos)); if (!showPhotos) photoBox.hidden = true; });
+    // 表示の設定（歯車）：名前・写真・スロー再生を、チェックで選ぶ。選んだ内容はブラウザが覚える
+    {
+      const gear = root.querySelector<HTMLButtonElement>('.trajectory-settings'), setup = root.querySelector<HTMLElement>('.trajectory-setup');
+      const setSetup = (on: boolean) => { if (setup) setup.hidden = !on; gear?.setAttribute('aria-pressed', String(on)); };
+      gear?.addEventListener('click', () => setSetup(Boolean(setup?.hidden)));
+      setup?.querySelector('p button')?.addEventListener('click', () => setSetup(false));
+      const wire = (key: string, usable: boolean, apply: (on: boolean) => void) => {
+        const row = setup?.querySelector<HTMLElement>(`[data-set="${key}"]`), box = row?.querySelector('input');
+        if (!row || !box || !usable) return;
+        row.hidden = false;
+        try { if (localStorage.getItem(`trajectory-set-${key}`) === '0') box.checked = false; } catch { /* 覚えられない環境では、毎回はじめの設定になるだけ */ }
+        if (!box.checked) apply(false);
+        box.addEventListener('change', () => {
+          apply(box.checked);
+          try { localStorage.setItem(`trajectory-set-${key}`, box.checked ? '1' : '0'); } catch { /* 覚えられなくても、そのまま使える */ }
+          show(); kick();
+        });
+      };
+      wire('names', true, (on) => { showNames = on; });
+      wire('photos', Boolean(data.photos?.length), (on) => { showPhotos = on; if (!on) photoBox.hidden = true; });
+      wire('slow', Boolean(data.slows?.length || slows.length), (on) => { wantSlow = on; });
+    }
+    if (data.photos?.length) {
       // 写真の出典を、注記に足す
       const credit = document.createElement('span');
       credit.append('途中で出る写真：');
@@ -1995,8 +2021,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     fullButton?.addEventListener('click', () => setFull(!root.classList.contains('is-full')));
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && root.classList.contains('is-full')) setFull(false); });
-    const namesButton = root.querySelector<HTMLButtonElement>('.trajectory-names');
-    namesButton?.addEventListener('click', () => { showNames = !showNames; namesButton.setAttribute('aria-pressed', String(showNames)); show(); kick(); });
     // 操作のボタンにマウスを乗せると（キーボードで選んだときも）、説明を出す。指でさわる画面では出さない
     {
       const tip = document.createElement('span');

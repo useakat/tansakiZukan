@@ -762,3 +762,18 @@ html.full-open { overflow: hidden; }
 }
 /* スマホでも、「？」は操作の列のいちばん右に置く */
 @media (max-width: 760px) { .trajectory-help { order: 9; margin-left: 0; } }
+/* 表示の設定（歯車のボタンで出す。名前・写真・スロー再生） */
+.trajectory-zoom button.trajectory-settings { padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; }
+.trajectory-settings svg { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; }
+.trajectory-settings .teeth { stroke-width: 3.4; stroke-dasharray: 3.14 3.14; }
+.trajectory-settings .ring { stroke-width: 2.4; }
+.trajectory-setup { position: absolute; right: 8px; bottom: 8px; z-index: 7; width: min(330px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow-y: auto; box-sizing: border-box; padding: 8px 14px 10px; border-radius: 10px; background: rgba(8, 12, 28, 0.95); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; font-size: 0.82rem; line-height: 1.45; }
+.trajectory-setup[hidden], .trajectory-setup label[hidden] { display: none; }
+.trajectory-setup p { display: flex; justify-content: space-between; align-items: center; margin: 0 0 4px; font-weight: 700; }
+.trajectory-setup p button { font: inherit; color: #fff; background: none; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; width: 30px; height: 30px; cursor: pointer; }
+.trajectory-setup label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; }
+.trajectory-setup input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--type); }
+.trajectory-setup b { display: block; }
+.trajectory-setup small { display: block; font-size: 0.74rem; color: rgba(255, 255, 255, 0.72); }
+.trajectory.is-full .trajectory-setup { bottom: 64px; max-height: calc(100% - 80px); }
+@media (max-width: 760px) { .trajectory.is-full .trajectory-setup { bottom: 150px; max-height: calc(100% - 170px); } }
