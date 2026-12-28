@@ -637,16 +637,38 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const BASE_3D = 0.03; // 立体の図は、向きの変わりを追えるよう、平らな図の 0.03 倍の進み方を ×1 とする
     const SIDE_FAR = 40; // 横から見る図で、視点を置く遠さ（図に入れる半径の何倍か）
     let sideYaw = 0, sideEl = 0; // 横から見る図で、自分で回した方角と、見下ろす角度
+    // 横から見る図に入れる広さ：描いている道すじ（直近1か月分）と探査機が、いまの見る向きで、左右・上下にどこまで広がるか（中心の天体から）。
+    // 窓の形に合わせて、これがちょうど入る倍率にする。時刻が進むあいだは、なめらかに変える（つまみなどで大きく動いたら、すぐ合わせる）
+    let sideHalf: number[] | undefined, sideAt = 0, sideSeen = 0;
+    const sideDirs = () => {
+      const ce = Math.cos(sideEl), se = Math.sin(sideEl);
+      const fwd = [-Math.sin(sideYaw) * ce, Math.cos(sideYaw) * ce, -se], right = unit(cross(fwd, [0, 0, 1]));
+      return { fwd, right, up: cross(right, fwd) };
+    };
+    const sideFit = () => {
+      const now = performance.now();
+      if (sideHalf && now - sideSeen < 2 && sideAt === at) return sideHalf; // 同じコマの中（大きい画面と小窓）では、求めなおさない
+      const { right, up } = sideDirs(), floor = (data.center?.radius ?? 1) * 2.6; // 中心の天体と環は、いつも入れる
+      const from = Math.max(0, at - (data.trail ?? last) * 0.5);
+      let hx = floor, hy = floor * 0.6;
+      const take = (p: number[]) => { hx = Math.max(hx, Math.abs(p[0] * right[0] + p[1] * right[1] + (p[2] ?? 0) * right[2])); hy = Math.max(hy, Math.abs(p[0] * up[0] + p[1] * up[1] + (p[2] ?? 0) * up[2])); };
+      take(craftPos(from)); take(craftPos(at));
+      for (let i = indexAt(from) + 1; i < count && timeOf(i) < at; i++) take(pointOf(i));
+      const jumped = !sideHalf || Math.abs(at - sideAt) > (data.trail ?? last) * 0.05 || now - sideSeen > 500;
+      const k = jumped ? 1 : Math.min(1, ((now - sideSeen) / 1000) * 3);
+      sideHalf = jumped ? [hx, hy] : [sideHalf![0] * (hx / sideHalf![0]) ** k, sideHalf![1] * (hy / sideHalf![1]) ** k];
+      sideAt = at; sideSeen = now;
+      return sideHalf;
+    };
     const camera = (lookAt?: number[]) => {
       const here = craftPos(at);
       if (viewMode === 'saturn') {
         // 横から見る：環の面の真横の遠くから、中心の天体をまんなかに見る（平らな図を、下のふちの側から見た向き。左右は平らな図と同じ）。
         // 北が上で、環の面は画面のまんなかを水平に通る。探査機の上下の位置が、そのまま環の面からの高さになる。
-        // 遠く（図に入れる半径の SIDE_FAR 倍）から望遠で見るので、奥行きによる大きさの差はほとんど出ない。
+        // 遠く（道すじの広がりの SIDE_FAR 倍）から望遠で見るので、奥行きによる大きさの差はほとんど出ない。
         // 図を横になぞると見る方角が回り、マウスで縦に引くと少し見下ろせる
-        const dist = view * SIDE_FAR, ce = Math.cos(sideEl), se = Math.sin(sideEl);
-        const fwd = [-Math.sin(sideYaw) * ce, Math.cos(sideYaw) * ce, -se], right = unit(cross(fwd, [0, 0, 1]));
-        return { pos: fwd.map((x) => -x * dist), fwd, right, up: cross(right, fwd), near: dist * 0.05, back: view * 0.24 * zoom3d };
+        const half = sideFit(), wide = Math.max(half[0], half[1]), dist = wide * SIDE_FAR, { fwd, right, up } = sideDirs();
+        return { pos: fwd.map((x) => -x * dist), fwd, right, up, near: dist * 0.05, back: wide * 0.2 * zoom3d };
       }
       if (viewMode === 'ride') { const b = rideBasis(); return { pos: here, ...b, near: (data.center?.radius ?? 1) * 0.002, back: 0 }; }
       const ride = false;
@@ -861,8 +883,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       ctx.textAlign = 'left';
       const cx = w / 2, cy = h / 2;
-      // 横から見る図：図に入れる半径（平らな図と同じ）が、窓の短い辺の半分に入る倍率。縮尺ボタンで変えられる
-      const focal = mode3d && viewMode === 'saturn' ? ((Math.min(w, h) / 2) * SIDE_FAR) / zoom3d
+      // 横から見る図：描いている道すじの広がりが、窓にちょうど入る倍率。縮尺ボタンで変えられる
+      const sideHalfNow = mode3d && viewMode === 'saturn' ? sideFit() : undefined, SIDE_FILL = 0.8; // 道すじの広がりを、窓の何割に入れるか
+      const focal = sideHalfNow ? (Math.min(((w / 2) * SIDE_FILL) / sideHalfNow[0], ((h / 2) * SIDE_FILL) / sideHalfNow[1]) * Math.max(sideHalfNow[0], sideHalfNow[1]) * SIDE_FAR) / zoom3d
         : ((Math.min(w, h) / 2) / Math.tan((mode3d && viewMode === 'ride' ? RIDE_FOV : FOV) / 2)) * (mode3d && viewMode === 'ride' ? rideZoom : 1);
       const cam = mode3d ? camera() : undefined;
       const shift = [panX, panY]; // 平らな図を引いて動かした分（大きい画面でも、小窓でも同じ）
