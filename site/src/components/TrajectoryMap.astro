@@ -75,7 +75,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・{around.center}の視点・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星に2万km以内まで近づく間は、ゆっくり進みます。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -799,6 +799,30 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.fillText(pip ? data.tele.name : `${data.tele.name}（視野 ${data.tele.fov}度）`, cx, cy + size - 6 * ratio);
       ctx.restore();
     };
+    // フライバイ1回分の、いちばん近づいた時刻・表面までの距離・加速か減速か（1回求めたら覚えておく）
+    const leastOf = (pass: NonNullable<Payload['slows']>[number]) => {
+      const moon = data.planets.find((planet) => planet.name === pass.name);
+      const highAt = (t: number) => { const m = moon && bodyPos(moon, t), c = craftPos(t); return m ? Math.max(0, Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon!.radius ?? 0)) : Infinity; };
+      const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      let least = closest.get(pass);
+      if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } const mid = least.t; for (let t = mid - 0.02; t <= mid + 0.02; t += 0.0005) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); } // 粗く探してから、その前後を細かく探す
+      // タイタンのフライバイ：タイタンの進む向きの前側を横切ると、探査機は土星を回る勢いを失う（減速）。後ろ側を横切ると、勢いをもらう（加速）。
+      // 通過の前後で探査機の向きが変わった分（タイタンから見た速度の変化）が、タイタンの進む向きと同じ側なら加速、逆なら減速。
+      // ほぼ直角（極の上や、土星の側・反対側を通る回）は、どちらでもないので、何も付けない
+      if (least.kind === undefined) {
+        least.kind = '';
+        const span = moon?.skin === 'titan' ? moon.fine?.find((f) => least!.t >= f.from && least!.t <= f.from + f.path.length - 1) : undefined;
+        if (span && span.path.length >= 5) {
+          const end = span.path.length - 1, rel = (i: number) => { const c = craftPos(span.from + i); return c.map((v, n) => v - span.path[i][n]); };
+          const sub = (a: number[], b: number[]) => a.map((v, n) => v - b[n]);
+          const k = Math.max(1, Math.min(end - 1, Math.round(least.t - span.from)));
+          const turn = sub(sub(rel(end), rel(end - 1)), sub(rel(1), rel(0))), go = sub(span.path[k + 1], span.path[k - 1]);
+          const along = dot(turn, go) / (Math.hypot(...turn) * Math.hypot(...go) || 1);
+          least.kind = along > 0.04 ? '加速' : along < -0.04 ? '減速' : '';
+        }
+      }
+      return least;
+    };
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number, ratio: number, pip: boolean) => {
       ctx.textAlign = 'left';
       const cx = w / 2, cy = h / 2;
@@ -1516,23 +1540,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         // その衛星の表面までの距離も出す。いちばん近づいた後は、そのときの距離（最接近距離）を出したままにする
         const moon = data.planets.find((planet) => planet.name === pass.name);
         const highAt = (t: number) => { const m = moon && bodyPos(moon, t), c = craftPos(t); return m ? Math.max(0, Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon!.radius ?? 0)) : Infinity; };
-        let least = closest.get(pass);
-        if (!least) { least = { t: pass.mid, gap: Infinity }; for (let t = pass.from; t <= pass.to; t += 0.02) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } const mid = least.t; for (let t = mid - 0.02; t <= mid + 0.02; t += 0.0005) { const g = highAt(t); if (g < least.gap) least = { t, gap: g }; } closest.set(pass, least); } // 粗く探してから、その前後を細かく探す
-        // タイタンのフライバイ：タイタンの進む向きの前側を横切ると、探査機は土星を回る勢いを失う（減速）。後ろ側を横切ると、勢いをもらう（加速）。
-        // 通過の前後で探査機の向きが変わった分（タイタンから見た速度の変化）が、タイタンの進む向きと同じ側なら加速、逆なら減速。
-        // ほぼ直角（極の上や、土星の側・反対側を通る回）は、どちらでもないので、何も付けない
-        if (least.kind === undefined) {
-          least.kind = '';
-          const span = moon?.skin === 'titan' ? moon.fine?.find((f) => least!.t >= f.from && least!.t <= f.from + f.path.length - 1) : undefined;
-          if (span && span.path.length >= 5) {
-            const end = span.path.length - 1, rel = (i: number) => { const c = craftPos(span.from + i); return c.map((v, n) => v - span.path[i][n]); };
-            const sub = (a: number[], b: number[]) => a.map((v, n) => v - b[n]);
-            const k = Math.max(1, Math.min(end - 1, Math.round(least.t - span.from)));
-            const turn = sub(sub(rel(end), rel(end - 1)), sub(rel(1), rel(0))), go = sub(span.path[k + 1], span.path[k - 1]);
-            const along = dot(turn, go) / (Math.hypot(...turn) * Math.hypot(...go) || 1);
-            least.kind = along > 0.04 ? '加速' : along < -0.04 ? '減速' : '';
-          }
-        }
+        const least = leastOf(pass);
         const reached = at >= least.t;
         const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
         const highText = high === undefined || high > 1e5 || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
@@ -1639,22 +1647,27 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (performance.now() < holdUntil + 400) { window.setTimeout(movieSoon, 300); return; }
       playMovie();
     };
-    const jumpBefore = (to: number) => {
+    const jumpBefore = (to: number, steps = 150) => {
       let t = to;
-      for (let n = 0; n < 150 && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
+      for (let n = 0; n < steps && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
       // 戻った先とできごとのあいだに写真があれば、その写真のすぐあとから始める（できごとを選んだのに、手前の写真で止まらないように）
       const shot = (data.photos ?? []).filter((photo) => !photo.event && photo.at >= t && photo.at < to).pop();
       if (shot) t = Math.min(to, shot.at + 0.01);
       endHold(); paceNow = undefined; at = t; endedAt = -1e9; aimCamera(1); show(); kick();
     };
     let jumpRow: HTMLLIElement | undefined, jumpPick: HTMLSelectElement | undefined, jumpCount = 0;
+    let flyRow: HTMLLIElement | undefined, flyPick: HTMLSelectElement | undefined; // フライバイを選ぶプルダウン（フライバイのある図だけ）
+    const picks = document.createElement('span'); picks.className = 'trajectory-picks'; // せまい画面で、日付の右にプルダウンを並べる入れもの
     const clockBox = root.querySelector<HTMLElement>('.trajectory-clock')!;
     // できごとのプルダウンの置き場所：せまい画面では日付の段（経過時間の右）、広い画面ではできごとの一覧のいちばん上
     const placeJump = () => {
       if (!jumpRow || !jumpPick) return;
       const narrow = isNarrow();
-      jumpPick.options[0].text = narrow ? 'できごとを選ぶ' : `できごとを選ぶ（${jumpCount}件）`;
-      if (narrow) clockBox.append(jumpPick); else jumpRow.append(jumpPick);
+      jumpPick.options[0].text = narrow ? (flyPick ? 'できごと' : 'できごとを選ぶ') : `できごとを選ぶ（${jumpCount}件）`;
+      if (flyPick) flyPick.options[0].text = narrow ? 'フライバイ' : `フライバイを選ぶ（${data.slows!.length}回）`;
+      picks.classList.toggle('two', Boolean(flyPick));
+      if (narrow) { picks.append(jumpPick, ...(flyPick ? [flyPick] : [])); clockBox.append(picks); }
+      else { picks.remove(); jumpRow.append(jumpPick); if (flyPick) flyRow!.append(flyPick); }
       listed = -1; // 一覧を作りなおす
     };
     narrowQuery.addEventListener('change', () => { placeJump(); syncViews(); show(); });
@@ -1679,11 +1692,31 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         pick.append(new Option(`できごとを選ぶ（${every.length}件）`, ''), ...every.map((row, n) => new Option(`${dateText(row.date)}　${row.text}`, String(n))));
         pick.addEventListener('change', () => { const row = every[Number(pick.value)]; const chosen = pick.value !== ''; pick.value = ''; if (chosen && row) jumpBefore(row.t); });
         jumpPick = pick; jumpCount = every.length;
+        if (data.slows?.length) {
+          // フライバイのプルダウン：衛星ごとにまとめて（回数の多い順）、その中は日付順。選ぶと、その回の範囲に入る約1秒手前へ移る
+          const all = data.slows;
+          flyRow = document.createElement('li'); flyRow.className = 'more';
+          const fly = document.createElement('select');
+          fly.setAttribute('aria-label', 'フライバイを選んで、その少し前へ移る');
+          fly.append(new Option(`フライバイを選ぶ（${all.length}回）`, ''));
+          const names = [...new Set(all.map((item) => item.name))].sort((a, b) => all.filter((item) => item.name === b).length - all.filter((item) => item.name === a).length);
+          for (const moonName of names) {
+            const group = document.createElement('optgroup'), mine = all.filter((item) => item.name === moonName);
+            group.label = `${moonName}（${mine.length}回）`;
+            for (const item of mine) {
+              const least = leastOf(item), when = new Date(startAt + least.t * data.step * 24 * 3600 * 1000);
+              group.append(new Option(`${when.getUTCFullYear()}年${when.getUTCMonth() + 1}月${when.getUTCDate()}日${item.code ? `　${item.code}` : ''}${least.kind ? `（${least.kind}）` : ''}`, String(all.indexOf(item))));
+            }
+            fly.append(group);
+          }
+          fly.addEventListener('change', () => { const item = all[Number(fly.value)]; const chosen = fly.value !== ''; fly.value = ''; if (chosen && item) jumpBefore(item.from, 50); });
+          flyPick = fly;
+        }
         placeJump();
       }
       if (rows.length !== listed) {
         listed = rows.length;
-        eventList.replaceChildren(...(jumpRow && !isNarrow() ? [jumpRow] : []), ...rows.map((row) => {
+        eventList.replaceChildren(...(jumpRow && !isNarrow() ? [jumpRow, ...(flyRow ? [flyRow] : [])] : []), ...rows.map((row) => {
           const item = document.createElement('li');
           const when = document.createElement('time');
           when.dateTime = row.date;
