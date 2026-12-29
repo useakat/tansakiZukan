@@ -1538,6 +1538,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
         ctx.restore();
         ringHalf(true);
+        // 球と環を道すじの上に描いたので、球より手前を通る道すじを、もう一度上に描く（手前の道すじが、天体に隠れて消えないように）
+        if (cam && viewMode !== 'ride' && data.timed && r > 3 * ratio && planet !== data.center) {
+          const reach = planet === arriveBody ? data.arrive!.rings[1] * 4 : (planet.radius ?? 0) * 12, deep = px([mp3[0], mp3[1], mp3[2] ?? 0])[2];
+          const gapAt = (f: number) => { const c = craftPos(f), m = bodyPos(planet, f); return Math.hypot(c[0] - m[0], c[1] - m[1], (c[2] ?? 0) - (m[2] ?? 0)); };
+          let from = at; for (let n = 0; n < 400 && from > BEGIN && gapAt(from) < reach; n++) from = Math.max(BEGIN, from - 0.5);
+          if (at > from) {
+            const parts = 96, near = (f: number) => px(craftPos(f))[2] < deep;
+            ctx.strokeStyle = accent; ctx.lineWidth = 2 * ratio; ctx.lineJoin = 'round';
+            let open: number | undefined;
+            for (let n = 0; n <= parts; n++) {
+              const f = from + ((at - from) * n) / parts, on = near(f);
+              if (on && open === undefined) open = f;
+              if (open !== undefined && (!on || n === parts)) { if (f > open) trail(open, f); open = undefined; }
+            }
+          }
+        }
         if (planet.skin === 'titan') { // もやの層：ふちの外へうすく広がるだいだい色と、その外のうすい青いふち
           const haze = ctx.createRadialGradient(x, y, r * 0.97, x, y, r * 1.06);
           haze.addColorStop(0, 'rgba(224, 168, 90, 0)'); haze.addColorStop(0.35, 'rgba(224, 168, 90, 0.4)'); haze.addColorStop(1, 'rgba(224, 168, 90, 0)');
