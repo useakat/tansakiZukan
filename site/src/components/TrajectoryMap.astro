@@ -1793,6 +1793,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (shot) t = Math.min(to, shot.at + 0.01);
       endHold(); paceNow = undefined; at = t; endedAt = -1e9; aimCamera(1); show(); kick();
     };
+    // 到着のできごとを選んだときの移動先：追う視点で、目的地の天体が点から球に変わりはじめる時刻の、2秒手前
+    // （できごとの直前へ移ると、もう寄りきっていて、近づいていく所が見られないため）
+    const jumpTo = (t: number) => {
+      if (!data.arrive || !arriveBody?.radius || t < data.arrive.from) { jumpBefore(t); return; }
+      const f = Math.min(canvas.clientWidth, canvas.clientHeight) / 2 / Math.tan(FOV / 2);
+      const ball = (u: number) => {
+        const a = arriveAt(u); if (!a) return false;
+        const back = Math.exp(Math.log(Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...craftPos(u)) * 0.2)) * (1 - a.w) + Math.log(Math.max(1e-6, a.gap * 0.2)) * a.w) * zoom3d;
+        return (arriveBody.radius! * f) / (a.gap + back) > 2.25; // 点の半径（2.25px）より大きく映るか
+      };
+      let grow = Math.min(t, last); while (grow - 20 > 0 && ball(grow - 20)) grow -= 20;
+      jumpBefore(grow, 100);
+    };
     let jumpRow: HTMLLIElement | undefined, jumpPick: HTMLSelectElement | undefined, jumpCount = 0;
     let flyRow: HTMLLIElement | undefined, flyPick: HTMLSelectElement | undefined; // フライバイを選ぶプルダウン（フライバイのある図だけ）
     const picks = document.createElement('span'); picks.className = 'trajectory-picks'; // せまい画面で、日付の右にプルダウンを並べる入れもの
@@ -1828,7 +1841,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const pick = document.createElement('select');
         pick.setAttribute('aria-label', 'できごとを選んで、その少し前へ移る');
         pick.append(new Option(`できごとを選ぶ（${every.length}件）`, ''), ...every.map((row, n) => new Option(`${dateText(row.date)}　${row.text}`, String(n))));
-        pick.addEventListener('change', () => { const row = every[Number(pick.value)]; const chosen = pick.value !== ''; pick.value = ''; if (chosen && row) jumpBefore(row.t); });
+        pick.addEventListener('change', () => { const row = every[Number(pick.value)]; const chosen = pick.value !== ''; pick.value = ''; if (chosen && row) jumpTo(row.t); });
         jumpPick = pick; jumpCount = every.length;
         if (data.slows?.length && !data.center?.star) { // 太陽を中心にした図は、フライバイがすべて「できごと」に入っているので出さない
           // フライバイのプルダウン：衛星ごとにまとめて（回数の多い順）、その中は日付順。選ぶと、その回の範囲に入る約1秒手前へ移る
@@ -1863,7 +1876,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const back = document.createElement('button');
           back.type = 'button'; back.title = 'この少し前に戻る';
           back.append(when, ` ${row.text}`);
-          back.addEventListener('click', () => jumpBefore(row.t));
+          back.addEventListener('click', () => jumpTo(row.t));
           item.append(back);
           return item;
         }));
