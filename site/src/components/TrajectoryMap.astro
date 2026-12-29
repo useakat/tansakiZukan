@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -230,6 +230,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // フライバイそのもののできごと：右上にフライバイの表示が出るので、止めて名前を出すことはしない（着陸・噴出・写真のあるできごとは別）
     const passOnly = (event: Payload['events'][number]) => !event.slow && !(event as any).plume && !(event as any).probe && Boolean(data.slows?.some((s) => event.at >= s.from && event.at <= s.to)) && !data.photos?.some((photo) => photo.event === event.label);
     const FINISH_SECONDS = 1; // 噴射が終わってから、終わりの言葉を出すまでの秒数（×1 のとき）
+    const northAt = (f: number) => {
+      const from = data.upFrom;
+      if (!from?.up || f >= from.to) return [0, 0, 1];
+      const x = Math.max(0, Math.min(1, (f - from.from) / (from.to - from.from))), w = x * x * (3 - 2 * x);
+      return unit([from.up[0] * (1 - w), from.up[1] * (1 - w), from.up[2] * (1 - w) + w]);
+    };
     const BURN_SLOW = 1 / 4; // エンジンの噴射中に、さらに掛ける遅さ
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
@@ -623,7 +629,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         else rideDir = rideRest();
       }
       // 上は環の面の北。見る向きが真上・真下に近いときは、前の向きを保つ
-      const lean = [-camL[2] * camL[0], -camL[2] * camL[1], 1 - camL[2] * camL[2]];
+      // （前の図の終わりをくり返して始める図は、出だしだけ前の図と同じ向きを上にして、決めた時間でなめらかに環の面の北へ移す）
+      const north = northAt(at), nd = north[0] * camL[0] + north[1] * camL[1] + north[2] * camL[2];
+      const lean = north.map((x, i) => x - nd * camL[i]);
       if (Math.hypot(...lean) > 0.25) { const u = unit(lean); camUp = unit(camUp.map((x, i) => x + (u[i] - x) * k)); }
     };
     // 探査機カメラ：カメラは機体の横に固定で、機体ごと回して見たい天体（camRide）に向ける。

@@ -279,7 +279,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   const maxOrbit = Math.max(...bodies.filter((b: any) => !b.quiet).map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
   // 到着（太陽を中心にした図の終わり）：目的地の天体に寄っていって、第2幕の最初の眺めにつなげる。
   // 天体の極の向き（環の面の向き）は、同じ時刻の2つの向き（天体から見た探査機と太陽）を、第2幕のデータ（環の面が基準）とこの図（黄道面が基準）で見比べて求める
-  let arrive: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } } | undefined;
+  let arrive: { name: string; from: number; near: number; pole: number[]; up?: number[]; rings: number[]; ring?: { file: string; from: number; to: number } } | undefined;
   const destId = craft.trajectory?.around?.center, nextData = solar ? files[`../trajectories/${craft.id}-around.json`] : undefined;
   const dest = solar && destId ? bodies.find((b: any) => b.skin === destId && b.path) : undefined;
   if (dest && nextData?.rings && nextData.craft?.length && nextData.sun?.path?.length && nextData.start === String(data.end)) {
@@ -293,7 +293,9 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const pole = unit3([0, 1, 2].map((n) => A[0][2] * B[0][n] + A[1][2] * B[1][n] + A[2][2] * B[2][n]));
     const NEAR = 15000; // この距離（1500万km）まで近づいたら、到着の場面に入る
     let from = lastT; while (from - 10 > 0 && gapAt(from - 10) < NEAR) from -= 10;
-    arrive = { name: dest.name, from, near: NEAR, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
+    // 逆に、黄道面の北を、第2幕の向き（環の面が基準）で表したもの。第2幕の出だしを、第1幕と同じ「黄道面が水平」の眺めにするのに使う
+    const up = unit3([0, 1, 2].map((n) => B[0][2] * A[0][n] + B[1][2] * A[1][n] + B[2][2] * A[2][n]));
+    arrive = { name: dest.name, from, near: NEAR, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), up: up.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
   }
   return {
     name: craft.name.ja,
@@ -303,6 +305,8 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     burns: burns.map((item: any) => ({ from: item.from, to: item.to, label: item.label, brake: item.brake || undefined })),
     finish: closing ? { from: closing.to, at: Math.min(lastT, closing.to + TAIL_MINUTES / (stepDays * 1440)), label: closing.done, date: closing.date } : undefined, // 図を終える時刻と、そこで出す言葉
     begin: begin || undefined, // 図を始める時刻（省くと 0）
+    // 出だしの眺めの「上」：第1幕の終わりの噴射をくり返して見せるあいだは、第1幕と同じ黄道面の北を上にし、噴射のあと、環の面の北へ移す
+    upFrom: !solar && begin && burns.length ? { up: (aroundPayload(craft, 'cruise') as any)?.arrive?.up as number[] | undefined, from: burns[0].to, to: burns[0].to + 180 / (stepDays * 1440) } : undefined,
     launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）
     elapsedLabel: solar ? undefined : `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
     plane: solar ? '黄道面' : '環の面', // 高さを測る面の呼び名
