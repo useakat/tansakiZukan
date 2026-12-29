@@ -80,9 +80,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around?.kind === 'cruise'
-      ? <>太陽のまわりを進む探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、黄道面（地球が太陽を回る軌道の面）の真横の遠くから見た図で、探査機の上下の位置がそのまま黄道面からの高さになります。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、太陽系を真上（北）から見た平らな図（2D）が切り替わります。道すじは、黄道面より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、黄道面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。太陽と惑星は、近づくと実際の大きさの球で描きます（遠くでは点です）。惑星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。探査機カメラは、ふだんは進む向きを見ていて、惑星のそばを通る間はその惑星を追います。目的地の天体に近づくと、追う視点と探査機カメラがその天体のほうを向き、だんだん寄っていきます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>
+      ? <>太陽のまわりを進む探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、黄道面（地球が太陽を回る軌道の面）の真横の遠くから見た図で、探査機の上下の位置がそのまま黄道面からの高さになります。背景の星は飾りで、実際の星の並びではありません。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、太陽系を真上（北）から見た平らな図（2D）が切り替わります。道すじは、黄道面より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、黄道面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。太陽と惑星は、近づくと実際の大きさの球で描きます（遠くでは点です）。惑星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。探査機カメラは、ふだんは進む向きを見ていて、惑星のそばを通る間はその惑星を追います。目的地の天体に近づくと、追う視点と探査機カメラがその天体のほうを向き、だんだん寄っていきます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>
       : around
-      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、環の面の真横の遠くから見た図で、探査機の上下の位置がそのまま環の面からの高さになります（左右は平らな図と同じ向き。図を横になぞると、見る方角が回ります）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。探査機カメラの眺めには、道すじを描きません。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup></> : null}</>
+      ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、環の面の真横の遠くから見た図で、探査機の上下の位置がそのまま環の面からの高さになります（左右は平らな図と同じ向き。図を横になぞると、見る方角が回ります）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。探査機カメラの眺めには、道すじを描きません。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup>背景の星は飾りで、実際の星の並びではありません。</> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
     </p>
   </details>
@@ -303,7 +303,18 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 太陽を中心にした図：惑星のフライバイは、探査機カメラで惑星が点から球に変わる 1秒前から、遅くしはじめる。
     // そこからフライバイの範囲の入口まで、惑星までの距離に合わせて、ふだんの速さから入口の速さへなめらかに落とす。
     // 「1秒前」は、この落とし方で進んだときに、球に変わるまでがちょうど1秒になる所（画面の大きさで変わるので、そのつど求めて覚えておく）
-    const PRE_SECONDS = 1;
+    // 背景の星：決まった乱数で、球の上にまんべんなく置く [x, y, z, 明るさ, 半径px, 色]。暗い星を多く、明るい星を少なく
+    const STARS: [number, number, number, number, number, string][] = (() => {
+      let seed = 20040701;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const tints = ['255, 255, 255', '255, 255, 255', '214, 226, 255', '255, 240, 214'];
+      return Array.from({ length: 1100 }, () => {
+        const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z), b = rnd() ** 3;
+        return [r * Math.cos(a), r * Math.sin(a), z, +(0.22 + 0.6 * b).toFixed(2), +(0.55 + 0.75 * b).toFixed(2), tints[Math.floor(rnd() * tints.length)]] as [number, number, number, number, number, string];
+      });
+    })();
+    const approach3d = () => (data.center?.star ? 3 * SPEED_UNIT : APPROACH_3D); // 太陽を中心にした図は、×1 で実際に3秒 // フライバイの範囲に入ってから、いちばん近づくまでの秒数（立体の図。太陽を中心にした図は短め）
+    const PRE_SECONDS = 1, PRE_ENTRY = 2.5; // 球に変わるまでの秒数と、球に変わってからフライバイの範囲の入口までの秒数（×1 のとき。上限）
     let preKey = '', preSpans: { from: number; to: number; rate: (f: number) => number }[] = [];
     const preSlow = () => {
       if (!data.center?.star || !mode3d) return [];
@@ -318,12 +329,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const far = (body.radius * focalRide) / 2.25, gapIn = gapAt(pass.from); // 球に映りはじめる距離と、フライバイの範囲の入口での距離
         if (gapIn >= far) continue; // 範囲に入ってから球になる回は、そのまま
         let ball = pass.from; while (ball - 5 > 0 && gapAt(ball - 5) < far) ball -= 5;
-        const entry = Math.min(usual, ((Math.max(pass.mid - pass.from, 0.25) * 0.5135) / (APPROACH_3D * BASE_3D)) * 6); // 入口の速さ
-        const rateFrom = (start: number) => { const gapOut = gapAt(start), span = Math.log(gapOut / gapIn) || 1; return (f: number) => { const x = Math.max(0, Math.min(1, Math.log(Math.max(gapAt(f), gapIn) / gapIn) / span)); return Math.exp(Math.log(entry) * (1 - x) + Math.log(usual) * x); }; };
-        const secondsTo = (start: number) => { const rate = rateFrom(start), n = 200, dt = (ball - start) / n; let sum = 0; for (let k = 0; k < n; k++) sum += dt / (rate(start + (k + 0.5) * dt) * BASE_3D); return sum; };
-        let lo = Math.max(0, ball - usual * BASE_3D * PRE_SECONDS), hi = ball; // 遅くしはじめる時刻を、はさみうちで探す
-        for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (secondsTo(mid) > PRE_SECONDS) lo = mid; else hi = mid; }
-        preSpans.push({ from: lo, to: pass.from, rate: rateFrom(lo) });
+        const entry = Math.min(usual, ((Math.max(pass.mid - pass.from, 0.25) * 0.5135) / (approach3d() * BASE_3D)) * 6); // 入口の速さ
+        // 速さ：距離の対数で、ふだんの速さから入口の速さへ落とす。sharp が大きいほど、入口の近くまで速いまま進んで、手前で一気に落とす
+        const rateFrom = (start: number, sharp: number) => { const gapOut = gapAt(start), span = Math.log(gapOut / gapIn) || 1; return (f: number) => { const x = Math.max(0, Math.min(1, Math.log(Math.max(gapAt(f), gapIn) / gapIn) / span)) ** (1 / sharp); return Math.exp(Math.log(entry) * (1 - x) + Math.log(usual) * x); }; };
+        const seconds = (rate: (f: number) => number, a: number, b: number) => { const n = 160, dt = (b - a) / n; let sum = 0; for (let k = 0; k < n; k++) sum += dt / (rate(a + (k + 0.5) * dt) * BASE_3D * SPEED_UNIT); return sum; }; // ×1 のときの実際の秒数（中の倍率 SPEED_UNIT を掛ける）
+        // 遅くしはじめる時刻：球に変わるまでが PRE_SECONDS 秒になる所を、はさみうちで探す
+        const startFor = (sharp: number) => {
+          let lo = Math.max(0, ball - usual * BASE_3D * SPEED_UNIT * PRE_SECONDS), hi = ball;
+          for (let k = 0; k < 20; k++) { const mid = (lo + hi) / 2; if (seconds(rateFrom(mid, sharp), mid, ball) > PRE_SECONDS) lo = mid; else hi = mid; }
+          return lo;
+        };
+        // 球に変わってから入口までが PRE_ENTRY 秒より長くなる回は、sharp を上げて、その秒数におさめる
+        const after = (sharp: number) => seconds(rateFrom(startFor(sharp), sharp), ball, pass.from);
+        let sharp = 1;
+        if (after(1) > PRE_ENTRY) { let a = 1, b = 80; for (let k = 0; k < 14; k++) { const mid = Math.sqrt(a * b); if (after(mid) > PRE_ENTRY) a = mid; else b = mid; } sharp = b; }
+        const lo = startFor(sharp);
+        preSpans.push({ from: lo, to: pass.from, rate: rateFrom(lo, sharp) });
       }
       return preSpans;
     };
@@ -334,7 +355,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         // 範囲に入ってから、いちばん近づくまでを、×1 で APPROACH 秒かける。だんだん遅くして、いちばん近い所で入口の 1/6 の速さ。
         // 速さを 最小×(1+5x²) とすると、かかる時間は 長さ×0.5135÷最小
         const half = Math.max(near.mid - near.from, 0.25), x = Math.min(1, (near.mid - f) / half);
-        const seconds = mode3d ? APPROACH_3D : (0.1 + 0.4 * Math.min(1, speed)) / 2; // 平らな図は通過が次々に来るので、短く（×1 で0.25秒）
+        const seconds = mode3d ? approach3d() : (0.1 + 0.4 * Math.min(1, speed)) / 2; // 平らな図は通過が次々に来るので、短く（×1 で0.25秒）
         return ((half * 0.5135) / (seconds * (mode3d ? BASE_3D : 1))) * (1 + 5 * x * x);
       }
       let factor = 1;
@@ -372,7 +393,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (data.finish && at >= data.finish.from) { paceNow = target; paceLow = target; return target; } // 噴射の終わりから図の終わりまでは、決めた秒数どおりに進む
       if (paceNow === undefined) { paceNow = target; paceLow = target; }
       else if (target <= paceNow) { paceNow = target; paceLow = Math.min(paceLow, target); }
-      else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / (mode3d ? RETURN_SECONDS : RETURN_FLAT)));
+      else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / (mode3d ? (data.center?.star ? 3 * SPEED_UNIT : RETURN_SECONDS) : RETURN_FLAT)));
       if (paceNow >= usual * 0.999) paceLow = usual;
       return paceNow;
     };
@@ -499,6 +520,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 到着（太陽を中心にした図の終わり）：目的地の天体へ寄っていく。w は寄り具合（0 = ふだんの眺め、1 = 天体を見る眺め）。
     // 天体まで ARRIVE_FAR（2億km）で向きはじめ、data.arrive.near まで近づいたら向ききる（距離の比で、なめらかに）
     const arriveBody = data.arrive ? data.planets.find((planet) => planet.name === data.arrive!.name) : undefined;
+    const ARRIVE_BACK = (arriveBody?.radius ?? 60) * 0.5; // 到着の場面での、視点と探査機の間隔（目的地の半径の半分。土星で約3万km。第2幕の出だしとほぼ同じ）
     const ARRIVE_FAR = 200000, ARRIVE_YAW = 0.55; // ARRIVE_YAW：到着の場面で、目的地をまんなかから外す角度の上限（約32度。PC の全画面で、右の小窓に重ならない所まで）
     const arriveAt = (f: number) => {
       const m = arriveBody && bodyPos(arriveBody, f);
@@ -785,9 +807,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const ride = false;
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       let usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
-      // 到着：目的地の天体までの距離の20%へ、寄り具合に合わせて移す（着いたときに、第2幕の最初と同じ距離になる）
+      // 到着：決まった間隔（ARRIVE_BACK）へ、寄り具合に合わせて移す。到着の場面に入ったあと（寄り具合 1）は、探査機との間隔を変えない
       const arriving = arriveAt(at);
-      if (arriving && arriving.w > 0) usual = Math.max((arriveBody!.radius ?? 1) * 0.15, Math.exp(Math.log(usual) * (1 - arriving.w) + Math.log(Math.max(1e-6, arriving.gap * 0.2)) * arriving.w));
+      if (arriving && arriving.w > 0) usual = Math.exp(Math.log(usual) * (1 - arriving.w) + Math.log(ARRIVE_BACK) * arriving.w);
       // 衛星のそばを通るときも、この距離は変えない（寄ると、探査機の絵の大きさは変わらないので、衛星だけがその場で縮んで見える）
       const back = ride ? 0 : usual * zoom3d;
       const look = ride ? camRide : lookAt ?? camL;
@@ -1096,6 +1118,20 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       };
       ctx.clearRect(0, 0, w, h);
       if (pip) { ctx.fillStyle = '#070b1c'; ctx.fillRect(0, 0, w, h); }
+      // 背景の星（立体の図の、追う視点と探査機カメラ）：はるか遠くの決まった方角に置く。視点の向きが変わると流れるので、探査機や視点の動きが分かりやすくなる。
+      // 飾りで、実際の星の並びではない。「横から見る」は遠くから望遠で見る図なので、描かない
+      if (cam && viewMode !== 'saturn') {
+        const edge = 2 * ratio;
+        for (const star of STARS) {
+          const depth = star[0] * cam.fwd[0] + star[1] * cam.fwd[1] + star[2] * cam.fwd[2];
+          if (depth < 0.08) continue;
+          const x = cx + (focal * (star[0] * cam.right[0] + star[1] * cam.right[1] + star[2] * cam.right[2])) / depth, y = cy - (focal * (star[0] * cam.up[0] + star[1] * cam.up[1] + star[2] * cam.up[2])) / depth;
+          if (x < -edge || x > w + edge || y < -edge || y > h + edge) continue;
+          const size = star[4] * (pip ? 0.75 : 1) * ratio;
+          ctx.fillStyle = `rgba(${star[5]}, ${star[3]})`;
+          ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
+        }
+      }
 
       // 惑星の軌道の輪（点線）。front：立体の図で、中心の天体より手前の分だけを、天体の円の中に描きなおす
       // （はじめに全部を描き、その上に中心の天体を描くので、手前を横切る分まで天体に隠れてしまうため）
