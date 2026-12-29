@@ -246,7 +246,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lift * w) * 100) / 100]; });
   };
   // エンジンを噴射した時間帯。done のある噴射（太陽を中心にした図）は、その終わりで図を終える
-  const burns: any[] = (conf.burns ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label), done: item.done ? String(item.done) : undefined, date: new Date(String(item.date)).toISOString().slice(0, 10) }; }).filter((item: any) => item.to > 0 && item.from < lastT);
+  const burns: any[] = (conf.burns ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label), brake: Boolean(item.brake), done: item.done ? String(item.done) : undefined, date: new Date(String(item.date)).toISOString().slice(0, 10) }; }).filter((item: any) => item.to > 0 && item.from < lastT);
   const closing = solar ? burns.find((item) => item.done && item.to <= lastT) : undefined;
   const events = (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
@@ -299,7 +299,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     start: data.start,
     arrive,
     // エンジンを噴射した時間帯（図の右上に出す）
-    burns: burns.map((item: any) => ({ from: item.from, to: item.to, label: item.label })),
+    burns: burns.map((item: any) => ({ from: item.from, to: item.to, label: item.label, brake: item.brake || undefined })),
     finish: closing ? { at: closing.to, label: closing.done, date: closing.date } : undefined, // 図を終える時刻と、そこで出す言葉
     begin: begin || undefined, // 図を始める時刻（省くと 0）
     launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）

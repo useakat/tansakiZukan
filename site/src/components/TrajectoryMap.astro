@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; finish?: { at: number; label: string; date: string }; burns?: { from: number; to: number; label: string }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; finish?: { at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -229,6 +229,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // できごとの名前を出す（一覧に足す）時刻：環のすきまへの突入は、くぐる少し前
     // フライバイそのもののできごと：右上にフライバイの表示が出るので、止めて名前を出すことはしない（着陸・噴出・写真のあるできごとは別）
     const passOnly = (event: Payload['events'][number]) => !event.slow && !(event as any).plume && !(event as any).probe && Boolean(data.slows?.some((s) => event.at >= s.from && event.at <= s.to)) && !data.photos?.some((photo) => photo.event === event.label);
+    const BURN_SLOW = 1 / 4; // エンジンの噴射中に、さらに掛ける遅さ
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
@@ -344,6 +345,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       // 到着の場面：目的地の天体までの距離に比例して遅くする（近づくほどゆっくり。距離が一定の時間ごとに半分になる）。30万km より内側（天体のそばを回りこむ所）は、さらに遅くする（1/150 まで）
       if (data.arrive && slowUse() && f >= data.arrive.from) { const near = arriveAt(f); if (near) rate *= Math.max(1 / 150, Math.min(1, near.gap / data.arrive.near) * Math.min(1, near.gap / 300)); }
+      if (slowUse() && data.burns?.some((item) => f >= item.from && f < item.to)) rate *= BURN_SLOW; // エンジンの噴射中は、さらに遅くする
       if (slowUse()) { const pre = preSlow().find((span) => f >= span.from && f < span.to); if (pre) rate = Math.min(rate, pre.rate(f)); }
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
       if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
@@ -1621,6 +1623,33 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       // 探査機
       const riding = mode3d && viewMode === 'ride'; // 探査機に乗った視点では、探査機の絵と名前を出さない
+      // エンジンの噴射中：探査機の点から、噴射の炎を描く。減速の噴射は進む向きへ、加速は後ろへ吹く
+      // （進む向きは、到着する天体から見た速度。なければ図の中心から見た速度）
+      const firing = data.burns?.find((item) => at >= item.from && at < item.to);
+      if (firing && !riding && !outside && !craftBehind && !craftQ[3]) {
+        const rel = (f: number) => { const c = craftPos(f), m = arriveBody ? bodyPos(arriveBody, f) : [0, 0, 0]; return [c[0] - m[0], c[1] - m[1], (c[2] ?? 0) - (m[2] ?? 0)]; };
+        const p0 = rel(at - 0.05), p1 = rel(at + 0.05), here = craftPos(at);
+        const v = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], vl = Math.hypot(...v) || 1, sign = firing.brake ? 1 : -1;
+        const reach = cam ? craftQ[2] * 0.02 : 4 / scale; // 向きを測るための短い長さ（図の上で数px）
+        const tipQ = px([here[0] + (v[0] / vl) * reach * sign, here[1] + (v[1] / vl) * reach * sign, (here[2] ?? 0) + (v[2] / vl) * reach * sign]);
+        const dx = tipQ[0] - sx, dy = tipQ[1] - sy, dl = Math.hypot(dx, dy);
+        const full = cam ? focal * 0.02 : 4; // 真横から見たときの、上の長さの px
+        const lean = Math.min(1, dl / Math.max(1e-6, full)); // 視線に沿って吹いているほど、短く見える
+        const flick = 0.82 + 0.18 * Math.sin(performance.now() / 45) * Math.sin(performance.now() / 71 + 1);
+        const len = (pip ? 20 : 44) * ratio * (0.45 + 0.55 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
+        const ux = dl > 1e-6 ? dx / dl : 0, uy = dl > 1e-6 ? dy / dl : -1;
+        ctx.save();
+        ctx.globalAlpha = craftAlpha; // 明るい天体の上でも見えるように、重ね塗りにする
+        const paint = ctx.createLinearGradient(sx, sy, sx + ux * len, sy + uy * len);
+        paint.addColorStop(0, 'rgba(255, 255, 240, 1)'); paint.addColorStop(0.3, 'rgba(255, 170, 50, 0.95)'); paint.addColorStop(0.7, 'rgba(255, 80, 20, 0.7)'); paint.addColorStop(1, 'rgba(230, 40, 10, 0)');
+        ctx.fillStyle = paint; ctx.shadowColor = '#ff5a14'; ctx.shadowBlur = 12 * ratio;
+        ctx.beginPath();
+        ctx.moveTo(sx - uy * wide * 0.45, sy + ux * wide * 0.45);
+        ctx.quadraticCurveTo(sx + ux * len * 0.45 - uy * wide, sy + uy * len * 0.45 + ux * wide, sx + ux * len, sy + uy * len);
+        ctx.quadraticCurveTo(sx + ux * len * 0.45 + uy * wide, sy + uy * len * 0.45 - ux * wide, sx + uy * wide * 0.45, sy - ux * wide * 0.45);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
       ctx.globalAlpha = riding ? 0 : craftAlpha;
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = accent; ctx.shadowBlur = 12 * ratio;
