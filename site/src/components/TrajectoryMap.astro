@@ -1640,10 +1640,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const full = cam ? focal * 0.02 : 4; // 真横から見たときの、上の長さの px
         const lean = Math.min(1, dl / Math.max(1e-6, full)); // 視線に沿って吹いているほど、短く見える
         const flick = 0.82 + 0.18 * Math.sin(performance.now() / 45) * Math.sin(performance.now() / 71 + 1);
-        // 形：ノズルの所は細く、まんなかあたりでふくらみ、先はすぼまる。芯は白く、ふちはだいだい〜赤にぼける
-        const len = (pip ? 22 : 44) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 3 : 5.5) * ratio;
+        // 形：ノズルの所は細く、先へ向かって広がり、半分を過ぎたあたりから丸くすぼまる。芯は白く、ふちと先はだいだい〜赤にぼけて、うすれていく
+        const len = (pip ? 26 : 52) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
         const ux = dl > 1e-6 ? dx / dl : 0, uy = dl > 1e-6 ? dy / dl : -1;
-        const halfAt = (x: number) => wide * (0.22 * (1 - x) + 2.9 * x ** 0.6 * (1 - x) ** 1.3); // 軸に沿った位置 x（0〜1）での、半分の太さ
+        const halfAt = (x: number) => wide * (0.2 * (1 - x) + 2.75 * x ** 0.85 * (1 - x) ** 0.8); // 軸に沿った位置 x（0〜1）での、半分の太さ
         const spindle = (grow: number, upTo: number) => {
           const steps = 14;
           ctx.beginPath();
@@ -1655,15 +1655,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.globalAlpha = craftAlpha;
         // ふち：だいだい〜赤のぼけた光
         const rim = ctx.createLinearGradient(sx, sy, sx + ux * len, sy + uy * len);
-        rim.addColorStop(0, 'rgba(255, 170, 90, 0.75)'); rim.addColorStop(0.6, 'rgba(240, 110, 60, 0.6)'); rim.addColorStop(1, 'rgba(200, 70, 40, 0)');
-        ctx.fillStyle = rim; ctx.shadowColor = 'rgba(235, 100, 50, 0.9)'; ctx.shadowBlur = (pip ? 4 : 7) * ratio;
+        rim.addColorStop(0, 'rgba(255, 175, 95, 0.75)'); rim.addColorStop(0.45, 'rgba(245, 125, 65, 0.5)'); rim.addColorStop(1, 'rgba(210, 80, 45, 0)');
+        ctx.fillStyle = rim; ctx.shadowColor = 'rgba(235, 100, 50, 0.9)'; ctx.shadowBlur = (pip ? 5 : 10) * ratio;
         spindle(1, 1); ctx.fill();
         // 芯：白
         ctx.shadowBlur = (pip ? 1.5 : 3) * ratio; ctx.shadowColor = 'rgba(255, 225, 190, 0.9)';
         const core = ctx.createLinearGradient(sx, sy, sx + ux * len * 0.85, sy + uy * len * 0.85);
-        core.addColorStop(0, 'rgba(255, 255, 250, 1)'); core.addColorStop(0.7, 'rgba(255, 250, 240, 0.95)'); core.addColorStop(1, 'rgba(255, 235, 215, 0.2)');
+        core.addColorStop(0, 'rgba(255, 255, 250, 1)'); core.addColorStop(0.45, 'rgba(255, 248, 235, 0.85)'); core.addColorStop(1, 'rgba(255, 225, 195, 0)');
         ctx.fillStyle = core;
-        spindle(0.62, 0.85); ctx.fill();
+        spindle(0.6, 0.8); ctx.fill();
         ctx.restore();
       }
       ctx.globalAlpha = riding ? 0 : craftAlpha;
