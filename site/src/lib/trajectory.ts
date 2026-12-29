@@ -250,6 +250,15 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
       .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe }; });
   const flybys = passes.map((p) => p.t);
+  // 第1幕（太陽を中心にした図）が、着いた日の途中まで見せるとき：第2幕は、その時刻から始める。それより前のできごとは、第1幕の側で見せる
+  const cruiseConf: any = (craft.trajectory as any)?.cruise;
+  const joinAt = (() => { // 第1幕の終わりが、第2幕のデータの何番めの時刻にあたるか
+    const first = files[`../trajectories/${craft.id}-cruise.json`], next = files[`../trajectories/${craft.id}-around.json`];
+    if (!cruiseConf?.end_time || !first || !next || String(first.end) !== String(next.start)) return 0;
+    const [hh, mm] = String(cruiseConf.end_time).split(':').map(Number);
+    return (hh * 60 + mm) / next.step_minutes;
+  })();
+  const begin = solar ? 0 : joinAt;
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   // 平らな図の広さは、静かな衛星（quiet）をのぞいた、いちばん外の衛星の軌道で決める（遠いイアペトゥスに合わせると、探査機の道すじが小さくなる）
   const maxOrbit = Math.max(...bodies.filter((b: any) => !b.quiet).map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
@@ -262,8 +271,10 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const sub = (a: number[], b: number[]) => a.map((v, n) => v - (b[n] ?? 0)), cross3 = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const unit3 = (a: number[]) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
     const triad = (u: number[], v: number[]) => { const e1 = unit3(u), e3 = unit3(cross3(u, v)); return [e1, cross3(e3, e1), e3]; };
-    const there = bodyAt(dest, lastT), gapAt = (t: number) => Math.hypot(...sub(craftAt(t), bodyAt(dest, t)));
-    const A = triad(nextData.craft[0].slice(1, 4), nextData.sun.path[0]), B = triad(sub(craftAt(lastT), there), there.map((v: number) => -v));
+    const gapAt = (t: number) => Math.hypot(...sub(craftAt(t), bodyAt(dest, t)));
+    // 見比べる時刻は、第2幕のデータの最初の点（第1幕では、終わりから joinAt だけ前）
+    const t0 = lastT - joinAt, then = bodyAt(dest, t0);
+    const A = triad(nextData.craft[0].slice(1, 4), nextData.sun.path[0]), B = triad(sub(craftAt(t0), then), then.map((v: number) => -v));
     const pole = unit3([0, 1, 2].map((n) => A[0][2] * B[0][n] + A[1][2] * B[1][n] + A[2][2] * B[2][n]));
     const NEAR = 15000; // この距離（1500万km）まで近づいたら、到着の場面に入る
     let from = lastT; while (from - 10 > 0 && gapAt(from - 10) < NEAR) from -= 10;
@@ -273,6 +284,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     name: craft.name.ja,
     start: data.start,
     arrive,
+    begin: begin || undefined, // 図を始める時刻（省くと 0）
     launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）
     elapsedLabel: solar ? undefined : `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
     plane: solar ? '黄道面' : '環の面', // 高さを測る面の呼び名
@@ -324,6 +336,6 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ。太陽を中心にした図は、いちばん内側の2つめの軌道（地球のあたり）まで。そこから先は探査機の遠さに合わせて広がる
     viewMin: solar ? bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))).sort((a: number, b: number) => a - b)[Math.min(1, bodies.length - 1)] * 1.2 : maxOrbit * 1.15,
     viewStart: data.rings ? data.rings[1] * 2.4 : undefined, // 最初は中心の天体と環が大きく見える縮尺から始める
-    events,
+    events: begin ? events.filter((event: any) => event.at > begin) : events,
   };
 }

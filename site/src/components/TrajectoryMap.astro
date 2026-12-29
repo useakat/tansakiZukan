@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -171,7 +171,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const startAt = new Date(data.start).getTime();
     const FULL_SECONDS = data.seconds ?? 40; // ×1 で、最初から最後までにかける秒数
 
-    let at = 0; // 今、何点目か（小数）
+    const BEGIN = Math.min(data.begin ?? 0, last); // 図を始める時刻（第2幕が、第1幕の終わりの時刻から始まるとき）
+    let at = BEGIN; // 今、何点目か（小数）
     let playing = false;
     const SPEED_UNIT = 0.5; // 表示の ×1 にあたる中の倍率（以前の ×0.5 を ×1 と表示する）。このファイルのほかの注釈の「×1」は中の倍率 1（表示の ×2）のこと
     let speed = SPEED_UNIT; // 再生の速さ（中の倍率）。表示は speed ÷ SPEED_UNIT で、つまみで ×0.03〜×16
@@ -276,7 +277,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return data.viewStart ? Math.min(usual, Math.max(data.viewStart, soFar[i] * 1.3)) : usual;
     };
     // 回り続ける図では、縮尺を小刻みに動かさない：広げるのはすぐ、縮めるのは軌道がはっきり小さくなってから
-    let steady = autoView(0);
+    let steady = autoView(BEGIN);
     const wantView = (f: number) => {
       if (manualView !== undefined) return manualView;
       const auto = autoView(f);
@@ -314,8 +315,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const turn = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / Math.max(1e-9, la * lb)))); // 時刻1つ分で変わる角度
         if (turn > 1e-9) rate = Math.min(rate, TURN_RATE / (turn * BASE_3D));
       }
-      // 到着の場面：目的地の天体までの距離に比例して遅くする（近づくほどゆっくり。距離が一定の時間ごとに半分になる）
-      if (data.arrive && slowUse() && f >= data.arrive.from) { const near = arriveAt(f); if (near) rate *= Math.max(1 / 150, Math.min(1, near.gap / data.arrive.near)); }
+      // 到着の場面：目的地の天体までの距離に比例して遅くする（近づくほどゆっくり。距離が一定の時間ごとに半分になる）。30万km より内側（天体のそばを回りこむ所）は、さらに遅くする（1/150 まで）
+      if (data.arrive && slowUse() && f >= data.arrive.from) { const near = arriveAt(f); if (near) rate *= Math.max(1 / 150, Math.min(1, near.gap / data.arrive.near) * Math.min(1, near.gap / 300)); }
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
       if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
       // くぐる前後（SPIN_SPAN のあいだ）は、探査機カメラが1周する。時刻は止めず、1周しおわるまでにそこを抜けてしまわない速さまで遅くする
@@ -466,6 +467,27 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const x = Math.max(0, Math.min(1, Math.log(ARRIVE_FAR / Math.max(gap, 1e-6)) / Math.log(ARRIVE_FAR / data.arrive!.near)));
       return { dir: to.map((v) => v / (gap || 1)), gap, w: x * x * (3 - 2 * x) };
     };
+    // 太陽を中心にした図で、探査機カメラが惑星を追いはじめる時刻：惑星が点から球に変わる時刻の 2秒前（×1 の再生で）には、向きおわっているようにする。
+    // 球に変わるのは、探査機カメラに半径 2.25px より大きく映る距離まで近づいたとき。そこから、再生の速さをさかのぼって、
+    // 2秒 ＋ カメラが向きを変えるのにかかる時間（半回転で約3.2秒）だけ手前から追う。画面の大きさと、スロー再生の設定で変わるので、そのつど求めて覚えておく
+    let aimKey = '', aimSpans: { body: Body; from: number; to: number }[] = [];
+    const aimAhead = () => {
+      if (!data.center?.star) return aimSpans;
+      const dim = Math.min(canvas.clientWidth, canvas.clientHeight), key = `${dim}|${slowUse()}`;
+      if (key === aimKey) return aimSpans;
+      aimKey = key; aimSpans = [];
+      const f = dim / 2 / Math.tan(RIDE_FOV / 2), AIM_EARLY = 2, AIM_TURN = Math.PI / RIDE_RATE + 0.2;
+      const ends = [...(data.slows ?? []).map((pass) => ({ body: data.planets.find((planet) => planet.name === pass.name), to: pass.mid })), ...(arriveBody ? [{ body: arriveBody, to: last }] : [])];
+      for (const { body, to } of ends) {
+        if (!body?.radius) continue;
+        const far = (body.radius * f) / 2.25; // 球に映りはじめる距離
+        const gapAt = (t: number) => { const m = bodyPos(body, t)!, c = craftPos(t); return Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)); };
+        let t = to; while (t - 5 > 0 && gapAt(t - 5) < far) t -= 5;
+        for (let n = 0; n < (AIM_EARLY + AIM_TURN) / 0.02 && t > 0; n++) t = Math.max(0, t - pace(t) * BASE_3D * 0.02);
+        aimSpans.push({ body, from: t, to });
+      }
+      return aimSpans;
+    };
     const VIEW_YAW = 0.87; // 追う視点で、進む向きから中心の天体のほうへ振れる角度の上限（約50度）
     const LOOK_RATE = 3, RIDE_RATE = 1.0; // カメラの向きが1秒に回れる角度の上限（ラジアン）：追う視点／探査機カメラ（機体の回転）
     const aimCamera = (k: number) => {
@@ -480,7 +502,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 天体を見続けると、回りこむ前後で、後ろからの眺めが前からの眺めに一気に入れ替わるため。通り過ぎたあと、ゆっくり天体のほうへ向きを戻す
       const toCenter = unit(here.map((x) => -x));
       let look = toCenter;
-      const pass = passWeight();
+      // 第1幕の終わりから続けて始まる図では、最初の回りこみのあいだも天体をまっすぐ見る（第1幕の終わりの眺めとつながるように）
+      const pass = BEGIN > 0 && at < BEGIN + 5 / data.step ? 0 : passWeight();
       if (pass > 0) {
         const behind = turnToward(camF, toCenter, VIEW_YAW, camUp);
         const gap = Math.acos(Math.max(-1, Math.min(1, toCenter[0] * behind[0] + toCenter[1] * behind[1] + toCenter[2] * behind[2])));
@@ -508,7 +531,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           // 離れていくときは、2万km 以内を通った後（3日以内）だけ
           const passed = data.flybys?.some((t, n) => data.flybyNames?.[n] === body.name && t <= at + 1 && at - t < dayLong * 3);
           const on = coming ? gap < Math.max(20000 / (data.unitKm ?? 1000), body.radius * 20) : Boolean(passed) && gap < body.radius * dotAt;
-          if ((on || (body === arriveBody && at >= data.arrive!.from)) && gap < bestGap) { bestGap = gap; track = unit(to); }
+          if ((on || (body === arriveBody && at >= data.arrive!.from) || aimAhead().some((span) => span.body === body && at >= span.from && at <= span.to)) && gap < bestGap) { bestGap = gap; track = unit(to); }
         }
         // 切り離した子機が着くできごとの前は、着くまで、その子機を追う
         const landing = data.events.find((event) => event.probe && event.slow && at >= event.at - event.slow.span && at <= event.at);
@@ -678,7 +701,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const now = performance.now();
       if (sideHalf && now - sideSeen < 2 && sideAt === at) return sideHalf; // 同じコマの中（大きい画面と小窓）では、求めなおさない
       const { right, up } = sideDirs(), floor = (data.center?.radius ?? 1) * 2.6; // 中心の天体と環は、いつも入れる
-      const from = Math.max(0, at - (data.trail ?? last) * 0.5);
+      const from = Math.max(BEGIN, at - (data.trail ?? last) * 0.5);
       let hx = floor, hy = floor * 0.6;
       const take = (p: number[]) => { hx = Math.max(hx, Math.abs(p[0] * right[0] + p[1] * right[1] + (p[2] ?? 0) * right[2])); hy = Math.max(hy, Math.abs(p[0] * up[0] + p[1] * up[1] + (p[2] ?? 0) * up[2])); };
       take(craftPos(from)); take(craftPos(at));
@@ -1146,8 +1169,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const close = Boolean(data.closeup) && at >= data.closeup!.from;
           const span = data.trail ?? last;
           // 立体の図は線が重なって見づらいので、直近1か月分だけ
-          const old = Math.max(0, at - span * (mode3d ? 0.5 : 1.5));
-          const recent = mode3d ? old : close ? Math.max(data.closeup!.from, old) : Math.max(0, at - span);
+          const old = Math.max(BEGIN, at - span * (mode3d ? 0.5 : 1.5));
+          const recent = mode3d ? old : close ? Math.max(data.closeup!.from, old) : Math.max(BEGIN, at - span);
           // 天体を回る図：環の面より北の道すじは実線、南の道すじは同じ色の点線で描く
           const line = (color: string, tone: string, from: number, to: number) => {
             if (!splitHalf) { ctx.strokeStyle = color + tone; trail(from, to); return; }
@@ -1787,7 +1810,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     const jumpBefore = (to: number, steps = 150) => {
       let t = to;
-      for (let n = 0; n < steps && t > 0; n++) t = Math.max(0, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
+      for (let n = 0; n < steps && t > BEGIN; n++) t = Math.max(BEGIN, t - pace(t) * speed * (mode3d ? BASE_3D : 1) * 0.02);
       // 戻った先とできごとのあいだに写真があれば、その写真のすぐあとから始める（できごとを選んだのに、手前の写真で止まらないように）
       const shot = (data.photos ?? []).filter((photo) => !photo.event && photo.at >= t && photo.at < to).pop();
       if (shot) t = Math.min(to, shot.at + 0.01);
@@ -1883,7 +1906,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       const latest = rows[rows.length - 1];
       eventList.lastElementChild?.classList.toggle('fresh', Boolean(latest) && at - latest.t < 30 / data.step); // 30日間は強調
-      seek.value = String(Math.round((at / last) * 1000));
+      seek.value = String(Math.round(((at - BEGIN) / Math.max(1e-9, last - BEGIN)) * 1000));
       // 最後まで来たら、図がここで終わることを伝え、再生ボタンを「最初から」にする
       endNote.hidden = at < last;
       if (!playing) { play.textContent = at >= last ? '↻' : '▶'; play.setAttribute('aria-label', at >= last ? '最初から再生' : '再生'); }
@@ -2009,7 +2032,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
 
     play.addEventListener('click', () => {
-      if (!playing && at >= last) { at = 0; paceNow = undefined; } // 最後まで行っていたら、最初から
+      if (!playing && at >= last) { at = BEGIN; paceNow = undefined; } // 最後まで行っていたら、最初から
       setPlaying(!playing);
     });
     // 少しだけ進む・戻る：速さ ×1 の再生で、立体の図は0.5秒ぶん、平らな図は0.2秒ぶん（スローの所では、その分だけ小さくなる）。衛星のすぐそばの時間帯は飛びこえない
@@ -2018,7 +2041,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const dir = Number(button.dataset.step);
         setPlaying(false); endHold();
         const delta = pace(Math.max(0, at - (dir < 0 ? 1e-3 : 0))) * SPEED_UNIT * (mode3d ? BASE_3D * 0.5 : 0.2);
-        const next = Math.max(0, Math.min(last, at + dir * delta));
+        const next = Math.max(BEGIN, Math.min(last, at + dir * delta));
         const gate = !slowUse() ? undefined : dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
         at = gate ?? next; paceNow = undefined; endedAt = -1e9; aimCamera(1); show(); kick();
       });
@@ -2065,7 +2088,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       root.querySelector('.trajectory-view')!.append(box);
       sync();
     }
-    seek.addEventListener('input', () => { endHold(); paceNow = undefined; at = (Number(seek.value) / 1000) * last; endedAt = -1e9; aimCamera(1); show(); kick(); });
+    seek.addEventListener('input', () => { endHold(); paceNow = undefined; at = BEGIN + (Number(seek.value) / 1000) * (last - BEGIN); endedAt = -1e9; aimCamera(1); show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
@@ -2340,7 +2363,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       speedLabel.textContent = `×${shown >= 1 ? Number(shown.toFixed(1)) : Number(shown.toFixed(2))}`;
     });
 
-    view = wantView(0); // 下の setFull が図を描くので、その前に縮尺を決めておく
+    view = wantView(BEGIN); // 下の setFull が図を描くので、その前に縮尺を決めておく
     // 図を閉じたり、別の図に切り替えたりしたら、再生を止める（位置はそのまま）
     // 天体を回る図は、場面を選んだときに全画面で開く（右下のボタンか Esc で戻せる）
     if (data.center) {
@@ -2349,7 +2372,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       delete root.dataset.full;
     }
     root.addEventListener('trajectory-pause', () => setPlaying(false));
-    root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) { at = 0; paceNow = undefined; } setPlaying(true); } });
+    root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) { at = BEGIN; paceNow = undefined; } setPlaying(true); } });
     // 「つづき」：次の図へ進む（切り替えは、図を並べているページ側が行う）
     root.querySelector('.trajectory-next')?.addEventListener('click', () => root.dispatchEvent(new Event('trajectory-next', { bubbles: true })));
 
