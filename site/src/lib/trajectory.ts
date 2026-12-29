@@ -222,9 +222,11 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     for (let t = Math.max(0, mid - 0.02), end = Math.min(lastT, mid + 0.02); t <= end; t += 0.0005) { const g = gapAt(t); if (g < least) { least = g; mid = t; } }
     const reach = Math.max(body.radius ? body.radius * NEAR_RADII : SLOW_NEAR, least * FAR_TIMES);
     // いちばん近づく時刻から前と後ろへ、範囲を出る所までたどる
+    // 範囲の上限：衛星は前後 80（約13時間）。太陽を中心にした図は、遠くを通る回（木星は約1000万km）でも惑星が通り過ぎるのが見えるように、前後 4000（約28日）まで
+    const WIDEST = solar ? 4000 : 80;
     let from = mid, to = mid;
-    while (from - 0.1 >= Math.max(0, mid - 80) && gapAt(from - 0.1) < reach) from -= 0.1;
-    while (to + 0.1 <= Math.min(lastT, mid + 80) && gapAt(to + 0.1) < reach) to += 0.1;
+    while (from - 0.1 >= Math.max(0, mid - WIDEST) && gapAt(from - 0.1) < reach) from -= 0.1;
+    while (to + 0.1 <= Math.min(lastT, mid + WIDEST) && gapAt(to + 0.1) < reach) to += 0.1;
     slows.push({ from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100, mid: Math.round(mid * 10000) / 10000, name: pass.name, code: pass.code, rough: !(body.fine ?? []).some((f: any) => mid >= f.from && mid <= f.from + (f.path.length - 1) * (f.step ?? 1)) || undefined }); // rough：細かい位置がない回（3万km より遠くを通る回）。距離は数千km ずれるので、図に出さない // mid：いちばん近づく時刻
   }
   // 子機が衛星に着いて終わるとき：細かい位置のない所では、図の衛星は環の面の上（高さ 0）に描くので、そのままだと子機が衛星から上下にずれた所に着く。
@@ -247,9 +249,26 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   // 平らな図の広さは、静かな衛星（quiet）をのぞいた、いちばん外の衛星の軌道で決める（遠いイアペトゥスに合わせると、探査機の道すじが小さくなる）
   const maxOrbit = Math.max(...bodies.filter((b: any) => !b.quiet).map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
+  // 到着（太陽を中心にした図の終わり）：目的地の天体に寄っていって、第2幕の最初の眺めにつなげる。
+  // 天体の極の向き（環の面の向き）は、同じ時刻の2つの向き（天体から見た探査機と太陽）を、第2幕のデータ（環の面が基準）とこの図（黄道面が基準）で見比べて求める
+  let arrive: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } } | undefined;
+  const destId = craft.trajectory?.around?.center, nextData = solar ? files[`../trajectories/${craft.id}-around.json`] : undefined;
+  const dest = solar && destId ? bodies.find((b: any) => b.skin === destId && b.path) : undefined;
+  if (dest && nextData?.rings && nextData.craft?.length && nextData.sun?.path?.length && nextData.start === String(data.end)) {
+    const sub = (a: number[], b: number[]) => a.map((v, n) => v - (b[n] ?? 0)), cross3 = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit3 = (a: number[]) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+    const triad = (u: number[], v: number[]) => { const e1 = unit3(u), e3 = unit3(cross3(u, v)); return [e1, cross3(e3, e1), e3]; };
+    const there = bodyAt(dest, lastT), gapAt = (t: number) => Math.hypot(...sub(craftAt(t), bodyAt(dest, t)));
+    const A = triad(nextData.craft[0].slice(1, 4), nextData.sun.path[0]), B = triad(sub(craftAt(lastT), there), there.map((v: number) => -v));
+    const pole = unit3([0, 1, 2].map((n) => A[0][2] * B[0][n] + A[1][2] * B[1][n] + A[2][2] * B[2][n]));
+    const NEAR = 15000; // この距離（1500万km）まで近づいたら、到着の場面に入る
+    let from = lastT; while (from - 10 > 0 && gapAt(from - 10) < NEAR) from -= 10;
+    arrive = { name: dest.name, from, near: NEAR, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
+  }
   return {
     name: craft.name.ja,
     start: data.start,
+    arrive,
     launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）
     elapsedLabel: solar ? undefined : `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
     plane: solar ? '黄道面' : '環の面', // 高さを測る面の呼び名
