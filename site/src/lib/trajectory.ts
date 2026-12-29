@@ -279,7 +279,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   const maxOrbit = Math.max(...bodies.filter((b: any) => !b.quiet).map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
   // 到着（太陽を中心にした図の終わり）：目的地の天体に寄っていって、第2幕の最初の眺めにつなげる。
   // 天体の極の向き（環の面の向き）は、同じ時刻の2つの向き（天体から見た探査機と太陽）を、第2幕のデータ（環の面が基準）とこの図（黄道面が基準）で見比べて求める
-  let arrive: { name: string; from: number; near: number; pole: number[]; up?: number[]; rings: number[]; ring?: { file: string; from: number; to: number } } | undefined;
+  let arrive: { name: string; from: number; near: number; pole: number[]; up?: number[]; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; rings: number[]; ring?: { file: string; from: number; to: number } } | undefined;
   const destId = craft.trajectory?.around?.center, nextData = solar ? files[`../trajectories/${craft.id}-around.json`] : undefined;
   const dest = solar && destId ? bodies.find((b: any) => b.skin === destId && b.path) : undefined;
   if (dest && nextData?.rings && nextData.craft?.length && nextData.sun?.path?.length && nextData.start === String(data.end)) {
@@ -295,7 +295,14 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     let from = lastT; while (from - 10 > 0 && gapAt(from - 10) < NEAR) from -= 10;
     // 逆に、黄道面の北を、第2幕の向き（環の面が基準）で表したもの。第2幕の出だしを、第1幕と同じ「黄道面が水平」の眺めにするのに使う
     const up = unit3([0, 1, 2].map((n) => B[0][2] * A[0][n] + B[1][2] * A[1][n] + B[2][2] * A[2][n]));
-    arrive = { name: dest.name, from, near: NEAR, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), up: up.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
+    // 目的地の衛星（近づいていく場面に出す）：目的地を中心にした位置（`<id>-approach.json`。環の面の x, y）を、この図の向きに直して、目的地の位置に足して描く
+    const approach = files[`../trajectories/${craft.id}-approach.json`];
+    const axes = [0, 1].map((c) => unit3([0, 1, 2].map((n) => A[0][c] * B[0][n] + A[1][c] * B[1][n] + A[2][c] * B[2][n])).map((v) => Math.round(v * 1e5) / 1e5)); // 環の面の x, y の向き
+    const moonFrom = approach ? (new Date(approach.start).getTime() - startAt) / DAY / stepDays : 0;
+    const moons = approach && approach.center === destId && approach.step_minutes === data.step_minutes
+      ? approach.bodies.filter((b: any) => b.path?.length > 1).map((b: any) => ({ name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius, from: moonFrom, every: b.every, path: b.path, orbit: b.orbit }))
+      : undefined;
+    arrive = { name: dest.name, from, near: NEAR, axes, moons, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), up: up.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
   }
   return {
     name: craft.name.ja,

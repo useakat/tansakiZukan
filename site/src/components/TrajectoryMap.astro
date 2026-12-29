@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -498,7 +498,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 到着（太陽を中心にした図の終わり）：目的地の天体へ寄っていく。w は寄り具合（0 = ふだんの眺め、1 = 天体を見る眺め）。
     // 天体まで ARRIVE_FAR（2億km）で向きはじめ、data.arrive.near まで近づいたら向ききる（距離の比で、なめらかに）
     const arriveBody = data.arrive ? data.planets.find((planet) => planet.name === data.arrive!.name) : undefined;
-    const ARRIVE_FAR = 200000;
+    const ARRIVE_FAR = 200000, ARRIVE_YAW = 0.38; // ARRIVE_YAW：到着の場面で、目的地をまんなかから外す角度（約22度）
     const arriveAt = (f: number) => {
       const m = arriveBody && bodyPos(arriveBody, f);
       if (!m) return undefined;
@@ -553,6 +553,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (arriving && arriving.w > 0) { // 到着：太陽ではなく、目的地の天体のほうを見る
         const turn = Math.acos(Math.max(-1, Math.min(1, look[0] * arriving.dir[0] + look[1] * arriving.dir[1] + look[2] * arriving.dir[2])));
         look = turnToward(look, arriving.dir, turn * arriving.w, camUp);
+        // 目的地をまんなかから少し外して、斜め後ろから見る（まっすぐ見ると、近づいても見える面も傾きも変わらず、絵を拡大しているだけに見えるため）。
+        // 遠いうちは ARRIVE_YAW だけ外し、天体のそば（300万km → 15万km）で、まっすぐ見る向きへ戻す（次の図の出だしとつながるように）
+        const x = Math.max(0, Math.min(1, Math.log(arriving.gap / 150) / Math.log(3000 / 150))), yaw = ARRIVE_YAW * arriving.w * x * x * (3 - 2 * x);
+        if (yaw > 1e-4) { const sideways = cross(camUp, look), sl = Math.hypot(...sideways); if (sl > 1e-6) look = unit(look.map((v, i) => v * Math.cos(yaw) + (sideways[i] / sl) * Math.sin(yaw))); }
       }
       camRide = toCenter;
       // 探査機カメラ：ふだんは中心の天体の側。衛星のそばを通るときは、2万km まで近づいたところから、
@@ -1518,6 +1522,45 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.closePath(); ctx.fill();
           }
         };
+        // 到着する天体の衛星（立体の図だけ）：軌道の点線と、衛星の点・名前。天体より奥の分は球の前に、手前の分は球のあとに描く
+        const moonsHalf = (front: boolean) => {
+          const list = planet === arriveBody && cam ? data.arrive!.moons : undefined, ax = data.arrive?.axes;
+          if (!list || !ax) return;
+          const c = [mp3[0], mp3[1], mp3[2] ?? 0], deep = px(c)[2];
+          const world = (p: number[]) => c.map((v, n) => v + p[0] * ax[0][n] + p[1] * ax[1][n]);
+          ctx.save();
+          for (const moon of list) {
+            const g = (at - moon.from) / moon.every, i = Math.floor(g);
+            if (g < 0 || i >= moon.path.length - 1) continue;
+            // 軌道が小さくしか映らないうちは出さない（天体の点に重なるだけなので）。映る大きさに合わせて、うすく出しはじめる
+            const span = (Math.hypot(moon.path[i][0], moon.path[i][1]) * focal) / deep;
+            if (span < 6 * ratio) continue;
+            const show = Math.min(1, (span - 6 * ratio) / (12 * ratio));
+            ctx.globalAlpha = show; ctx.strokeStyle = 'rgba(200, 206, 235, 0.3)'; ctx.lineWidth = 1 * ratio; ctx.setLineDash([2 * ratio, 4 * ratio]);
+            ctx.beginPath();
+            let pen = false;
+            for (let n = 0; n <= moon.orbit.length; n++) {
+              const q = px(world(moon.orbit[n % moon.orbit.length]));
+              if (q[3] || (q[2] < deep) !== front) { pen = false; continue; }
+              if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
+            }
+            ctx.stroke(); ctx.setLineDash([]);
+            // 衛星の位置：円に沿って補う
+            const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
+            let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
+            if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
+            const rr = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k, q = px(world([rr * Math.cos(angle), rr * Math.sin(angle)]));
+            if (q[3] || (q[2] < deep) !== front) continue;
+            const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
+            ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
+            if (showNames && !pip && span > 40 * ratio) {
+              ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+              ctx.fillStyle = 'rgba(226, 230, 248, 0.85)'; ctx.fillText(moon.name, q[0] + size + 4 * ratio, q[1]);
+            }
+          }
+          ctx.restore();
+        };
+        moonsHalf(false);
         ringHalf(false);
         ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         // 表面には探査機の画像から作られた地図を貼る。北が上、いつも同じ面を中心の天体に向ける。見る向きに合わせて回る
@@ -1538,6 +1581,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
         ctx.restore();
         ringHalf(true);
+        moonsHalf(true);
         // 球と環を道すじの上に描いたので、球より手前を通る道すじを、もう一度上に描く（手前の道すじが、天体に隠れて消えないように）
         if (cam && viewMode !== 'ride' && data.timed && r > 3 * ratio && planet !== data.center) {
           const reach = planet === arriveBody ? data.arrive!.rings[1] * 4 : (planet.radius ?? 0) * 12, deep = px([mp3[0], mp3[1], mp3[2] ?? 0])[2];
