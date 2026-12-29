@@ -70,6 +70,10 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | `rhea.jpg` | PIA18438 Color Maps of Rhea – 2014 https://science.nasa.gov/photojournal/color-maps-of-rhea-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
 | `iapetus.jpg` | PIA18436 Color Maps of Iapetus – 2014 https://science.nasa.gov/photojournal/color-maps-of-iapetus-2014/ | NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute | 縮小のみ（1024×512）。色は紫外〜赤外を含む強調色（2026-12-27 取得） |
 | `saturn.jpg` | NASA の土星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/saturn-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | 立方体の展開図の形から、緯度・経度の地図に並べ直して縮小（NASA Media Usage Guidelines。2026-12-26 取得） |
+| `venus.jpg` | NASA の金星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/venus-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。NASA Media Usage Guidelines。2026-12-29 取得。雲の上の面の色（地表ではない） |
+| `earth.jpg` | NASA の地球（雲つき）の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/earth-with-clouds-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。NASA Media Usage Guidelines。2026-12-29 取得。雲のない地球のモデルのページ（https://science.nasa.gov/learn/heat/resource/earth-3d-model/）にはクレジットの欄がなかったので、クレジットのある雲つきのほうを使う |
+| `mars.jpg` | NASA の火星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/planet-mars-3d-model/ | NASA/JPL-Caltech | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。NASA Media Usage Guidelines。2026-12-29 取得 |
+| `jupiter.jpg` | NASA の木星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/jupiter-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。NASA Media Usage Guidelines。2026-12-29 取得 |
 | `saturn_rings.png` | 同じ3Dモデルに付いている環の画像 | 同上 | 内から外への色と濃さを 128 点にならした |
 
 ### 球でない衛星の形（旅の軌道の図）
