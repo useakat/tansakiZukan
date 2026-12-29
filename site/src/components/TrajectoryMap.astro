@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; burns?: { from: number; to: number; label: string }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -1735,6 +1735,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(small, dx + 10 * ratio, dy + dh / 2 + 2 * ratio);
             passTall += dh + 6 * ratio;
           }
+        }
+      }
+      // エンジンを噴射しているあいだは、右上に、その表示を出す（フライバイの表示と同じ場所。減速なので赤）
+      const burn = pass ? undefined : data.burns?.find((item) => at >= item.from && at <= item.to);
+      if (burn) {
+        const tint = '#ff9a8f';
+        hud.pass = burn.label; hud.tint = tint;
+        if (!narrow) {
+          const inset = pane ? pane.m + 10 * ratio : 12 * ratio;
+          ctx.font = `bold ${13 * ratio}px sans-serif`; ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(burn.label).width, bw = tw + 22 * ratio, bh = 26 * ratio, bx = w - inset - bw - manyAside(w, h, ratio), by = pipShown && pipAt() === 'tr' ? pipBox(w, h, ratio).y + pipBox(w, h, ratio).ph + 8 * ratio : inset;
+          ctx.fillStyle = 'rgba(52, 12, 10, 0.88)'; ctx.strokeStyle = tint; ctx.lineWidth = 1.5 * ratio;
+          ctx.shadowColor = tint; ctx.shadowBlur = 12 * ratio;
+          ctx.beginPath(); ctx.moveTo(bx + bh / 2, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, bh / 2); ctx.arcTo(bx + bw, by + bh, bx, by + bh, bh / 2); ctx.arcTo(bx, by + bh, bx, by, bh / 2); ctx.arcTo(bx, by, bx + bw, by, bh / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.fillStyle = tint; ctx.fillText(burn.label, bx + 11 * ratio, by + bh / 2 + 1 * ratio);
+          passTall = 32 * ratio;
         }
       }
       // 見せ場で再生をゆっくりにしているあいだは、右上（フライバイの表示があればその下）に「1/100 スロー再生」と出す

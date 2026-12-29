@@ -284,6 +284,8 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     name: craft.name.ja,
     start: data.start,
     arrive,
+    // エンジンを噴射した時間帯（図の右上に出す）
+    burns: (conf.burns ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label) }; }).filter((item: any) => item.to > 0 && item.from < lastT),
     begin: begin || undefined, // 図を始める時刻（省くと 0）
     launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）
     elapsedLabel: solar ? undefined : `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,

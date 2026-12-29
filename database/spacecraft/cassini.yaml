@@ -51,6 +51,9 @@ trajectory:
     step_minutes: 10
     # 終わりの時刻（世界時）。土星を回る軌道に入ったあと、土星のそばを回りこんで離れはじめる所までを第1幕で見せる。第2幕は、この時刻から始める
     end_time: "06:00"
+    # エンジンを噴射した時間帯（図の右上に出す）。time は探査機の上での時刻（世界時）。出典は公式の予定表で、ESA の報告（04:12 に地上で噴射の完了を確認＝予定どおり）と合う
+    burns:
+      - { date: 2004-07-01, time: "01:12", minutes: 96, label: エンジン噴射中（減速）, source: s13 }
     bodies: [venus, earth, mars, jupiter, saturn]
     flybys:
       - { body: venus, name: 1回目, date: 1998-04-26 }
@@ -349,6 +352,12 @@ sources:
     publisher: NASA/JPL
     official: true
     accessed: 2026-12-27
+  s13:
+    url: https://www.nasa.gov/wp-content/uploads/2015/01/61369main_soitimeline.pdf
+    title: Cassini Saturn Orbit Insertion Timeline - 2004（土星の軌道に入るときの予定表。噴射の開始 01:12・96分間・終了 02:48＝探査機の上での世界時）
+    publisher: NASA
+    official: true
+    accessed: 2026-12-29
 
 copy:
   catchcopy: 土星で13年。最後は、土星の一部になった。
