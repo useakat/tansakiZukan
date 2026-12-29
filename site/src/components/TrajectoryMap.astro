@@ -291,6 +291,33 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const CLOSE_RATE = 0.25; // 最後の見せ場の速さ
     // 速さ ×1 のとき、1秒あたりに進む量。衛星のすぐそば（2万km 以内）の時間帯は、全体を決まった秒数で通る。
     // その中では、いちばん近づく時刻へ向けてだんだん遅くし（入口の 1/6 まで）、過ぎたらだんだん速くする
+    // 太陽を中心にした図：惑星のフライバイは、探査機カメラで惑星が点から球に変わる 1秒前から、遅くしはじめる。
+    // そこからフライバイの範囲の入口まで、惑星までの距離に合わせて、ふだんの速さから入口の速さへなめらかに落とす。
+    // 「1秒前」は、この落とし方で進んだときに、球に変わるまでがちょうど1秒になる所（画面の大きさで変わるので、そのつど求めて覚えておく）
+    const PRE_SECONDS = 1;
+    let preKey = '', preSpans: { from: number; to: number; rate: (f: number) => number }[] = [];
+    const preSlow = () => {
+      if (!data.center?.star || !mode3d) return [];
+      const dim = Math.min(canvas.clientWidth, canvas.clientHeight), key = String(dim);
+      if (key === preKey) return preSpans;
+      preKey = key; preSpans = [];
+      const focalRide = dim / 2 / Math.tan(RIDE_FOV / 2), usual = last / FULL_SECONDS;
+      for (const pass of data.slows ?? []) {
+        const body = data.planets.find((planet) => planet.name === pass.name);
+        if (!body?.radius) continue;
+        const gapAt = (t: number) => { const m = bodyPos(body, t)!, c = craftPos(t); return Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)); };
+        const far = (body.radius * focalRide) / 2.25, gapIn = gapAt(pass.from); // 球に映りはじめる距離と、フライバイの範囲の入口での距離
+        if (gapIn >= far) continue; // 範囲に入ってから球になる回は、そのまま
+        let ball = pass.from; while (ball - 5 > 0 && gapAt(ball - 5) < far) ball -= 5;
+        const entry = Math.min(usual, ((Math.max(pass.mid - pass.from, 0.25) * 0.5135) / (APPROACH_3D * BASE_3D)) * 6); // 入口の速さ
+        const rateFrom = (start: number) => { const gapOut = gapAt(start), span = Math.log(gapOut / gapIn) || 1; return (f: number) => { const x = Math.max(0, Math.min(1, Math.log(Math.max(gapAt(f), gapIn) / gapIn) / span)); return Math.exp(Math.log(entry) * (1 - x) + Math.log(usual) * x); }; };
+        const secondsTo = (start: number) => { const rate = rateFrom(start), n = 200, dt = (ball - start) / n; let sum = 0; for (let k = 0; k < n; k++) sum += dt / (rate(start + (k + 0.5) * dt) * BASE_3D); return sum; };
+        let lo = Math.max(0, ball - usual * BASE_3D * PRE_SECONDS), hi = ball; // 遅くしはじめる時刻を、はさみうちで探す
+        for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (secondsTo(mid) > PRE_SECONDS) lo = mid; else hi = mid; }
+        preSpans.push({ from: lo, to: pass.from, rate: rateFrom(lo) });
+      }
+      return preSpans;
+    };
     const pace = (f: number) => {
       // いちばん近づいたあとは、ここでは遅くしない（元の速さへは easedPace が RETURN_SECONDS 秒かけて戻す）
       const near = slowUse() ? data.slows?.find((s) => f >= s.from && f <= s.mid) : undefined;
@@ -317,6 +344,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       // 到着の場面：目的地の天体までの距離に比例して遅くする（近づくほどゆっくり。距離が一定の時間ごとに半分になる）。30万km より内側（天体のそばを回りこむ所）は、さらに遅くする（1/150 まで）
       if (data.arrive && slowUse() && f >= data.arrive.from) { const near = arriveAt(f); if (near) rate *= Math.max(1 / 150, Math.min(1, near.gap / data.arrive.near) * Math.min(1, near.gap / 300)); }
+      if (slowUse()) { const pre = preSlow().find((span) => f >= span.from && f < span.to); if (pre) rate = Math.min(rate, pre.rate(f)); }
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
       if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
       // くぐる前後（SPIN_SPAN のあいだ）は、探査機カメラが1周する。時刻は止めず、1周しおわるまでにそこを抜けてしまわない速さまで遅くする
