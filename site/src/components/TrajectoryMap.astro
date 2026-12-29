@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; finish?: { at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -229,6 +229,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // できごとの名前を出す（一覧に足す）時刻：環のすきまへの突入は、くぐる少し前
     // フライバイそのもののできごと：右上にフライバイの表示が出るので、止めて名前を出すことはしない（着陸・噴出・写真のあるできごとは別）
     const passOnly = (event: Payload['events'][number]) => !event.slow && !(event as any).plume && !(event as any).probe && Boolean(data.slows?.some((s) => event.at >= s.from && event.at <= s.to)) && !data.photos?.some((photo) => photo.event === event.label);
+    const FINISH_SECONDS = 1; // 噴射が終わってから、終わりの言葉を出すまでの秒数（×1 のとき）
     const BURN_SLOW = 1 / 4; // エンジンの噴射中に、さらに掛ける遅さ
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
@@ -351,6 +352,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
       // くぐる前後（SPIN_SPAN のあいだ）は、探査機カメラが1周する。時刻は止めず、1周しおわるまでにそこを抜けてしまわない速さまで遅くする
       if (mode3d && slowUse() && spinAt !== undefined && Math.abs(f - spinAt) <= SPIN_SPAN / 2) rate = Math.min(rate, SPIN_SPAN / SPIN_SECONDS / (speed * BASE_3D));
+      // 噴射の終わりから図の終わりまでは、×1 で1秒かけて進む（1秒後に、終わりの言葉を出す）
+      if (data.finish && f >= data.finish.from && last > data.finish.from) rate = (last - data.finish.from) / FINISH_SECONDS / (SPEED_UNIT * (mode3d ? BASE_3D : 1));
       return rate;
     };
     // 実際に進める速さ。遅くなるほうは pace のとおり。速くなるほうは、いちばん遅かった速さからふだんの速さまで、
@@ -359,6 +362,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     let paceNow: number | undefined, paceLow = 0; // つまみなどで時刻を動かしたら paceNow を undefined に戻す
     const easedPace = (dt: number) => {
       const target = pace(at), usual = (last / FULL_SECONDS) * (slowUse() && data.closeup && at >= data.closeup.from ? CLOSE_RATE : 1);
+      if (data.finish && at >= data.finish.from) { paceNow = target; paceLow = target; return target; } // 噴射の終わりから図の終わりまでは、決めた秒数どおりに進む
       if (paceNow === undefined) { paceNow = target; paceLow = target; }
       else if (target <= paceNow) { paceNow = target; paceLow = Math.min(paceLow, target); }
       else paceNow = paceLow >= usual * 0.999 ? target : Math.min(target, paceNow * (usual / paceLow) ** ((dt * speed) / (mode3d ? RETURN_SECONDS : RETURN_FLAT)));
@@ -1636,13 +1640,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const full = cam ? focal * 0.02 : 4; // 真横から見たときの、上の長さの px
         const lean = Math.min(1, dl / Math.max(1e-6, full)); // 視線に沿って吹いているほど、短く見える
         const flick = 0.82 + 0.18 * Math.sin(performance.now() / 45) * Math.sin(performance.now() / 71 + 1);
-        const len = (pip ? 20 : 44) * ratio * (0.45 + 0.55 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
+        const len = (pip ? 13 : 26) * ratio * (0.45 + 0.55 * lean) * flick, wide = (pip ? 2.6 : 4.5) * ratio;
         const ux = dl > 1e-6 ? dx / dl : 0, uy = dl > 1e-6 ? dy / dl : -1;
         ctx.save();
         ctx.globalAlpha = craftAlpha; // 明るい天体の上でも見えるように、重ね塗りにする
         const paint = ctx.createLinearGradient(sx, sy, sx + ux * len, sy + uy * len);
-        paint.addColorStop(0, 'rgba(255, 255, 240, 1)'); paint.addColorStop(0.3, 'rgba(255, 170, 50, 0.95)'); paint.addColorStop(0.7, 'rgba(255, 80, 20, 0.7)'); paint.addColorStop(1, 'rgba(230, 40, 10, 0)');
-        ctx.fillStyle = paint; ctx.shadowColor = '#ff5a14'; ctx.shadowBlur = 12 * ratio;
+        paint.addColorStop(0, 'rgba(250, 253, 255, 0.9)'); paint.addColorStop(0.35, 'rgba(170, 215, 255, 0.7)'); paint.addColorStop(0.75, 'rgba(110, 170, 255, 0.35)'); paint.addColorStop(1, 'rgba(90, 150, 255, 0)');
+        ctx.fillStyle = paint; ctx.shadowColor = '#7db4ff'; ctx.shadowBlur = 7 * ratio;
         ctx.beginPath();
         ctx.moveTo(sx - uy * wide * 0.45, sy + ux * wide * 0.45);
         ctx.quadraticCurveTo(sx + ux * len * 0.45 - uy * wide, sy + uy * len * 0.45 + ux * wide, sx + ux * len, sy + uy * len);
