@@ -4,7 +4,8 @@
 使い方:
     python3 scripts/fetch_trajectory.py <機体ID>
     python3 scripts/fetch_trajectory.py <機体ID> --around-only   # 第2幕（around）だけ取り直す
-    python3 scripts/fetch_trajectory.py <機体ID> --cruise-only   # 立体の図にする第1幕（cruise）だけ取り直す
+    python3 scripts/fetch_trajectory.py <機体ID> --cruise-only   # 立体の図にする第1幕（cruise）だけ取り直す（approach があれば、それも）
+    python3 scripts/fetch_trajectory.py <機体ID> --approach-only # 到着の場面に出す衛星（cruise.approach）だけ取り直す
 
 機体の yaml の `trajectory` を読む:
     trajectory:
@@ -49,6 +50,9 @@
           - { body: venus, name: 1回目, date: 1998-04-26 }
     出力は site/src/trajectories/<機体ID>-cruise.json。座標は太陽を中心とした黄道面の x, y と、面からの高さ z（1000km 単位）。
     100万km より遠くを通るフライバイは、いちばん近づく時刻の前後1時間だけ細かい位置を持つ。
+    到着の場面に、目的地の衛星を出すときは、cruise に approach を足す（around が必要。中心と衛星は around と同じ）:
+        approach: { days: 30 }      # 着く日（trajectory.end）の何日前から取るか。終わりは cruise.end_time
+    出力は site/src/trajectories/<機体ID>-approach.json（around と同じ形。目的地を中心にした、着く前の衛星の位置）。
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
@@ -317,7 +321,7 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only")):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only", "--approach-only")):
         print(__doc__)
         return 2
     craft_id = sys.argv[1]
@@ -329,10 +333,31 @@ def main() -> int:
         # 第1幕を立体の図にするデータ：太陽を中心に、trajectory.start〜end を第2幕と同じ形で取る
         around(craft_id, str(conf["horizons_id"]), {**conf["cruise"], "center": "sun", "start": conf["start"], "end": conf["end"]}, suffix="cruise")
 
+    def approach() -> None:
+        # 到着の場面に出す衛星：目的地を中心に、着く日の days 日前から cruise.end_time までを、第2幕と同じ形で取る
+        # （衛星は第2幕と同じ。軌道の輪だけの衛星は入れない。フライバイや子機は、ここでは扱わない）
+        setup, base = conf["cruise"]["approach"], conf.get("around")
+        if not base:
+            sys.exit(f"{craft_id}.yaml に trajectory.around がない（cruise.approach は、around の中心と衛星を使う）")
+        days = int(setup.get("days", 30))
+        if days < 1:
+            sys.exit("cruise.approach.days は 1 以上")
+        bodies = [{k: v for k, v in item.items() if k in ("id", "horizons", "name")} for item in base.get("bodies", []) if not item.get("ring_only")]
+        part = {"center": base["center"], "start": conf["end"] - timedelta(days=days), "end": conf["end"],
+                "end_time": conf["cruise"].get("end_time", "00:00"), "step_minutes": int(conf["cruise"].get("step_minutes", 10)), "bodies": bodies}
+        around(craft_id, str(conf["horizons_id"]), part, suffix="approach")
+
+    if len(sys.argv) == 3 and sys.argv[2] == "--approach-only":
+        if not (conf.get("cruise") or {}).get("approach"):
+            sys.exit(f"{craft_id}.yaml に trajectory.cruise.approach がない")
+        approach()
+        return 0
     if len(sys.argv) == 3 and sys.argv[2] == "--cruise-only":
         if not conf.get("cruise"):
             sys.exit(f"{craft_id}.yaml に trajectory.cruise がない")
         cruise()
+        if conf["cruise"].get("approach"):
+            approach()
         return 0
     if len(sys.argv) == 3:  # --around-only：第2幕だけ取り直す
         if not conf.get("around"):
@@ -374,6 +399,8 @@ def main() -> int:
     print(f"OK  {path.relative_to(ROOT)}（探査機 {len(craft)}点、惑星 {len(planets)}個、{path.stat().st_size // 1024}KB）")
     if conf.get("cruise"):
         cruise()
+        if conf["cruise"].get("approach"):
+            approach()
     if conf.get("around"):
         around(craft_id, str(conf["horizons_id"]), conf["around"])
     return 0

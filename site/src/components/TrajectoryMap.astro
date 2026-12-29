@@ -1522,7 +1522,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             ctx.closePath(); ctx.fill();
           }
         };
-        // 到着する天体の衛星（立体の図だけ）：軌道の点線と、衛星の点・名前。天体より奥の分は球の前に、手前の分は球のあとに描く
+        // 到着する天体の衛星（立体の図だけ）：軌道の点線と、衛星の点（名前は出さない）。天体より奥の分は球の前に、手前の分は球のあとに描く
         const moonsHalf = (front: boolean) => {
           const list = planet === arriveBody && cam ? data.arrive!.moons : undefined, ax = data.arrive?.axes;
           if (!list || !ax) return;
@@ -1553,10 +1553,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             if (q[3] || (q[2] < deep) !== front) continue;
             const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
             ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
-            if (showNames && !pip && span > 40 * ratio) {
-              ctx.font = `${11 * ratio}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-              ctx.fillStyle = 'rgba(226, 230, 248, 0.85)'; ctx.fillText(moon.name, q[0] + size + 4 * ratio, q[1]);
-            }
           }
           ctx.restore();
         };

@@ -55,6 +55,8 @@ trajectory:
     # brake：減速の噴射（炎を進む向きへ描く）。done：噴射が終わったときに出す言葉。書くと、同じ日のできごとの名前を噴射の直前に出し、噴射の終わりの1秒後（図の時刻で20分後）に done を出して第1幕を終える
     burns:
       - { date: 2004-07-01, time: "01:12", minutes: 96, label: エンジン噴射中（減速）, brake: true, done: 投入完了, source: s13 }
+    # 到着の場面に出す土星の衛星：着く日の30日前から、土星を中心にした位置を取る（衛星は around と同じ。出力は cassini-approach.json）
+    approach: { days: 30 }
     bodies: [venus, earth, mars, jupiter, saturn]
     flybys:
       - { body: venus, name: 1回目, date: 1998-04-26 }
