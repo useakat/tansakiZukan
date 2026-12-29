@@ -1641,7 +1641,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const lean = Math.min(1, dl / Math.max(1e-6, full)); // 視線に沿って吹いているほど、短く見える
         const flick = 0.82 + 0.18 * Math.sin(performance.now() / 45) * Math.sin(performance.now() / 71 + 1);
         // 形：ノズルの所は細くて白く、先へいくほど広がって、うすいだいだい色にとけていく（ぼんやりした光の玉を、軸に沿って重ねて描く）
-        const len = (pip ? 22 : 44) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
+        const len = (pip ? 15 : 30) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
         const ux = dl > 1e-6 ? dx / dl : 0, uy = dl > 1e-6 ? dy / dl : -1;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
