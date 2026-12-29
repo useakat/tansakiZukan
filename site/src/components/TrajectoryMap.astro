@@ -93,7 +93,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
-    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -209,7 +209,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // turn：カメラを向ける時間。zoom：望遠カメラに切り替えて見せる時間（切り替えないときは 0）。
     // そのあとフラッシュが光り、PHOTO_DELAY 後に写真を出す。focus は使っていない（実際のカメラはピントが固定で、合わせる動作がない）
     let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean; ahead?: boolean } | undefined; // ahead：撮る所へ着く前で、時刻は進めたままカメラを向けている
-    const TURN_MS = 1500, TELE_WAIT = 1000, ZOOM_MS = 1300, FLASH_UP = 90, SHUT_HOLD = 70, FLASH_DOWN = 220, PHOTO_DELAY = 1000;
+    const TURN_MS = 1500, TELE_WAIT = 1000, ZOOM_MS = 1300, FLASH_UP = 130, SHUT_HOLD = 80, FLASH_DOWN = 180, PHOTO_DELAY = 1000;
     let rideZoom = 1; // 探査機カメラの望遠の倍率
     const flashOf = (now: number) => {
       if (!shoot || shoot.ahead) return 0;
@@ -521,7 +521,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 天体まで ARRIVE_FAR（2億km）で向きはじめ、data.arrive.near まで近づいたら向ききる（距離の比で、なめらかに）
     const arriveBody = data.arrive ? data.planets.find((planet) => planet.name === data.arrive!.name) : undefined;
     const ARRIVE_BACK = (arriveBody?.radius ?? 60) * 0.5; // 到着の場面での、視点と探査機の間隔（目的地の半径の半分。土星で約3万km。第2幕の出だしとほぼ同じ）
-    const ARRIVE_FAR = 200000, ARRIVE_YAW = 0.55; // ARRIVE_YAW：到着の場面で、目的地をまんなかから外す角度の上限（約32度。PC の全画面で、右の小窓に重ならない所まで）
+    const ARRIVE_FAR = 200000;
     const arriveAt = (f: number) => {
       const m = arriveBody && bodyPos(arriveBody, f);
       if (!m) return undefined;
@@ -565,33 +565,28 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 探査機の後ろから見る（進む向きを基準に、天体のほうへ多くても VIEW_YAW まで振る）。
       // 天体を見続けると、回りこむ前後で、後ろからの眺めが前からの眺めに一気に入れ替わるため。通り過ぎたあと、ゆっくり天体のほうへ向きを戻す
       const toCenter = unit(here.map((x) => -x));
-      let look = toCenter;
-      // 第1幕の終わりから続けて始まる図では、最初の回りこみのあいだも天体をまっすぐ見る（第1幕の終わりの眺めとつながるように）
+      // 追う視点：なるべく探査機の後ろから見る。進む向きを基準に、見せたい天体が画面の横のふち近くに入る所まで、天体のほうへ振る。
+      // 振るのは REAR_YAW まで（それより後ろに天体があるときは、天体は画面の外。探査機を前から見る眺めにはしない）。
+      // 見せたい天体は、ふだんは中心の天体。到着の場面では、寄り具合に合わせて目的地の天体へ移す（無理には向けない。後ろから見るほうを優先する）
+      const arriving = arriveAt(at);
+      let aim = toCenter, size = Math.asin(Math.min(1, (data.center?.radius ?? 0) / Math.max(1e-6, Math.hypot(...here)))); // 天体の方角と、見かけの半径（角度）
+      if (arriving && arriving.w > 0) {
+        const turn = Math.acos(Math.max(-1, Math.min(1, aim[0] * arriving.dir[0] + aim[1] * arriving.dir[1] + aim[2] * arriving.dir[2])));
+        aim = turnToward(aim, arriving.dir, turn * arriving.w, camUp);
+        size = Math.asin(Math.min(1, (arriveBody?.radius ?? 0) / Math.max(1e-6, arriving.gap))) * arriving.w;
+      }
+      // 天体を置く所：横の視野の半分の 55% だけ、まんなかから外した所（PC の全画面で、右の小窓の列に隠れない所）。大きく映るときは、そのぶんまんなかへ寄せる（球が画面からはみ出しすぎないように）
+      const wide = Math.atan(Math.tan(FOV / 2) * (canvas.clientWidth / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight))));
+      const apart = Math.acos(Math.max(-1, Math.min(1, camF[0] * aim[0] + camF[1] * aim[1] + camF[2] * aim[2])));
+      let look = turnToward(camF, aim, Math.min(REAR_YAW, Math.max(0, apart - Math.max(0, wide * 0.55 - size))), camUp);
+      // 天体のそばを回りこむあいだ（いちばん近づく時刻の前後）は、進む向きから天体のほうへ、多くても VIEW_YAW まで。
+      // 第1幕の終わりから続けて始まる図の出だしは、第1幕の終わりと同じ決め方（上の向き）のままにする
       const opening = BEGIN > 0 && at < BEGIN + 5 / data.step;
       const pass = opening ? 0 : passWeight();
-      if (!opening) {
-        // ふだん：なるべく探査機の後ろから見る。進む向きを基準に、中心の天体が画面の横のふち近く（横の視野の半分の 75%）に入る所まで、天体のほうへ振る。
-        // 振るのは REAR_YAW まで（それより後ろに天体があるときは、天体は画面の外。探査機を前から見る眺めにはしない）
-        const wide = Math.atan(Math.tan(FOV / 2) * (canvas.clientWidth / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight))));
-        const apart = Math.acos(Math.max(-1, Math.min(1, camF[0] * toCenter[0] + camF[1] * toCenter[1] + camF[2] * toCenter[2])));
-        look = turnToward(camF, toCenter, Math.min(REAR_YAW, Math.max(0, apart - wide * 0.75)), camUp);
-      }
       if (pass > 0) {
         const behind = turnToward(camF, toCenter, VIEW_YAW, camUp);
-        const gap = Math.acos(Math.max(-1, Math.min(1, toCenter[0] * behind[0] + toCenter[1] * behind[1] + toCenter[2] * behind[2])));
         const rest = Math.acos(Math.max(-1, Math.min(1, look[0] * behind[0] + look[1] * behind[1] + look[2] * behind[2])));
         look = turnToward(look, behind, rest * pass, camUp);
-      }
-      const arriving = arriveAt(at);
-      if (arriving && arriving.w > 0) { // 到着：太陽ではなく、目的地の天体のほうを見る
-        const turn = Math.acos(Math.max(-1, Math.min(1, look[0] * arriving.dir[0] + look[1] * arriving.dir[1] + look[2] * arriving.dir[2])));
-        look = turnToward(look, arriving.dir, turn * arriving.w, camUp);
-        // 目的地をまんなかから外して、斜め後ろから見る（まっすぐ見ると、近づいても見える面も傾きも変わらず、絵を拡大しているだけに見えるため）。
-        // 外す角度は、近づくにつれて小さくする：到着の場面の入口（data.arrive.near）で画面の横のふち近く（横の視野の半分の 85%、多くても ARRIVE_YAW）、
-        // 天体のそば（15万km）でまんなか。距離の対数に比例させるので、天体は画面の中を同じ調子で横切っていく（進む速さも距離に比例させているため）
-        const wide = Math.atan(Math.tan(FOV / 2) * (canvas.clientWidth / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight))));
-        const x = Math.max(0, Math.min(1, Math.log(arriving.gap / 150) / Math.log(data.arrive!.near / 150))), yaw = Math.min(ARRIVE_YAW, wide * 0.85) * arriving.w * x;
-        if (yaw > 1e-4) { const sideways = cross(camUp, look), sl = Math.hypot(...sideways); if (sl > 1e-6) look = unit(look.map((v, i) => v * Math.cos(yaw) + (sideways[i] / sl) * Math.sin(yaw))); }
       }
       camRide = toCenter;
       // 探査機カメラ：ふだんは中心の天体の側。衛星のそばを通るときは、2万km まで近づいたところから、
@@ -920,6 +915,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       else manualView = Math.max(MIN_VIEW, Math.min(MAX_VIEW, (manualView ?? view) * (kind === 'in' ? 1 / 1.5 : 1.5)));
     };
     const pipCanvas = document.createElement('canvas'), pipCtx = pipCanvas.getContext('2d')!;
+    // シャッターが閉じていく途中か、開いていく途中か
+    const shutPhase = (now: number) => (shoot && now - shoot.from - shoot.turn - shoot.zoom - shoot.focus < FLASH_UP + SHUT_HOLD / 2 ? 'close' : 'open');
     const draw = () => {
       const w = canvas.width, h = canvas.height;
       if (!w || !h) return;
@@ -929,17 +926,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const aside = pipShown && pipAt() === 'tl' && !isNarrow();
       if (aside !== root.classList.contains('pip-tl')) root.classList.toggle('pip-tl', aside);
       if (aside) { const shift = `${Math.round(pipBox(w, h, ratio).pw / ratio + 4)}px`; if (root.style.getPropertyValue('--pip-shift') !== shift) root.style.setProperty('--pip-shift', shift); }
-      // 撮る瞬間：探査機カメラの眺めに、シャッターを切る動きを重ねる（上下から黒い幕が閉じて、開く。実際の探査機はフラッシュを焚かないので、光らせない）。
+      // 撮る瞬間：探査機カメラの眺めに、シャッターを切る動きを重ねる（黒い幕が横切って閉じ、続けて開く。実際の探査機はフラッシュを焚かないので、光らせない）。
       // box は探査機カメラの眺めが出ている範囲。探査機カメラが画面にないときは、何も重ねない
       const flash = (box?: { x: number; y: number; pw: number; ph: number }) => {
         const f = flashOf(performance.now());
         if (f <= 0 || !box) return;
-        const ease = f * f * (3 - 2 * f), blade = Math.ceil((box.ph / 2) * ease);
+        // 2枚の幕が、同じ向きに続けて横切る（カッシーニのカメラのシャッターは、2枚羽根のフォーカルプレーン式）：
+        // 1枚めが左から右へ閉じ、閉じきったあと、2枚めが左から右へ開いていく
+        const closing = shutPhase(performance.now()) === 'close', ease = f * f * (3 - 2 * f), cover = Math.ceil(box.pw * ease);
         ctx.save();
         ctx.fillStyle = '#05060c';
-        ctx.fillRect(box.x, box.y, box.pw, blade); ctx.fillRect(box.x, box.y + box.ph - blade, box.pw, blade);
-        // 幕のふちに、うすい線（閉じていく所が分かるように）
-        if (ease < 1) { ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'; ctx.fillRect(box.x, box.y + blade - 1 * ratio, box.pw, 1 * ratio); ctx.fillRect(box.x, box.y + box.ph - blade, box.pw, 1 * ratio); }
+        if (closing) ctx.fillRect(box.x, box.y, cover, box.ph); else ctx.fillRect(box.x + box.pw - cover, box.y, cover, box.ph);
+        // 幕のふちに、うすい線（動いている所が分かるように）
+        if (ease < 1) { ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'; ctx.fillRect(closing ? box.x + cover - 1 * ratio : box.x + box.pw - cover, box.y, 1 * ratio, box.ph); }
         ctx.restore();
       };
       const whole = { x: 0, y: 0, pw: w, ph: h };
@@ -2167,11 +2166,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           shoot = { photo, from: now, turn: ride ? TURN_MS : 250, zoom: 0, focus: 0, zoomTo: 1, look, shown: false, ahead };
           // 望遠カメラの視野におさまる（視野の半分の 1.2 倍より小さく見える）天体は、望遠カメラに切り替えてから撮る。
           // 倍率は、望遠カメラの視野（公式の値）が窓の短い辺に入る倍率
-          const mark = shootSpot();
-          if (ride && mark && mark.radius > 0 && data.tele) {
-            const here = craftPos(at), far = Math.hypot(mark.at[0] - here[0], mark.at[1] - here[1], mark.at[2] - (here[2] ?? 0));
+          // 大きさは、撮る時刻（photo.at）の位置で測る（先にカメラを向けはじめる時刻で測ると、距離が違って判定がずれる）。
+          // 公式ページに望遠（狭角）カメラで撮ったとある写真（photo.tele）は、大きさによらず切り替える
+          const body = photo.target ? data.planets.find((item) => item.name === photo.target) : undefined, spot = body ? bodyPos(body, photo.at) : [0, 0, 0];
+          const mark = spot ? { at: [spot[0], spot[1], spot[2] ?? 0], radius: body ? body.radius ?? 0 : data.center?.radius ?? 0 } : undefined;
+          if (ride && mark && data.tele && (photo.tele || mark.radius > 0)) {
+            const here = craftPos(photo.at), far = Math.hypot(mark.at[0] - here[0], mark.at[1] - here[1], mark.at[2] - (here[2] ?? 0));
             const halfTele = (data.tele.fov * Math.PI) / 360;
-            if (Math.asin(Math.min(1, mark.radius / Math.max(1e-6, far))) < halfTele * 1.2) { shoot.zoomTo = Math.tan(RIDE_FOV / 2) / Math.tan(halfTele); shoot.zoom = ZOOM_MS; shoot.turn += TELE_WAIT; } // 天体へ向きおわってから、少し間をおいて望遠カメラへ切り替える
+            if (photo.tele || Math.asin(Math.min(1, mark.radius / Math.max(1e-6, far))) < halfTele * 1.2) { shoot.zoomTo = Math.tan(RIDE_FOV / 2) / Math.tan(halfTele); shoot.zoom = ZOOM_MS; shoot.turn += TELE_WAIT; } // 天体へ向きおわってから、少し間をおいて望遠カメラへ切り替える
           }
           photoBox.querySelector('img')!.src = photoUrl(photo.file);
           photoBox.querySelector('img')!.alt = photo.caption;
