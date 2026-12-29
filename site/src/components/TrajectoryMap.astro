@@ -1640,18 +1640,32 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const full = cam ? focal * 0.02 : 4; // 真横から見たときの、上の長さの px
         const lean = Math.min(1, dl / Math.max(1e-6, full)); // 視線に沿って吹いているほど、短く見える
         const flick = 0.82 + 0.18 * Math.sin(performance.now() / 45) * Math.sin(performance.now() / 71 + 1);
-        // 形：根もとが太く、先へ向かって細くなる炎。色は 白 → だいだい → 赤
-        const len = (pip ? 14 : 28) * ratio * (0.45 + 0.55 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
+        // 形：ノズルの所は細くて白く、先へいくほど広がって、うすいだいだい色にとけていく（ぼんやりした光の玉を、軸に沿って重ねて描く）
+        const len = (pip ? 22 : 44) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 3.6 : 7) * ratio;
         const ux = dl > 1e-6 ? dx / dl : 0, uy = dl > 1e-6 ? dy / dl : -1;
         ctx.save();
-        ctx.globalAlpha = craftAlpha; // 明るい天体の上でも見えるように、重ね塗りにする
-        const paint = ctx.createLinearGradient(sx, sy, sx + ux * len, sy + uy * len);
-        paint.addColorStop(0, 'rgba(255, 255, 240, 1)'); paint.addColorStop(0.3, 'rgba(255, 170, 50, 0.95)'); paint.addColorStop(0.7, 'rgba(255, 80, 20, 0.7)'); paint.addColorStop(1, 'rgba(230, 40, 10, 0)');
-        ctx.fillStyle = paint; ctx.shadowColor = '#ff5a14'; ctx.shadowBlur = 12 * ratio;
+        ctx.globalCompositeOperation = 'lighter';
+        const blobs = 14;
+        for (let n = 0; n < blobs; n++) {
+          const x = n / (blobs - 1), bx = sx + ux * len * x, by = sy + uy * len * x;
+          const r = wide * (0.28 + 0.9 * x), fade = (1 - x) ** 1.6;
+          // 色：白 → うすい黄 → だいだい
+          const g = Math.round(240 - 95 * x), b = Math.round(215 - 150 * x);
+          const blob = ctx.createRadialGradient(bx, by, 0, bx, by, r);
+          blob.addColorStop(0, `rgba(255, ${g}, ${b}, ${0.5 * fade + 0.04})`); blob.addColorStop(1, `rgba(255, ${g}, ${b}, 0)`);
+          ctx.globalAlpha = craftAlpha; ctx.fillStyle = blob;
+          ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+        }
+        // 明るい土星の上でも形が分かるように、芯だけを重ね塗りでもう一度描く
+        ctx.globalCompositeOperation = 'source-over';
+        const core = ctx.createLinearGradient(sx, sy, sx + ux * len * 0.55, sy + uy * len * 0.55);
+        core.addColorStop(0, 'rgba(255, 252, 240, 0.9)'); core.addColorStop(0.5, 'rgba(255, 205, 140, 0.45)'); core.addColorStop(1, 'rgba(255, 150, 70, 0)');
+        ctx.fillStyle = core;
         ctx.beginPath();
-        ctx.moveTo(sx - uy * wide * 0.45, sy + ux * wide * 0.45);
-        ctx.quadraticCurveTo(sx + ux * len * 0.45 - uy * wide, sy + uy * len * 0.45 + ux * wide, sx + ux * len, sy + uy * len);
-        ctx.quadraticCurveTo(sx + ux * len * 0.45 + uy * wide, sy + uy * len * 0.45 - ux * wide, sx + uy * wide * 0.45, sy - ux * wide * 0.45);
+        ctx.moveTo(sx - uy * wide * 0.2, sy + ux * wide * 0.2);
+        ctx.lineTo(sx + ux * len * 0.55 - uy * wide * 0.55, sy + uy * len * 0.55 + ux * wide * 0.55);
+        ctx.lineTo(sx + ux * len * 0.55 + uy * wide * 0.55, sy + uy * len * 0.55 - ux * wide * 0.55);
+        ctx.lineTo(sx + uy * wide * 0.2, sy - ux * wide * 0.2);
         ctx.closePath(); ctx.fill();
         ctx.restore();
       }
