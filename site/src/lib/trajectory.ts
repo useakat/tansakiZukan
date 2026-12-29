@@ -214,7 +214,11 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const gapAt = (t: number) => { const c = craftAt(t), m = bodyAt(body, t); return Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]); };
     // いちばん近づく時刻を細かく探す（pass.t は時刻1つ分のきざみ）
     let least = Infinity, mid = pass.t;
-    for (let t = Math.max(0, pass.t - 2); t <= Math.min(lastT, pass.t + 2); t += 0.02) { const g = gapAt(t); if (g < least) { least = g; mid = t; } }
+    // 太陽を中心にした図：探査機の点がまばらなので、上で粗く拾った時刻は半日ほどずれることがある（遠くを通る木星）。
+    // その回の細かい位置（最接近の前後を1分おきに持っている）が近くにあれば、その中で探す
+    const exact = solar ? (body.fine ?? []).find((f: any) => pass.t >= f.from - 150 && pass.t <= f.from + (f.path.length - 1) * (f.step ?? 1) + 150) : undefined;
+    if (exact) { const end = exact.from + (exact.path.length - 1) * (exact.step ?? 1); for (let t = exact.from; t <= end; t += 0.02) { const g = gapAt(t); if (g < least) { least = g; mid = t; } } }
+    else for (let t = Math.max(0, pass.t - 2); t <= Math.min(lastT, pass.t + 2); t += 0.02) { const g = gapAt(t); if (g < least) { least = g; mid = t; } }
     for (let t = Math.max(0, mid - 0.02), end = Math.min(lastT, mid + 0.02); t <= end; t += 0.0005) { const g = gapAt(t); if (g < least) { least = g; mid = t; } }
     const reach = Math.max(body.radius ? body.radius * NEAR_RADII : SLOW_NEAR, least * FAR_TIMES);
     // いちばん近づく時刻から前と後ろへ、範囲を出る所までたどる

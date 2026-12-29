@@ -226,6 +226,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     let spinning = false; // 環のすきまをくぐる所で止まって、探査機カメラが1周しているか
     const SPIN_SECONDS = 6; // その1周にかける秒数
     // できごとの名前を出す（一覧に足す）時刻：環のすきまへの突入は、くぐる少し前
+    // フライバイそのもののできごと：右上にフライバイの表示が出るので、止めて名前を出すことはしない（着陸・噴出・写真のあるできごとは別）
+    const passOnly = (event: Payload['events'][number]) => !event.slow && !(event as any).plume && !(event as any).probe && Boolean(data.slows?.some((s) => event.at >= s.from && event.at <= s.to)) && !data.photos?.some((photo) => photo.event === event.label);
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
@@ -871,12 +873,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // ほぼ直角（極の上や、土星の側・反対側を通る回）は、どちらでもないので、何も付けない
       if (least.kind === undefined) {
         least.kind = '';
-        const span = moon?.skin === 'titan' ? moon.fine?.find((f) => least!.t >= f.from && least!.t <= f.from + f.path.length - 1) : undefined;
+        // 太陽を中心にした図の惑星も同じ考え方：惑星から見た速度の変化が、惑星の進む向きと同じ側なら、太陽を回る勢いをもらう（加速）
+        const star = Boolean(data.center?.star), every = (f: { step?: number }) => f.step ?? 1;
+        const span = moon?.skin === 'titan' || star ? moon?.fine?.find((f) => least!.t >= f.from && least!.t <= f.from + (f.path.length - 1) * every(f)) : undefined;
         if (span && span.path.length >= 5) {
-          const end = span.path.length - 1, rel = (i: number) => { const c = craftPos(span.from + i); return c.map((v, n) => v - span.path[i][n]); };
-          const sub = (a: number[], b: number[]) => a.map((v, n) => v - b[n]);
-          const k = Math.max(1, Math.min(end - 1, Math.round(least.t - span.from)));
-          const turn = sub(sub(rel(end), rel(end - 1)), sub(rel(1), rel(0))), go = sub(span.path[k + 1], span.path[k - 1]);
+          const end = span.path.length - 1, rel = (i: number) => { const c = craftPos(span.from + i * every(span)); return [0, 1, 2].map((n) => (c[n] ?? 0) - (span.path[i][n] ?? 0)); };
+          const sub = (a: number[], b: number[]) => a.map((v, n) => v - (b[n] ?? 0));
+          const k = Math.max(1, Math.min(end - 1, Math.round((least.t - span.from) / every(span))));
+          const j = star ? Math.max(1, Math.floor(end / 4)) : 1; // 遠くを通る回は向きの変化が小さいので、速度を長めの間隔で測る
+          const turn = sub(sub(rel(end), rel(end - j)), sub(rel(j), rel(0))), go = sub([0, 1, 2].map((n) => span.path[k + 1][n] ?? 0), span.path[k - 1]);
           const along = dot(turn, go) / (Math.hypot(...turn) * Math.hypot(...go) || 1);
           least.kind = along > 0.04 ? '加速' : along < -0.04 ? '減速' : '';
         }
@@ -1629,7 +1634,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const highAt = (t: number) => { const m = moon && bodyPos(moon, t), c = craftPos(t); return m ? Math.max(0, Math.hypot(m[0] - c[0], m[1] - c[1], (m[2] ?? 0) - (c[2] ?? 0)) - (moon!.radius ?? 0)) : Infinity; };
         const least = leastOf(pass);
         const reached = at >= least.t;
-        const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : highAt(at)) * data.unitKm : undefined;
+        const high = moon && data.unitKm && Number.isFinite(least.gap) ? (reached ? least.gap : Math.max(least.gap, highAt(at))) * data.unitKm : undefined;
         const highText = high === undefined || high > (data.center?.star ? 5e7 : 1e5) || pass.rough ? '' : high >= 1e4 ? `${Math.round(high / 1e3) / 10}万km` : high >= 1000 ? `${Math.round(high / 100) * 100}km` : `${Math.round(high / 10) * 10}km`;
         const small = reached ? '最接近' : '表面まで', big = `約${highText}`;
         const text = `${pass.name}フライバイ${pass.code ? ` ${pass.code}` : ''}${least.kind ? `（${least.kind}）` : ''}`, // 公式の番号（狙ったフライバイ）があれば添える
@@ -1779,7 +1784,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         pick.append(new Option(`できごとを選ぶ（${every.length}件）`, ''), ...every.map((row, n) => new Option(`${dateText(row.date)}　${row.text}`, String(n))));
         pick.addEventListener('change', () => { const row = every[Number(pick.value)]; const chosen = pick.value !== ''; pick.value = ''; if (chosen && row) jumpBefore(row.t); });
         jumpPick = pick; jumpCount = every.length;
-        if (data.slows?.length) {
+        if (data.slows?.length && !data.center?.star) { // 太陽を中心にした図は、フライバイがすべて「できごと」に入っているので出さない
           // フライバイのプルダウン：衛星ごとにまとめて（回数の多い順）、その中は日付順。選ぶと、その回の範囲に入る約1秒手前へ移る
           const all = data.slows;
           flyRow = document.createElement('li'); flyRow.className = 'more';
@@ -1863,7 +1868,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (passed >= 0) { glowAt = data.flybys![passed]; glowName = data.flybyNames?.[passed] ?? ''; glowUntil = now + GLOW_MS; }
         if (at >= last && before < last) { endedAt = now; if (data.movie) window.setTimeout(movieSoon, 2200); } // 探査機の光が消えたあと、続けて動画を出す
         // できごと・写真・環のすきまをくぐる所を通り過ぎたら、いちばん手前のものの所で止まる
-        const event = tourDev ? undefined : data.events.find((item) => showAt(item) > before && showAt(item) <= at); // 開発者モードでは、できごとと写真で止まらない
+        const event = tourDev ? undefined : data.events.find((item) => showAt(item) > before && showAt(item) <= at && !passOnly(item)); // 開発者モードでは、できごとと写真で止まらない
         const shot = showPhotos && !tourDev ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
         const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity);
         const putPhoto = (photo: NonNullable<Payload['photos']>[number], ahead = false) => {
@@ -2281,7 +2286,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 天体を回る図は、場面を選んだときに全画面で開く（右下のボタンか Esc で戻せる）
     if (data.center) {
       root.addEventListener('trajectory-shown', () => setFull(true));
-      if (root.offsetParent !== null) setFull(true); // 選んだあとでデータを読みおえたとき
+      if (root.dataset.full && root.offsetParent !== null) setFull(true); // 選んだあとでデータを読みおえたとき
+      delete root.dataset.full;
     }
     root.addEventListener('trajectory-pause', () => setPlaying(false));
     root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) { at = 0; paceNow = undefined; } setPlaying(true); } });
