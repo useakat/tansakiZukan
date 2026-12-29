@@ -1640,33 +1640,30 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const full = cam ? focal * 0.02 : 4; // 真横から見たときの、上の長さの px
         const lean = Math.min(1, dl / Math.max(1e-6, full)); // 視線に沿って吹いているほど、短く見える
         const flick = 0.82 + 0.18 * Math.sin(performance.now() / 45) * Math.sin(performance.now() / 71 + 1);
-        // 形：ノズルの所は細くて白く、先へいくほど広がって、うすいだいだい色にとけていく（ぼんやりした光の玉を、軸に沿って重ねて描く）
-        const len = (pip ? 30 : 64) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 5 : 10) * ratio;
+        // 形：ノズルの所は細く、まんなかあたりでふくらみ、先はすぼまる。芯は白く、ふちはだいだい〜赤にぼける
+        const len = (pip ? 22 : 44) * ratio * (0.5 + 0.5 * lean) * flick, wide = (pip ? 3 : 5.5) * ratio;
         const ux = dl > 1e-6 ? dx / dl : 0, uy = dl > 1e-6 ? dy / dl : -1;
+        const halfAt = (x: number) => wide * (0.22 * (1 - x) + 2.9 * x ** 0.6 * (1 - x) ** 1.3); // 軸に沿った位置 x（0〜1）での、半分の太さ
+        const spindle = (grow: number, upTo: number) => {
+          const steps = 14;
+          ctx.beginPath();
+          for (let n = 0; n <= steps; n++) { const x = (n / steps) * upTo, r = halfAt(x / upTo) * grow; ctx.lineTo(sx + ux * len * x - uy * r, sy + uy * len * x + ux * r); }
+          for (let n = steps; n >= 0; n--) { const x = (n / steps) * upTo, r = halfAt(x / upTo) * grow; ctx.lineTo(sx + ux * len * x + uy * r, sy + uy * len * x - ux * r); }
+          ctx.closePath();
+        };
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const blobs = 14;
-        for (let n = 0; n < blobs; n++) {
-          const x = n / (blobs - 1), bx = sx + ux * len * x, by = sy + uy * len * x;
-          const r = wide * (0.28 + 0.9 * x), fade = (1 - x) ** 1.6;
-          // 色：白 → うすい黄 → だいだい
-          const g = Math.round(240 - 95 * x), b = Math.round(215 - 150 * x);
-          const blob = ctx.createRadialGradient(bx, by, 0, bx, by, r);
-          blob.addColorStop(0, `rgba(255, ${g}, ${b}, ${0.5 * fade + 0.04})`); blob.addColorStop(1, `rgba(255, ${g}, ${b}, 0)`);
-          ctx.globalAlpha = craftAlpha; ctx.fillStyle = blob;
-          ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
-        }
-        // 明るい土星の上でも形が分かるように、芯だけを重ね塗りでもう一度描く
-        ctx.globalCompositeOperation = 'source-over';
-        const core = ctx.createLinearGradient(sx, sy, sx + ux * len * 0.55, sy + uy * len * 0.55);
-        core.addColorStop(0, 'rgba(255, 252, 240, 0.9)'); core.addColorStop(0.5, 'rgba(255, 205, 140, 0.45)'); core.addColorStop(1, 'rgba(255, 150, 70, 0)');
+        ctx.globalAlpha = craftAlpha;
+        // ふち：だいだい〜赤のぼけた光
+        const rim = ctx.createLinearGradient(sx, sy, sx + ux * len, sy + uy * len);
+        rim.addColorStop(0, 'rgba(255, 170, 90, 0.75)'); rim.addColorStop(0.6, 'rgba(240, 110, 60, 0.6)'); rim.addColorStop(1, 'rgba(200, 70, 40, 0)');
+        ctx.fillStyle = rim; ctx.shadowColor = 'rgba(235, 100, 50, 0.9)'; ctx.shadowBlur = (pip ? 4 : 7) * ratio;
+        spindle(1, 1); ctx.fill();
+        // 芯：白
+        ctx.shadowBlur = (pip ? 1.5 : 3) * ratio; ctx.shadowColor = 'rgba(255, 225, 190, 0.9)';
+        const core = ctx.createLinearGradient(sx, sy, sx + ux * len * 0.85, sy + uy * len * 0.85);
+        core.addColorStop(0, 'rgba(255, 255, 250, 1)'); core.addColorStop(0.7, 'rgba(255, 250, 240, 0.95)'); core.addColorStop(1, 'rgba(255, 235, 215, 0.2)');
         ctx.fillStyle = core;
-        ctx.beginPath();
-        ctx.moveTo(sx - uy * wide * 0.2, sy + ux * wide * 0.2);
-        ctx.lineTo(sx + ux * len * 0.55 - uy * wide * 0.55, sy + uy * len * 0.55 + ux * wide * 0.55);
-        ctx.lineTo(sx + ux * len * 0.55 + uy * wide * 0.55, sy + uy * len * 0.55 - ux * wide * 0.55);
-        ctx.lineTo(sx + uy * wide * 0.2, sy - ux * wide * 0.2);
-        ctx.closePath(); ctx.fill();
+        spindle(0.62, 0.85); ctx.fill();
         ctx.restore();
       }
       ctx.globalAlpha = riding ? 0 : craftAlpha;
