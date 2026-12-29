@@ -246,7 +246,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lift * w) * 100) / 100]; });
   };
   // エンジンを噴射した時間帯。done のある噴射（太陽を中心にした図）は、その終わりで図を終える
-  const burns: any[] = (conf.burns ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label), brake: Boolean(item.brake), done: item.done ? String(item.done) : undefined, date: new Date(String(item.date)).toISOString().slice(0, 10) }; }).filter((item: any) => item.to > 0 && item.from < lastT);
+  const burns: any[] = ((solar ? conf.burns : (craft.trajectory as any)?.cruise?.burns) ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label), brake: Boolean(item.brake), done: item.done ? String(item.done) : undefined, date: new Date(String(item.date)).toISOString().slice(0, 10) }; }).filter((item: any) => item.to > 0 && item.from < lastT);
   const TAIL_MINUTES = 20; // 噴射の終わりから、図の終わり（終わりの言葉を出す所）までの時間。図は、ここを ×1 で1秒かけて進む
   const closing = solar ? burns.find((item) => item.done && item.to <= lastT) : undefined;
   const events = (craft.events ?? [])
@@ -267,12 +267,12 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const [hh, mm] = String(cruiseConf.end_time).split(':').map(Number);
     return (hh * 60 + mm) / next.step_minutes;
   })();
-  // 第2幕を始める時刻：第1幕を噴射の終わり（done）で終えるなら、その時刻。なければ、第1幕のデータの終わり
+  // 第2幕を始める時刻：第1幕を噴射の終わり（done）で終えるなら、その噴射がはじまる時刻。なければ、第1幕のデータの終わり
   const begin = solar ? 0 : (() => {
     const done = joinAt ? (cruiseConf.burns ?? []).find((item: any) => item.done && new Date(String(item.date)).toISOString().slice(0, 10) === String(data.start)) : undefined;
     if (!done) return joinAt;
     const [hh, mm] = String(done.time ?? '00:00').split(':').map(Number);
-    return Math.min(joinAt, (hh * 60 + mm + Number(done.minutes) + TAIL_MINUTES) / data.step_minutes);
+    return Math.min(joinAt, (hh * 60 + mm) / data.step_minutes); // 噴射がはじまる所から、少しくり返して見せる（第1幕とのつながりが分かるように）
   })();
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   // 平らな図の広さは、静かな衛星（quiet）をのぞいた、いちばん外の衛星の軌道で決める（遠いイアペトゥスに合わせると、探査機の道すじが小さくなる）
@@ -354,6 +354,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     // 図に入れる半径の下限：いちばん外の衛星の軌道が入る大きさ。太陽を中心にした図は、いちばん内側の2つめの軌道（地球のあたり）まで。そこから先は探査機の遠さに合わせて広がる
     viewMin: solar ? bodies.map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))).sort((a: number, b: number) => a - b)[Math.min(1, bodies.length - 1)] * 1.2 : maxOrbit * 1.15,
     viewStart: data.rings ? data.rings[1] * 2.4 : undefined, // 最初は中心の天体と環が大きく見える縮尺から始める
-    events: begin ? events.filter((event: any) => event.at > begin) : events,
+    // 始める時刻より前のできごとと、第1幕の終わりの噴射と同じ日のできごと（第1幕で見せたもの）は出さない
+    events: begin ? events.filter((event: any) => event.at > begin && !burns.some((item) => item.done && item.date === event.date)) : events,
   };
 }

@@ -346,7 +346,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       // 到着の場面：目的地の天体までの距離に比例して遅くする（近づくほどゆっくり。距離が一定の時間ごとに半分になる）。30万km より内側（天体のそばを回りこむ所）は、さらに遅くする（1/150 まで）
       if (data.arrive && slowUse() && f >= data.arrive.from) { const near = arriveAt(f); if (near) rate *= Math.max(1 / 150, Math.min(1, near.gap / data.arrive.near) * Math.min(1, near.gap / 300)); }
-      if (slowUse() && data.burns?.some((item) => f >= item.from && f < item.to)) rate *= BURN_SLOW; // エンジンの噴射中は、さらに遅くする
+      if (slowUse() && data.finish && data.burns?.some((item) => f >= item.from && f < item.to)) rate *= BURN_SLOW; // エンジンの噴射中は、さらに遅くする（噴射で終える図だけ。次の図でくり返して見せるときは、遅くしない）
       if (slowUse()) { const pre = preSlow().find((span) => f >= span.from && f < span.to); if (pre) rate = Math.min(rate, pre.rate(f)); }
       // 環のすきまをくぐる見せ場は、ゆっくりにしすぎない（1/RINGS_SLOW まで）
       if (slows.some(({ at: t, slow }) => slow!.rings && f <= t + SPIN_SPAN / 2 && t - f < slow!.span)) rate = Math.max(rate, last / FULL_SECONDS / RINGS_SLOW);
