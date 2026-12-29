@@ -209,12 +209,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // turn：カメラを向ける時間。zoom：望遠カメラに切り替えて見せる時間（切り替えないときは 0）。
     // そのあとフラッシュが光り、PHOTO_DELAY 後に写真を出す。focus は使っていない（実際のカメラはピントが固定で、合わせる動作がない）
     let shoot: { photo: NonNullable<Payload['photos']>[number]; from: number; turn: number; zoom: number; focus: number; zoomTo: number; look: number[]; follow?: number[]; shown: boolean; ahead?: boolean } | undefined; // ahead：撮る所へ着く前で、時刻は進めたままカメラを向けている
-    const TURN_MS = 1500, TELE_WAIT = 1000, ZOOM_MS = 1300, FLASH_UP = 110, FLASH_DOWN = 500, PHOTO_DELAY = 1000;
+    const TURN_MS = 1500, TELE_WAIT = 1000, ZOOM_MS = 1300, FLASH_UP = 90, SHUT_HOLD = 70, FLASH_DOWN = 220, PHOTO_DELAY = 1000;
     let rideZoom = 1; // 探査機カメラの望遠の倍率
     const flashOf = (now: number) => {
       if (!shoot || shoot.ahead) return 0;
       const t = now - shoot.from - shoot.turn - shoot.zoom - shoot.focus;
-      return t < 0 ? 0 : t < FLASH_UP ? t / FLASH_UP : Math.max(0, 1 - (t - FLASH_UP) / FLASH_DOWN);
+      // シャッターの閉じ具合（0 = 開いている、1 = 閉じきった）：FLASH_UP で閉じ、少し閉じたままにして、FLASH_DOWN で開く
+      return t < 0 ? 0 : t < FLASH_UP ? t / FLASH_UP : t < FLASH_UP + SHUT_HOLD ? 1 : Math.max(0, 1 - (t - FLASH_UP - SHUT_HOLD) / FLASH_DOWN);
     };
     // 太陽の向き（中心の天体から見た向き。長さ1）
     const sunAt = (t: number) => {
@@ -906,10 +907,20 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const aside = pipShown && pipAt() === 'tl' && !isNarrow();
       if (aside !== root.classList.contains('pip-tl')) root.classList.toggle('pip-tl', aside);
       if (aside) { const shift = `${Math.round(pipBox(w, h, ratio).pw / ratio + 4)}px`; if (root.style.getPropertyValue('--pip-shift') !== shift) root.style.setProperty('--pip-shift', shift); }
-      const flash = () => {
+      // 撮る瞬間：探査機カメラの眺めに、シャッターを切る動きを重ねる（上下から黒い幕が閉じて、開く。実際の探査機はフラッシュを焚かないので、光らせない）。
+      // box は探査機カメラの眺めが出ている範囲。探査機カメラが画面にないときは、何も重ねない
+      const flash = (box?: { x: number; y: number; pw: number; ph: number }) => {
         const f = flashOf(performance.now());
-        if (f > 0) { ctx.fillStyle = `rgba(255, 255, 255, ${0.92 * f})`; ctx.fillRect(0, 0, w, h); }
+        if (f <= 0 || !box) return;
+        const ease = f * f * (3 - 2 * f), blade = Math.ceil((box.ph / 2) * ease);
+        ctx.save();
+        ctx.fillStyle = '#05060c';
+        ctx.fillRect(box.x, box.y, box.pw, blade); ctx.fillRect(box.x, box.y + box.ph - blade, box.pw, blade);
+        // 幕のふちに、うすい線（閉じていく所が分かるように）
+        if (ease < 1) { ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'; ctx.fillRect(box.x, box.y + blade - 1 * ratio, box.pw, 1 * ratio); ctx.fillRect(box.x, box.y + box.ph - blade, box.pw, 1 * ratio); }
+        ctx.restore();
       };
+      const whole = { x: 0, y: 0, pw: w, ph: h };
       if (many) {
         paintAs(panes[0], ctx, w, h, ratio, false);
         for (let n = 0; n < 3 && !manyHidden; n++) {
@@ -929,9 +940,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             }
           }
         }
-        flash(); return;
+        { const n = panes.indexOf('ride'); flash(n === 0 ? whole : n > 0 && !manyHidden ? manyBox(w, h, ratio, n - 1) : undefined); }
+        return;
       }
-      if (!pipShown) { paint(ctx, w, h, ratio, false); flash(); return; }
+      if (!pipShown) { paint(ctx, w, h, ratio, false); flash(mode3d && viewMode === 'ride' ? whole : undefined); return; }
       // 探査機を追う視点：同じ場面を「追う視点」と「探査機カメラ」の2通りで描き、片方を右上の小窓に重ねる
       const big = swapped ? 'ride' : 'follow', small = swapped ? 'follow' : 'ride';
       const { x, y, pw, ph } = pipBox(w, h, ratio);
@@ -945,7 +957,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.drawImage(pipCanvas, x, y);
       ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1 * ratio; ctx.strokeRect(x, y, pw, ph);
       pipTitle(swapped ? '探査機を追う ⇄' : '探査機カメラ ⇄', x, y + ph, ratio);
-      flash();
+      flash(swapped ? whole : { x, y, pw, ph });
     };
     // 望遠カメラに切り替えたときの見た目：切り替わる瞬間に一度暗くなり、正方形の視野の外を暗くして、枠とカメラの名前を出す。
     // 実際のカメラはピントも焦点距離も固定なので、寄っていく動きやピント合わせは見せない
@@ -1972,7 +1984,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     // 最後まで再生したあと：最後のできごとの名前が出おわるのを待って、動画を出す（そのあいだに別の所へ移っていたら出さない）
     const movieSoon = () => {
-      if (at < last || root.offsetParent === null) return;
+      if (at < last || root.getClientRects().length === 0) return; // 図が出ていなければ出さない（全画面の図は offsetParent が null になるので、それでは見分けない）
       if (performance.now() < holdUntil + 400) { window.setTimeout(movieSoon, 300); return; }
       playMovie();
     };
