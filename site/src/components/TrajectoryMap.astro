@@ -92,7 +92,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; burns?: { from: number; to: number; label: string }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; finish?: { at: number; label: string; date: string }; burns?: { from: number; to: number; label: string }[]; arrive?: { name: string; from: number; near: number; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -130,7 +130,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const timeOf = (i: number) => (data.timed ? data.craft[i][0] : i);
     const pointOf = (i: number) => (data.timed ? [data.craft[i][1], data.craft[i][2], data.craft[i][3] ?? 0] : data.craft[i]);
     const has3d = Boolean(data.timed) && data.craft[0].length > 3; // 面からの高さのデータがあれば、立体の図も出せる
-    const last = timeOf(count - 1); // 最後の時刻
+    const last = Math.min(timeOf(count - 1), data.finish?.at ?? Infinity); // 最後の時刻（データの終わりより手前で終える図は、その時刻）
     // 時刻 f の直前の点の番号
     const indexAt = (f: number) => {
       if (!data.timed) return Math.max(0, Math.min(Math.floor(f), count - 2));
@@ -1766,7 +1766,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
       }
       // エンジンを噴射しているあいだは、右上に、その表示を出す（フライバイの表示と同じ場所。減速なので赤）
-      const burn = pass ? undefined : data.burns?.find((item) => at >= item.from && at <= item.to);
+      const burn = pass ? undefined : data.burns?.find((item) => at >= item.from && at < item.to);
       if (burn) {
         const tint = '#ff9a8f';
         hud.pass = burn.label; hud.tint = tint;
@@ -1860,18 +1860,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (shot) t = Math.min(to, shot.at + 0.01);
       endHold(); paceNow = undefined; at = t; endedAt = -1e9; aimCamera(1); show(); kick();
     };
-    // 到着のできごとを選んだときの移動先：追う視点で、目的地の天体が点から球に変わりはじめる時刻の、2秒手前
-    // （できごとの直前へ移ると、もう寄りきっていて、近づいていく所が見られないため）
+    // できごとを選んだときの移動先。噴射の直前に名前を出すできごと（終わりの言葉のある図）は、名前が出る1秒前（×1 のとき）
     const jumpTo = (t: number) => {
-      if (!data.arrive || !arriveBody?.radius || t < data.arrive.from) { jumpBefore(t); return; }
-      const f = Math.min(canvas.clientWidth, canvas.clientHeight) / 2 / Math.tan(FOV / 2);
-      const ball = (u: number) => {
-        const a = arriveAt(u); if (!a) return false;
-        const back = Math.exp(Math.log(Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...craftPos(u)) * 0.2)) * (1 - a.w) + Math.log(Math.max(1e-6, a.gap * 0.2)) * a.w) * zoom3d;
-        return (arriveBody.radius! * f) / (a.gap + back) > 2.25; // 点の半径（2.25px）より大きく映るか
-      };
-      let grow = Math.min(t, last); while (grow - 20 > 0 && ball(grow - 20)) grow -= 20;
-      jumpBefore(grow, 100);
+      if (data.finish && data.burns?.some((item) => t < item.from && t > item.from - 1)) jumpBefore(t, 50);
+      else jumpBefore(t);
     };
     let jumpRow: HTMLLIElement | undefined, jumpPick: HTMLSelectElement | undefined, jumpCount = 0;
     let flyRow: HTMLLIElement | undefined, flyPick: HTMLSelectElement | undefined; // フライバイを選ぶプルダウン（フライバイのある図だけ）
@@ -2036,6 +2028,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             shoot.ahead = false;
             shoot.follow = undefined; // 追う視点の向きは、着いた所で選びなおす（写す天体が画面に入っていれば、そのまま）
           } else putPhoto(shot);
+        } else if (at >= last && data.finish && before < last) {
+          // 図の終わりの言葉（「投入完了」など）を出して、少し止まってから終える
+          holdEvent = { label: data.finish.label, date: data.finish.date, at: last } as Payload['events'][number]; holdFrom = now;
+          holdUntil = now + (HOLD_SECONDS * 1000) / Math.max(1, speed);
+          banner.querySelector('small')!.textContent = dateText(data.finish.date);
+          banner.querySelector('b')!.textContent = data.finish.label;
+          banner.hidden = false;
         } else if (at >= last) setPlaying(false);
         // 写真を撮る所が近づいたら、時刻は止めずに、先に探査機カメラを天体へ向けはじめる（着くころに向きおわる）。探査機カメラが出ているときだけ
         if (tourOn && data.slows?.[tourIdx]) {

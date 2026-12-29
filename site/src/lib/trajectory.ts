@@ -245,10 +245,18 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const lift = lastP[2] - (bodyAt(target, probe.from + end)[2] ?? 0); // 着く時刻に、図の衛星がある高さとの差（細かい位置があれば実際の高さ、なければ 0）
     return probe.path.map((p: number[], n: number) => { const x = Math.max(0, 1 - (end - n) / ramp), w = x * x * (3 - 2 * x); return [p[0], p[1], Math.round((p[2] - lift * w) * 100) / 100]; });
   };
+  // エンジンを噴射した時間帯。done のある噴射（太陽を中心にした図）は、その終わりで図を終える
+  const burns: any[] = (conf.burns ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label), done: item.done ? String(item.done) : undefined, date: new Date(String(item.date)).toISOString().slice(0, 10) }; }).filter((item: any) => item.to > 0 && item.from < lastT);
+  const closing = solar ? burns.find((item) => item.done && item.to <= lastT) : undefined;
   const events = (craft.events ?? [])
       .map((event) => ({ date: String(event.date), label: event.label }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
-      .map((event) => { const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays)); return { label: event.label, date: event.date, at: Math.min(stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe }; });
+      .map((event) => {
+        const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays));
+        // 噴射で終える図：噴射と同じ日のできごとは、噴射がはじまる直前（図の時刻で1分前）に名前を出す
+        const lit = closing && closing.date === event.date ? closing.from - 1 / (stepDays * 1440) : undefined;
+        return { label: event.label, date: event.date, at: Math.min(lit ?? stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe };
+      });
   const flybys = passes.map((p) => p.t);
   // 第1幕（太陽を中心にした図）が、着いた日の途中まで見せるとき：第2幕は、その時刻から始める。それより前のできごとは、第1幕の側で見せる
   const cruiseConf: any = (craft.trajectory as any)?.cruise;
@@ -258,7 +266,13 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const [hh, mm] = String(cruiseConf.end_time).split(':').map(Number);
     return (hh * 60 + mm) / next.step_minutes;
   })();
-  const begin = solar ? 0 : joinAt;
+  // 第2幕を始める時刻：第1幕を噴射の終わり（done）で終えるなら、その時刻。なければ、第1幕のデータの終わり
+  const begin = solar ? 0 : (() => {
+    const done = joinAt ? (cruiseConf.burns ?? []).find((item: any) => item.done && new Date(String(item.date)).toISOString().slice(0, 10) === String(data.start)) : undefined;
+    if (!done) return joinAt;
+    const [hh, mm] = String(done.time ?? '00:00').split(':').map(Number);
+    return Math.min(joinAt, (hh * 60 + mm + Number(done.minutes)) / data.step_minutes);
+  })();
   const closeFrom = conf.closeup_from ? Math.round((new Date(String(conf.closeup_from)).getTime() - startAt) / DAY / stepDays) : undefined;
   // 平らな図の広さは、静かな衛星（quiet）をのぞいた、いちばん外の衛星の軌道で決める（遠いイアペトゥスに合わせると、探査機の道すじが小さくなる）
   const maxOrbit = Math.max(...bodies.filter((b: any) => !b.quiet).map((b: any) => Math.max(...b.orbit.map((p: number[]) => Math.hypot(p[0], p[1])))));
@@ -285,7 +299,8 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     start: data.start,
     arrive,
     // エンジンを噴射した時間帯（図の右上に出す）
-    burns: (conf.burns ?? []).map((item: any) => { const [hh, mm] = String(item.time ?? '00:00').split(':').map(Number); const from = (Date.parse(`${new Date(String(item.date)).toISOString().slice(0, 10)}T00:00:00Z`) + (hh * 60 + mm) * 60000 - startAt) / DAY / stepDays; return { from, to: from + Number(item.minutes) / (stepDays * 1440), label: String(item.label) }; }).filter((item: any) => item.to > 0 && item.from < lastT),
+    burns: burns.map((item: any) => ({ from: item.from, to: item.to, label: item.label })),
+    finish: closing ? { at: closing.to, label: closing.done, date: closing.date } : undefined, // 図を終える時刻と、そこで出す言葉
     begin: begin || undefined, // 図を始める時刻（省くと 0）
     launch: solar && launch ? new Date(String(launch)).toISOString().slice(0, 10) : data.start, // 経過は、着いた日から数える（太陽を中心にした図は、打ち上げから）
     elapsedLabel: solar ? undefined : `${NAMES[data.center] ?? destinationLabel(data.center)}に着いてから`,
