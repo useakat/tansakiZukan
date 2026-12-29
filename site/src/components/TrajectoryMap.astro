@@ -498,7 +498,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 到着（太陽を中心にした図の終わり）：目的地の天体へ寄っていく。w は寄り具合（0 = ふだんの眺め、1 = 天体を見る眺め）。
     // 天体まで ARRIVE_FAR（2億km）で向きはじめ、data.arrive.near まで近づいたら向ききる（距離の比で、なめらかに）
     const arriveBody = data.arrive ? data.planets.find((planet) => planet.name === data.arrive!.name) : undefined;
-    const ARRIVE_FAR = 200000, ARRIVE_YAW = 0.38; // ARRIVE_YAW：到着の場面で、目的地をまんなかから外す角度（約22度）
+    const ARRIVE_FAR = 200000, ARRIVE_YAW = 0.55; // ARRIVE_YAW：到着の場面で、目的地をまんなかから外す角度の上限（約32度。PC の全画面で、右の小窓に重ならない所まで）
     const arriveAt = (f: number) => {
       const m = arriveBody && bodyPos(arriveBody, f);
       if (!m) return undefined;
@@ -553,9 +553,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (arriving && arriving.w > 0) { // 到着：太陽ではなく、目的地の天体のほうを見る
         const turn = Math.acos(Math.max(-1, Math.min(1, look[0] * arriving.dir[0] + look[1] * arriving.dir[1] + look[2] * arriving.dir[2])));
         look = turnToward(look, arriving.dir, turn * arriving.w, camUp);
-        // 目的地をまんなかから少し外して、斜め後ろから見る（まっすぐ見ると、近づいても見える面も傾きも変わらず、絵を拡大しているだけに見えるため）。
-        // 遠いうちは ARRIVE_YAW だけ外し、天体のそば（300万km → 15万km）で、まっすぐ見る向きへ戻す（次の図の出だしとつながるように）
-        const x = Math.max(0, Math.min(1, Math.log(arriving.gap / 150) / Math.log(3000 / 150))), yaw = ARRIVE_YAW * arriving.w * x * x * (3 - 2 * x);
+        // 目的地をまんなかから外して、斜め後ろから見る（まっすぐ見ると、近づいても見える面も傾きも変わらず、絵を拡大しているだけに見えるため）。
+        // 外す角度は、近づくにつれて小さくする：到着の場面の入口（data.arrive.near）で画面の横のふち近く（横の視野の半分の 85%、多くても ARRIVE_YAW）、
+        // 天体のそば（15万km）でまんなか。距離の対数に比例させるので、天体は画面の中を同じ調子で横切っていく（進む速さも距離に比例させているため）
+        const wide = Math.atan(Math.tan(FOV / 2) * (canvas.clientWidth / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight))));
+        const x = Math.max(0, Math.min(1, Math.log(arriving.gap / 150) / Math.log(data.arrive!.near / 150))), yaw = Math.min(ARRIVE_YAW, wide * 0.85) * arriving.w * x;
         if (yaw > 1e-4) { const sideways = cross(camUp, look), sl = Math.hypot(...sideways); if (sl > 1e-6) look = unit(look.map((v, i) => v * Math.cos(yaw) + (sideways[i] / sl) * Math.sin(yaw))); }
       }
       camRide = toCenter;
