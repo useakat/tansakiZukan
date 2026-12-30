@@ -142,6 +142,13 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
     plane = "ECLIPTIC" if solar else "BODY EQUATOR"
     minutes = int(conf.get("step_minutes", 10))
     stop_at = f"{end.isoformat()} {conf.get('end_time', '00:00')}"
+    # 始まりの時刻（世界時）。打ち上げの日など、その日の途中からしかデータがないときに書く。通し番号 0 は、この時刻
+    start_time = str(conf.get("start_time", "00:00"))
+    sh, sm = map(int, start_time.split(":"))
+    if (sh * 60 + sm) % minutes:
+        sys.exit(f"start_time は step_minutes（{minutes}分）の倍数の時刻であること")
+    first_steps = (sh * 60 + sm) // minutes  # その日の 0時から数えて、何個めか
+    start_text = f"{start.isoformat()} {start_time}"
     kw = {"center": center, "plane": plane, "units": "KM-S"}
 
     def whole(command: str) -> list[tuple[float, float, float]]:
@@ -152,7 +159,7 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
             # 太陽を中心にした図は、3か月ずつ（1年分の応答は大きく、空で返ることが続いたため）
             nxt = min(cursor + timedelta(days=92) if solar else date(cursor.year + 1, cursor.month, cursor.day), end)
             stop = stop_at if nxt == end else nxt.isoformat()
-            part = query(command, "VECTORS", cursor.isoformat(), stop, f"{minutes} m", **kw)
+            part = query(command, "VECTORS", start_text if cursor == start else cursor.isoformat(), stop, f"{minutes} m", **kw)
             if out:
                 part = part[1:]  # 区切りの時刻は、前の回の最後と重なる
             out += [(float(c[2]) / 1000, float(c[3]) / 1000, float(c[4]) / 1000) for c in part]
@@ -213,7 +220,7 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
         if not item.get("ring_only"):
             # 位置を取る間隔（時間）：1周の35%以下で、いちばん長いもの。図では円に沿って補う
             body_hours = next((h for h in (24, 12, 8, 6, 4, 3, 2, 1) if h <= period * 24 * 0.35), 1)
-            path = query(number, "VECTORS", start.isoformat(), (end + timedelta(days=1)).isoformat(), f"{body_hours} h", **kw)
+            path = query(number, "VECTORS", start_text, (end + timedelta(days=1)).isoformat(), f"{body_hours} h", **kw)
             # 太陽を中心にした図では、面からの高さ z も持つ（惑星の軌道は黄道面から数度傾いていて、遠い惑星では高さが何千万km にもなる）
             entry["path"] = [[round(float(c[n]) / 1000, 1) for n in ((2, 3, 4) if solar else (2, 3))] for c in path]
             entry["every"] = body_hours * 60 // minutes  # 探査機の通し番号で、何個おきか
@@ -231,7 +238,7 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
             for flyby in conf.get("flybys", []):
                 if flyby.get("body") != item["id"]:
                     continue
-                at = (flyby["date"] - start).days * 1440 / minutes
+                at = (flyby["date"] - start).days * 1440 / minutes - first_steps
                 if flyby.get("time"):
                     h, m, sec = (list(map(int, str(flyby["time"]).split(":"))) + [0])[:3]
                     at += (h * 60 + m + sec / 60) / minutes
@@ -261,13 +268,17 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
             for lo, hi in spans:
                 fine_steps.update(range(lo, hi + 1))
         bodies.append(entry)
+    if solar and first_steps:
+        # 始まりの時刻を書いた図（打ち上げの直後から始める図）：はじめの2日は、間引かない
+        # （出発した天体のそばの道すじは、太陽から見るとほとんど曲がらないので、間引くと数日おきの点になる）
+        fine_steps.update(range(0, min(len(rows), 2 * 1440 // minutes)))
     # 探査機の点：間引いた点（100km 単位）と、衛星のそばの点（間引かず、1km 単位）
     craft = [[i, *(round(v, 3 if i in fine_steps else 1) for v in rows[i])] for i in sorted(set(kept) | fine_steps)]
     if solar and minutes > 1:
         # 太陽を中心にした図：惑星のそばは、1分おきで取り直す（惑星のすぐそばでは10分で数千km 進み、道すじが大きく曲がるので、
         # 10分おきの位置から補うと最接近の高度が数十km ずれる）。細かい位置の時刻は、通し番号の小数（1分 = 1/minutes）で持つ
         from datetime import datetime
-        day0 = datetime.fromisoformat(start.isoformat())
+        day0 = datetime.fromisoformat(start.isoformat()) + timedelta(minutes=first_steps * minutes)
         stamp = lambda i: (day0 + timedelta(minutes=i * minutes)).strftime("%Y-%m-%d %H:%M")
         minute_rows: dict[float, list[float]] = {}
         covered: set[int] = set()
@@ -293,7 +304,7 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
         from datetime import datetime
         clock = lambda day, hm: datetime.fromisoformat(f"{day.isoformat()} {hm}")
         first, final = clock(item["start"], item.get("start_time", "00:00")), clock(item["end"], item.get("end_time", "00:00"))
-        offset = (first - clock(start, "00:00")).total_seconds() / 60 / minutes
+        offset = (first - clock(start, start_time)).total_seconds() / 60 / minutes
         if offset != int(offset) or final <= first:
             sys.exit(f"probes の {item['id']}：start_time は step_minutes（{minutes}分）の倍数の時刻で、end が後であること")
         part = query(str(item["horizons"]), "VECTORS", first.strftime("%Y-%m-%d %H:%M"), final.strftime("%Y-%m-%d %H:%M"), f"{minutes} m", **kw)
@@ -302,13 +313,13 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
             entry["name"] = item["name"]
         probes.append(entry)
     out = {
-        "id": craft_id, "center": conf["center"], "start": start.isoformat(), "end": end.isoformat(), "step_minutes": minutes,
+        "id": craft_id, "center": conf["center"], "start": f"{start.isoformat()}T{start_time}:00Z" if first_steps else start.isoformat(), "end": end.isoformat(), "step_minutes": minutes,
         "unit": "1000km", "source": "NASA/JPL Horizons", "craft": craft, "bodies": bodies,
     }
     if not solar:
         # 太陽の方角：中心の天体から見た太陽の向き（長さ1）を、30日おきに取る。sun.au は期間のはじめの距離（天文単位）
         SUN_DAYS = 30
-        sun_rows = query("10", "VECTORS", start.isoformat(), stop_at, f"{SUN_DAYS} d", **kw)
+        sun_rows = query("10", "VECTORS", start_text, stop_at, f"{SUN_DAYS} d", **kw)
         sun_path = []
         for c in sun_rows:
             v = (float(c[2]), float(c[3]), float(c[4]))
@@ -379,7 +390,8 @@ def main() -> int:
         sys.exit(f"{craft_id}.yaml に trajectory がない")
     def cruise() -> None:
         # 第1幕を立体の図にするデータ：太陽を中心に、trajectory.start〜end を第2幕と同じ形で取る
-        around(craft_id, str(conf["horizons_id"]), {**conf["cruise"], "center": "sun", "start": conf["start"], "end": conf["end"]}, suffix="cruise")
+        # （cruise.start と cruise.start_time があれば、その日時から。打ち上げの直後から始めるとき）
+        around(craft_id, str(conf["horizons_id"]), {**conf["cruise"], "center": "sun", "start": conf["cruise"].get("start", conf["start"]), "end": conf["end"]}, suffix="cruise")
 
     def approach() -> None:
         # 到着の場面に出す衛星：目的地を中心に、着く日の days 日前から cruise.end_time までを、第2幕と同じ形で取る

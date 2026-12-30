@@ -190,6 +190,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   for (const body of bodies.filter((b: any) => b.path && (listed.length ? b.radius : !b.quiet))) {
     const reach = listed.length ? body.radius + NEAR_ALT : NEAR;
     const push = (t: number) => {
+      if (t <= points[0][0] + 1) return; // 図のはじめがいちばん近い（そこから離れていく）のは、出発。フライバイに数えない
       if (!listed.length) { passes.push({ t, name: body.name }); return; }
       const near = closestNear(body, t, 1.5);
       if (near.gap - body.radius <= NEAR_ALT && !passes.some((p) => p.name === body.name && Math.abs(p.t - near.t) < 30)) passes.push({ t: near.t, name: body.name });
