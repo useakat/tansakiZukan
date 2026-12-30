@@ -27,7 +27,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <canvas aria-label={around && around.kind !== 'cruise' ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
-    <p class="trajectory-cut" aria-hidden="true"><b></b><small></small><strong></strong></p>
+    <p class="trajectory-cut" aria-hidden="true"><b></b><small></small></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
     <button type="button" class="trajectory-full" aria-pressed="false" aria-label="全画面にする" data-name="右下の矢印" data-tip="全画面にする">
       <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 13.5 20 20M20 14.5V20h-5.5M10.5 10.5 4 4M4 9.5V4h5.5" /></svg>
@@ -241,6 +241,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     const BURN_SLOW = 1 / 4; // エンジンの噴射中に、さらに掛ける遅さ
     const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
+    const SOFT_MS = 3500; // 止まらずに出す名前（フライバイ）を、出しておく時間
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     const photoBox = root.querySelector<HTMLElement>('.trajectory-photo')!;
@@ -249,7 +250,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const slowUse = () => wantSlow || tourDev; // 開発者モードでは、つねにスロー
     photoBox.addEventListener('click', () => setPlaying(true));
     const photoUrl = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
-    const endHold = () => { holdUntil = 0; holdEvent = undefined; spinning = false; shoot = undefined; rideZoom = 1; banner.hidden = true; photoBox.hidden = true; };
+    let softUntil = 0; // 止まらずに出すできごとの名前（フライバイ）を、しまう時刻
+    const endHold = () => { softUntil = 0; holdUntil = 0; holdEvent = undefined; spinning = false; shoot = undefined; rideZoom = 1; banner.hidden = true; photoBox.hidden = true; };
     // せまい画面では、視点のボタン・フライバイの表示・距離・できごとの名前を、図の外に出す
     const narrowQuery = window.matchMedia('(max-width: 760px)');
     const isNarrow = () => narrowQuery.matches;
@@ -2202,6 +2204,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const event = tourDev ? undefined : data.events.find((item) => showAt(item) > before && showAt(item) <= at && !passOnly(item)); // 開発者モードでは、できごとと写真で止まらない
         const shot = showPhotos && !tourDev ? data.photos?.find((photo) => photo.at > before && photo.at <= at) : undefined;
         const first = Math.min(event ? showAt(event) : Infinity, shot ? shot.at : Infinity);
+        // 太陽を中心にした図のフライバイ：いちばん近づいた所で、止まらずに名前を出す（SOFT_MS のあいだ）
+        if (softUntil && now >= softUntil) { softUntil = 0; if (!holdEvent) banner.hidden = true; }
+        const soft = data.center?.star && !tourDev ? data.events.find((item) => showAt(item) > before && showAt(item) <= at && passOnly(item)) : undefined;
+        if (soft && !event) {
+          banner.querySelector('small')!.textContent = dateText(soft.date);
+          banner.querySelector('b')!.textContent = soft.label;
+          banner.hidden = false; softUntil = now + SOFT_MS;
+        }
         const putPhoto = (photo: NonNullable<Payload['photos']>[number], ahead = false) => {
           // すぐには出さず、撮る演出（探査機カメラを天体へ向ける → フラッシュ）のあとに出す。カメラを向けるのは、探査機カメラが見えているときだけ
           const look = rideLook(), ride = mode3d && viewMode === 'follow';
@@ -2289,7 +2299,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // ダイジェスト再生：できごとと写真の場面だけを、続けて再生する。場面のあいだは、画面を暗くして飛ばす。
     // 場面：できごと・写真ごとに、その手前から少しあとまで。重なる場面や、あいだが短い場面は、1つにつなげる
     const digestButton = root.querySelector<HTMLButtonElement>('.trajectory-digest')!, cutBox = root.querySelector<HTMLElement>('.trajectory-cut')!;
-    const DIGEST_PHOTO_MS = 3500, CUT_MS = 380, CUT_HOLD_MS = 750; // 写真を見せる時間、暗くするのにかける時間、暗いまま日付を見せる時間
+    const DIGEST_PHOTO_MS = 3500, CUT_MS = 380, CUT_HOLD_MS = 1750; // 写真を見せる時間、暗くするのにかける時間、暗いまま日付を見せる時間
     let digest = false, cutting = false, digestToken = 0, digestSegs: { from: number; to: number }[] = [];
     // ある時刻から、×1 の再生で seconds 秒ぶん進んだ（戻った）時刻
     const playShift = (t: number, seconds: number) => {
@@ -2333,13 +2343,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       cutting = true;
       cutBox.querySelector('b')!.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
       cutBox.querySelector('small')!.textContent = t > at ? awayText((t - at) * data.step) : '';
-      // 移る先の場面の、最初のできごと（か写真）の名前
-      const seg = digestSegs.find((item) => t >= item.from - 1e-9 && t < item.to), end = seg ? seg.to : t;
-      const title = [
-        ...data.events.map((event) => ({ t: showAt(event), text: event.label })),
-        ...(showPhotos ? data.photos ?? [] : []).filter((photo) => !photo.event).map((photo) => ({ t: photo.at, text: `写真：${photo.caption}` })),
-      ].filter((row) => row.t >= t - 1e-9 && row.t <= end + 1e-9).sort((a, b) => a.t - b.t)[0];
-      cutBox.querySelector('strong')!.textContent = title?.text ?? '';
       cutBox.classList.add('on');
       window.setTimeout(() => {
         if (token !== digestToken) return;
