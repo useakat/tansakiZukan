@@ -521,7 +521,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 天体まで ARRIVE_FAR（2億km）で向きはじめ、data.arrive.near まで近づいたら向ききる（距離の比で、なめらかに）
     const arriveBody = data.arrive ? data.planets.find((planet) => planet.name === data.arrive!.name) : undefined;
     const ARRIVE_BACK = (arriveBody?.radius ?? 60) * 0.5; // 到着の場面での、視点と探査機の間隔（目的地の半径の半分。土星で約3万km。第2幕の出だしとほぼ同じ）
-    const ARRIVE_FAR = 200000;
+    const ARRIVE_FAR = 200000, CLOSE_FAR = 3000, CLOSE_NEAR = 400; // CLOSE_FAR〜CLOSE_NEAR：追う視点が、探査機へ寄っていく範囲（目的地まで 300万km〜40万km）
     const arriveAt = (f: number) => {
       const m = arriveBody && bodyPos(arriveBody, f);
       if (!m) return undefined;
@@ -802,9 +802,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const ride = false;
       // 探査機から離れる距離：中心の天体までの距離の20%（近づくほど寄る）。縮尺ボタンで変えられる
       let usual = Math.max((data.center?.radius ?? 1) * 0.15, Math.hypot(...here) * 0.2);
-      // 到着：決まった間隔（ARRIVE_BACK）へ、寄り具合に合わせて移す。到着の場面に入ったあと（寄り具合 1）は、探査機との間隔を変えない
+      // 到着：近づいていくあいだは、ふだんの間隔のまま（探査機と目的地を、遠くから見る）。最後の噴射の前に、決まった間隔（ARRIVE_BACK）まで一気に寄る。
+      // 寄るのは、目的地まで CLOSE_FAR から CLOSE_NEAR に近づくあいだ（距離の対数で、なめらかに）
       const arriving = arriveAt(at);
-      if (arriving && arriving.w > 0) usual = Math.exp(Math.log(usual) * (1 - arriving.w) + Math.log(ARRIVE_BACK) * arriving.w);
+      if (arriving && arriving.gap < CLOSE_FAR) { const x = Math.max(0, Math.min(1, Math.log(CLOSE_FAR / arriving.gap) / Math.log(CLOSE_FAR / CLOSE_NEAR))), s = x * x * (3 - 2 * x); usual = Math.exp(Math.log(usual) * (1 - s) + Math.log(ARRIVE_BACK) * s); }
       // 衛星のそばを通るときも、この距離は変えない（寄ると、探査機の絵の大きさは変わらないので、衛星だけがその場で縮んで見える）
       const back = ride ? 0 : usual * zoom3d;
       const look = ride ? camRide : lookAt ?? camL;
@@ -1500,7 +1501,42 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
-        if (size <= dotR) { ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); if (clipped) ctx.restore(); continue; }
+        // 到着する天体の衛星（立体の図だけ）：軌道の点線と、衛星の点（名前は出さない）。天体より奥の分は球の前に、手前の分は球のあとに描く
+        const moonsHalf = (front: boolean) => {
+          const list = planet === arriveBody && cam ? data.arrive!.moons : undefined, ax = data.arrive?.axes;
+          if (!list || !ax) return;
+          const mAt = bodyPos(planet, at) ?? [1, 0], c = [mAt[0], mAt[1], mAt[2] ?? 0], deep = px(c)[2];
+          const world = (p: number[]) => c.map((v, n) => v + p[0] * ax[0][n] + p[1] * ax[1][n]);
+          ctx.save();
+          for (const moon of list) {
+            const g = (at - moon.from) / moon.every, i = Math.floor(g);
+            if (g < 0 || i >= moon.path.length - 1) continue;
+            // 軌道が小さくしか映らないうちは出さない（天体の点に重なるだけなので）。映る大きさに合わせて、うすく出しはじめる
+            const span = (Math.hypot(moon.path[i][0], moon.path[i][1]) * focal) / deep;
+            if (span < 6 * ratio) continue;
+            // データの始まりでいきなり出ないよう、始まりから 20日かけて濃くする
+            const show = Math.min(1, (span - 6 * ratio) / (12 * ratio)) * Math.min(1, g * moon.every * data.step / 20);
+            ctx.globalAlpha = show; ctx.strokeStyle = 'rgba(200, 206, 235, 0.3)'; ctx.lineWidth = 1 * ratio; ctx.setLineDash([2 * ratio, 4 * ratio]);
+            ctx.beginPath();
+            let pen = false;
+            for (let n = 0; n <= moon.orbit.length; n++) {
+              const q = px(world(moon.orbit[n % moon.orbit.length]));
+              if (q[3] || (q[2] < deep) !== front) { pen = false; continue; }
+              if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
+            }
+            ctx.stroke(); ctx.setLineDash([]);
+            // 衛星の位置：円に沿って補う
+            const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
+            let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
+            if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
+            const rr = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k, q = px(world([rr * Math.cos(angle), rr * Math.sin(angle)]));
+            if (q[3] || (q[2] < deep) !== front) continue;
+            const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
+            ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        };
+        if (size <= dotR) { moonsHalf(false); ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); moonsHalf(true); if (clipped) ctx.restore(); continue; } // 点のうちから、衛星と軌道は出す
         if (cam && planet.shape) {
           // 球でない衛星（ハイペリオン）：形のデータの面を1枚ずつ、太陽の向きで明るさを付けて描く。
           // 向きは決めうち（自転が不規則で、向きのデータがない）：形のデータの x 軸を中心の天体のほうへ、z 軸を北へ向ける
@@ -1580,40 +1616,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             for (let i = steps; i >= 0; i--) edge(inner, i);
             ctx.closePath(); ctx.fill();
           }
-        };
-        // 到着する天体の衛星（立体の図だけ）：軌道の点線と、衛星の点（名前は出さない）。天体より奥の分は球の前に、手前の分は球のあとに描く
-        const moonsHalf = (front: boolean) => {
-          const list = planet === arriveBody && cam ? data.arrive!.moons : undefined, ax = data.arrive?.axes;
-          if (!list || !ax) return;
-          const c = [mp3[0], mp3[1], mp3[2] ?? 0], deep = px(c)[2];
-          const world = (p: number[]) => c.map((v, n) => v + p[0] * ax[0][n] + p[1] * ax[1][n]);
-          ctx.save();
-          for (const moon of list) {
-            const g = (at - moon.from) / moon.every, i = Math.floor(g);
-            if (g < 0 || i >= moon.path.length - 1) continue;
-            // 軌道が小さくしか映らないうちは出さない（天体の点に重なるだけなので）。映る大きさに合わせて、うすく出しはじめる
-            const span = (Math.hypot(moon.path[i][0], moon.path[i][1]) * focal) / deep;
-            if (span < 6 * ratio) continue;
-            const show = Math.min(1, (span - 6 * ratio) / (12 * ratio));
-            ctx.globalAlpha = show; ctx.strokeStyle = 'rgba(200, 206, 235, 0.3)'; ctx.lineWidth = 1 * ratio; ctx.setLineDash([2 * ratio, 4 * ratio]);
-            ctx.beginPath();
-            let pen = false;
-            for (let n = 0; n <= moon.orbit.length; n++) {
-              const q = px(world(moon.orbit[n % moon.orbit.length]));
-              if (q[3] || (q[2] < deep) !== front) { pen = false; continue; }
-              if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
-            }
-            ctx.stroke(); ctx.setLineDash([]);
-            // 衛星の位置：円に沿って補う
-            const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
-            let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
-            if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
-            const rr = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k, q = px(world([rr * Math.cos(angle), rr * Math.sin(angle)]));
-            if (q[3] || (q[2] < deep) !== front) continue;
-            const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
-            ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
         };
         moonsHalf(false);
         ringHalf(false);
