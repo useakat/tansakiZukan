@@ -784,6 +784,8 @@ html.full-open { overflow: hidden; }
 .trajectory-digest[aria-pressed="true"] { background: var(--gold); color: #1a1405; border-color: var(--gold); }
 .trajectory-cut { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #04060e; opacity: 0; pointer-events: none; transition: opacity 0.36s ease; z-index: 4; text-align: center; }
 .trajectory-cut.on { opacity: 1; }
-.trajectory-cut b { font-size: 1.35rem; color: var(--text); letter-spacing: 0.04em; }
-.trajectory-cut small { font-size: 0.86rem; color: var(--gold); }
+.trajectory-cut b { font-size: 1.2rem; color: var(--text); letter-spacing: 0.04em; }
+.trajectory-cut strong { font-size: 1.05rem; font-weight: 700; color: var(--gold); max-width: 88%; line-height: 1.4; }
+.trajectory-cut strong:empty { display: none; }
+.trajectory-cut small { font-size: 0.82rem; color: var(--muted); }
 

@@ -27,7 +27,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <canvas aria-label={around && around.kind !== 'cruise' ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
-    <p class="trajectory-cut" aria-hidden="true"><b></b><small></small></p>
+    <p class="trajectory-cut" aria-hidden="true"><b></b><strong></strong><small></small></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
     <button type="button" class="trajectory-full" aria-pressed="false" aria-label="全画面にする" data-name="右下の矢印" data-tip="全画面にする">
       <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 13.5 20 20M20 14.5V20h-5.5M10.5 10.5 4 4M4 9.5V4h5.5" /></svg>
@@ -2333,6 +2333,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       cutting = true;
       cutBox.querySelector('b')!.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
       cutBox.querySelector('small')!.textContent = t > at ? awayText((t - at) * data.step) : '';
+      // 移る先の場面の、最初のできごと（か写真）の名前
+      const seg = digestSegs.find((item) => t >= item.from - 1e-9 && t < item.to), end = seg ? seg.to : t;
+      const title = [
+        ...data.events.map((event) => ({ t: showAt(event), text: event.label })),
+        ...(showPhotos ? data.photos ?? [] : []).filter((photo) => !photo.event).map((photo) => ({ t: photo.at, text: `写真：${photo.caption}` })),
+      ].filter((row) => row.t >= t - 1e-9 && row.t <= end + 1e-9).sort((a, b) => a.t - b.t)[0];
+      cutBox.querySelector('strong')!.textContent = title?.text ?? '';
       cutBox.classList.add('on');
       window.setTimeout(() => {
         if (token !== digestToken) return;
