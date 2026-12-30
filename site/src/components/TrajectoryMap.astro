@@ -27,7 +27,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <canvas aria-label={around && around.kind !== 'cruise' ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
-    <p class="trajectory-cut" aria-hidden="true"><b></b><strong></strong><small></small></p>
+    <p class="trajectory-cut" aria-hidden="true"><b></b><small></small><strong></strong></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
     <button type="button" class="trajectory-full" aria-pressed="false" aria-label="全画面にする" data-name="右下の矢印" data-tip="全画面にする">
       <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 13.5 20 20M20 14.5V20h-5.5M10.5 10.5 4 4M4 9.5V4h5.5" /></svg>

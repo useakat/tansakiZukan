@@ -787,5 +787,6 @@ html.full-open { overflow: hidden; }
 .trajectory-cut b { font-size: 1.2rem; color: var(--text); letter-spacing: 0.04em; }
 .trajectory-cut strong { font-size: 1.05rem; font-weight: 700; color: var(--gold); max-width: 88%; line-height: 1.4; }
 .trajectory-cut strong:empty { display: none; }
-.trajectory-cut small { font-size: 0.82rem; color: var(--muted); }
+.trajectory-cut small { font-size: 1rem; color: var(--muted); }
+.trajectory-cut strong { margin-top: 6px; }
 
