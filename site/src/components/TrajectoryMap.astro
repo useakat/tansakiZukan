@@ -2381,6 +2381,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (event.go !== undefined && event.go < t) from = Math.max(event.go, playShift(t, -10));
         list.push({ from, to: closing ? last : playShift(t, 3) });
       }
+      // 切り離した子機：切り離しから着くまでは、1つの場面につなげる（子機が離れていって着くまでを、続けて見せる）
+      for (const probe of data.probes ?? []) {
+        const landing = data.events.find((event) => event.probe === probe.name);
+        if (landing && probe.from >= BEGIN && showAt(landing) > probe.from) list.push({ from: playShift(probe.from, -2.5), to: playShift(showAt(landing), 3) });
+      }
       if (showPhotos) for (const photo of data.photos ?? []) if (!photo.event && photo.at >= BEGIN && photo.at <= last) list.push({ from: playShift(photo.at, -3.5), to: playShift(photo.at, 1.5) });
       list.sort((a, b) => a.from - b.from);
       const joined: { from: number; to: number }[] = [];

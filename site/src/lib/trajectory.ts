@@ -155,7 +155,14 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
       const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]);
       if (g < bestGap) { bestGap = g; best = t; }
     }
-    // 名前に「噴出」があれば、そのあいだだけ衛星に噴出を描く
+    // 名前に「噴出」があれば、そのあいだだけ衛星に噴出を描く。名前を出すのは、最接近のあと、探査機カメラに噴出が映りはじめる所：
+    // 探査機が衛星の南側（噴出のある側）にいて、衛星がカメラの視野（1.0 ラジアン）の3割の半径（0.3 ラジアン）より小さく映るまで離れた時刻。30分以内に見つからなければ、最接近
+    if (label.includes('噴出') && body.radius) {
+      for (let t = best; t <= Math.min(lastT, best + 3); t += 0.01) {
+        const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]);
+        if (c[2] < m[2] && body.radius / g <= Math.sin(0.3)) return { at: Math.round(t * 100) / 100, plume: body.name };
+      }
+    }
     return { at: Math.round(best * 100) / 100, plume: label.includes('噴出') ? body.name : undefined };
   };
   const craftAt = (t: number) => {
