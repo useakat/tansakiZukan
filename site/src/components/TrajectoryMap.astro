@@ -2379,7 +2379,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         let from = playShift(t, inSlow ? -5 : -2.5);
         // 移動先の日付が決めてあるできごと（watch_from）は、その日から。長くなりすぎないよう、名前の 10秒前までにする
         if (event.go !== undefined && event.go < t) from = Math.max(event.go, playShift(t, -10));
-        list.push({ from, to: closing ? last : playShift(t, 3) });
+        let to = closing ? last : playShift(t, 3);
+        // 環のすきまへの突入：くぐり抜けて、中心の天体の下（南）へ回りこむまで見せる（環の面より天体の半径ぶん南で、真上から見て天体に重なる所。1日以内に無ければ、半径ぶん南へ出た所）
+        if (event.slow?.rings && data.center) {
+          const R = data.center.radius, limit = Math.min(last, event.at + 1 / data.step);
+          let under: number | undefined, south: number | undefined;
+          for (let f = event.at; f <= limit && under === undefined; f += 0.25) { const c = craftPos(f); if ((c[2] ?? 0) < -R) { south ??= f; if (Math.hypot(c[0], c[1]) < R) under = f; } }
+          to = Math.max(to, under ?? south ?? to);
+        }
+        list.push({ from, to });
       }
       // 切り離した子機：切り離しから着くまでは、1つの場面につなげる（子機が離れていって着くまでを、続けて見せる）
       for (const probe of data.probes ?? []) {
