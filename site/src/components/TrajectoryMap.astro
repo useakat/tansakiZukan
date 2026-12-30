@@ -1953,7 +1953,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (showNames && !pip) { ctx.font = `bold ${11 * ratio}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd9a0'; ctx.fillText(name, q[0] + 7 * ratio, q[1] + 6 * ratio); }
       }
       ctx.globalAlpha = alphaWas; ctx.fillStyle = '#ffffff';
-      // 探査機カメラ：カメラの画面らしく、四すみのかぎ形・まんなかの十字・ふちの目盛りを重ねる（探査機の絵は出さない）
+      // 探査機カメラ：カメラの画面らしく、四すみのかぎ形・ふちの目盛りを重ねる（探査機の絵は出さない）
       const unitW = Math.min(w, h);
       const pane = !riding ? undefined : { m: (pip ? 5 : 14) * ratio };
       if (pane) {
@@ -1970,9 +1970,6 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const ax = sxx < 0 ? m : w - m, ay = syy < 0 ? m : h - m;
           ctx.moveTo(ax, ay - syy * arm); ctx.lineTo(ax, ay); ctx.lineTo(ax - sxx * arm, ay);
         }
-        // まんなかの十字（中心はあける）
-        const c0 = (pip ? 3 : 6) * ratio, c1 = (pip ? 8 : 18) * ratio;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(w / 2 + dx * c0, h / 2 + dy * c0); ctx.lineTo(w / 2 + dx * c1, h / 2 + dy * c1); }
         // 上下左右のふちの、まんなかの目盛り
         const tick = (pip ? 4 : 9) * ratio;
         ctx.moveTo(w / 2, m); ctx.lineTo(w / 2, m + tick); ctx.moveTo(w / 2, h - m); ctx.lineTo(w / 2, h - m - tick);
