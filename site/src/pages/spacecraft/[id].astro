@@ -783,18 +783,18 @@ const media = [
     // 場面の切り替え（① 目的地までの旅／② 目的地を回る間）
     const tabs = [...block.querySelectorAll<HTMLButtonElement>('.trajectory-tabs button')];
     const panes = [...block.querySelectorAll<HTMLElement>('.trajectory-pane')];
-    const pick = (index: number, autoplay = false) => {
+    const pick = (index: number, autoplay = false, digest = false) => {
       tabs.forEach((tab, i) => tab.setAttribute('aria-selected', String(i === index)));
       panes.forEach((pane, i) => {
         pane.hidden = i !== index;
         const map = pane.querySelector<HTMLElement>('.trajectory')!;
         if (i !== index) map.dispatchEvent(new Event('trajectory-pause'));
-        else if (autoplay) { map.dataset.autoplay = '1'; map.dispatchEvent(new Event('trajectory-play')); }
+        else if (autoplay) { map.dataset.autoplay = '1'; if (digest) map.dataset.digest = '1'; map.dispatchEvent(new Event('trajectory-play')); }
         if (i === index) { map.dataset.full = '1'; map.dispatchEvent(new Event('trajectory-shown')); } // 選んだ場面を知らせる（天体を回る図は、全画面で開く）
       });
     };
     tabs.forEach((tab, index) => tab.addEventListener('click', () => pick(index)));
-    block.addEventListener('trajectory-next', () => pick(1, true)); // ①の終わりの「つづき」
+    block.addEventListener('trajectory-next', (event) => pick(1, true, Boolean((event as CustomEvent).detail?.digest))); // ①の終わりの「つづき」
     open.addEventListener('click', () => show(true));
     closeButton.addEventListener('click', () => show(false));
   }

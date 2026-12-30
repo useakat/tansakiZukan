@@ -27,6 +27,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <canvas aria-label={around && around.kind !== 'cruise' ? `${name}が${around.center}のまわりを回った道すじの図` : `${name}が太陽系の中を進んだ道すじの図`} role="img"></canvas>
     <p class="trajectory-status"></p>
     <p class="trajectory-banner" hidden><small></small><b></b></p>
+    <p class="trajectory-cut" aria-hidden="true"><b></b><small></small></p>
     <figure class="trajectory-photo" hidden><img alt="" /><figcaption><b></b><small></small></figcaption></figure>
     <button type="button" class="trajectory-full" aria-pressed="false" aria-label="全画面にする" data-name="右下の矢印" data-tip="全画面にする">
       <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 13.5 20 20M20 14.5V20h-5.5M10.5 10.5 4 4M4 9.5V4h5.5" /></svg>
@@ -60,6 +61,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       <button type="button" data-speed="1" aria-label="速くする" data-tip="速くする（押しているあいだ、速くなりつづける）">速く</button>
       <input type="range" min="-5.1" max="4" step="0.1" value="0" hidden />
     </div>
+    <button type="button" class="trajectory-digest" aria-pressed="false" aria-label="ダイジェスト再生" data-name="ダイジェスト" data-tip="できごとと写真の場面だけを、続けて再生する（あいだの移動は飛ばす）">ダイジェスト</button>
     <button type="button" class="trajectory-help" aria-pressed="false" aria-label="ボタンの説明" data-tip="ボタンの説明をまとめて出す／しまう">？</button>
     <div class="trajectory-zoom" role="group" aria-label="図の縮尺">
       <span>縮尺</span>
@@ -2067,6 +2069,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     // できごとを選んだときの移動先。噴射の直前に名前を出すできごと（終わりの言葉のある図）は、名前が出る1秒前（×1 のとき）
     const jumpTo = (t: number) => {
+      digestStop();
       // 移動先の日付が決めてあるできごと（watch_from）は、その日へ
       const go = data.events.find((event) => event.at === t)?.go;
       if (go !== undefined && go >= BEGIN && go < t) { jumpBefore(go, 0); return; }
@@ -2176,14 +2179,16 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // クリックを処理した時刻が、次の描画の時刻より後になることがある。そのとき経過時間が負にならないよう 0 で止める
       const dt = Math.max(0, Math.min((now - previous) / 1000, 0.1));
       previous = now;
-      if (playing && shoot && !shoot.ahead) {
+      if (playing && cutting) {
+        // ダイジェスト再生の、場面の切り替え中：時刻は進めない
+      } else if (playing && shoot && !shoot.ahead) {
         // 写真を撮る演出のあいだ（カメラを向けおわって、撮る所に着いたあと）は、時刻を止める。カメラが向いて、フラッシュがいちばん明るくなったところで写真を出し、再生を止める
         if (mode3d && !shoot.shown) aimCamera(Math.min(0.99, dt * 3));
         rideZoom = shoot.zoom && now >= shoot.from + shoot.turn ? shoot.zoomTo : 1; // 望遠カメラへは、一段で切り替わる（ズームはない）
         if (!shoot.shown && now >= shoot.from + shoot.turn + shoot.zoom + shoot.focus + PHOTO_DELAY) { shoot.shown = true; photoBox.hidden = false; pausePhoto = true; }
       } else if (playing && holdUntil) {
         if (mode3d) aimCamera(Math.min(1, dt * 3)); // 止まっているあいだも、カメラは見せたい天体のほうへ寄っていく
-        if (now >= holdUntil) { endHold(); if (at >= last) setPlaying(false); }
+        if (now >= holdUntil) { endHold(); if (at >= last) { setPlaying(false); digestDone(); } }
       } else if (playing) {
         const before = at;
         at = Math.max(0, Math.min(last, at + easedPace(dt) * speed * (mode3d ? BASE_3D : 1) * dt));
@@ -2246,7 +2251,12 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           banner.querySelector('small')!.textContent = dateText(data.finish.date);
           banner.querySelector('b')!.textContent = data.finish.label;
           banner.hidden = false;
-        } else if (at >= last) setPlaying(false);
+        } else if (at >= last) { setPlaying(false); digestDone(); }
+        // ダイジェスト再生：いまの場面が終わったら、次の場面へ移る（できごとの名前や写真を出しているあいだは、移らない）
+        if (digest && playing && !cutting && !holdUntil && !(shoot && !shoot.ahead) && at < last && !digestSegs.some((seg) => at >= seg.from - 1e-9 && at < seg.to)) {
+          const coming = digestSegs.find((seg) => seg.from > at);
+          if (coming) cutTo(coming.from); else { setPlaying(false); digestStop(); }
+        }
         // 写真を撮る所が近づいたら、時刻は止めずに、先に探査機カメラを天体へ向けはじめる（着くころに向きおわる）。探査機カメラが出ているときだけ
         if (tourOn && data.slows?.[tourIdx]) {
           // 最接近を過ぎて、元の速さへ戻りおわったら、次のフライバイの手前へ移る
@@ -2263,7 +2273,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           }
         }
       }
-      if (pausePhoto) { pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生'); }
+      if (pausePhoto) {
+        pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生');
+        // ダイジェスト再生では、写真を少し見せたら、自分で続きへ進む
+        if (digest) { const token = ++digestToken; window.setTimeout(() => { if (digest && token === digestToken && !playing && !photoBox.hidden) setPlaying(true); }, DIGEST_PHOTO_MS); }
+      }
       const want = wantView(at);
       // 縮尺は倍率でなめらかに変える（大きく引くときも、同じ調子で動く）
       const next = Math.abs(Math.log(want / view)) < 0.002 ? want : view * Math.exp(Math.log(want / view) * Math.min(1, dt * 3));
@@ -2272,6 +2286,81 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (playing || fading || view !== want) requestAnimationFrame(frame);
       else running = false;
     };
+    // ダイジェスト再生：できごとと写真の場面だけを、続けて再生する。場面のあいだは、画面を暗くして飛ばす。
+    // 場面：できごと・写真ごとに、その手前から少しあとまで。重なる場面や、あいだが短い場面は、1つにつなげる
+    const digestButton = root.querySelector<HTMLButtonElement>('.trajectory-digest')!, cutBox = root.querySelector<HTMLElement>('.trajectory-cut')!;
+    const DIGEST_PHOTO_MS = 3500, CUT_MS = 380, CUT_HOLD_MS = 750; // 写真を見せる時間、暗くするのにかける時間、暗いまま日付を見せる時間
+    let digest = false, cutting = false, digestToken = 0, digestSegs: { from: number; to: number }[] = [];
+    // ある時刻から、×1 の再生で seconds 秒ぶん進んだ（戻った）時刻
+    const playShift = (t: number, seconds: number) => {
+      const dir = Math.sign(seconds);
+      for (let n = Math.round(Math.abs(seconds) / 0.02); n > 0 && t >= BEGIN && t <= last; n--) t += dir * pace(t) * SPEED_UNIT * (mode3d ? BASE_3D : 1) * 0.02;
+      return Math.max(BEGIN, Math.min(last, t));
+    };
+    const digestBuild = () => {
+      const list: { from: number; to: number }[] = [];
+      // 図のはじめ（打ち上げ）。前の図の終わりから続けて始まる図では入れない（前の図で見せた場面なので）
+      if (BEGIN === 0) list.push({ from: 0, to: playShift(0, 2.5) });
+      for (const event of data.events) {
+        const t = showAt(event);
+        if (t < BEGIN || t > last) continue;
+        // 終わりの言葉のある図で、噴射の直前に名前を出すできごと：図の終わり（言葉が出る所）まで見せる
+        const closing = Boolean(data.finish && data.burns?.some((item) => t < item.from && t > item.from - 1));
+        const inSlow = data.slows?.some((span) => t >= span.from && t <= span.to);
+        let from = playShift(t, inSlow ? -5 : -2.5);
+        // 移動先の日付が決めてあるできごと（watch_from）は、その日から。長くなりすぎないよう、名前の 10秒前までにする
+        if (event.go !== undefined && event.go < t) from = Math.max(event.go, playShift(t, -10));
+        list.push({ from, to: closing ? last : playShift(t, 3) });
+      }
+      if (showPhotos) for (const photo of data.photos ?? []) if (!photo.event && photo.at >= BEGIN && photo.at <= last) list.push({ from: playShift(photo.at, -3.5), to: playShift(photo.at, 1.5) });
+      list.sort((a, b) => a.from - b.from);
+      const joined: { from: number; to: number }[] = [];
+      for (const seg of list) {
+        const prev = joined[joined.length - 1];
+        if (prev && seg.from <= playShift(prev.to, 2)) prev.to = Math.max(prev.to, seg.to); else joined.push({ ...seg });
+      }
+      return joined;
+    };
+    const awayText = (days: number) => {
+      if (days < 1.5) return `${Math.max(1, Math.round(days * 24))}時間後`;
+      if (days < 45) return `${Math.round(days)}日後`;
+      const months = Math.round(days / 30.44);
+      return months < 12 ? `約${months}か月後` : `約${Math.floor(months / 12)}年${months % 12 ? `${months % 12}か月` : ''}後`;
+    };
+    // 次の場面へ：画面を暗くして、日付を出し、移ってから明るく戻す
+    const cutTo = (t: number) => {
+      const token = ++digestToken, day = new Date(startAt + t * data.step * 24 * 3600 * 1000);
+      cutting = true;
+      cutBox.querySelector('b')!.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
+      cutBox.querySelector('small')!.textContent = t > at ? awayText((t - at) * data.step) : '';
+      cutBox.classList.add('on');
+      window.setTimeout(() => {
+        if (token !== digestToken) return;
+        endHold(); paceNow = undefined; at = t; endedAt = -1e9; aimCamera(1); show();
+        window.setTimeout(() => { if (token !== digestToken) return; cutBox.classList.remove('on'); cutting = false; previous = performance.now(); kick(); }, CUT_HOLD_MS);
+      }, CUT_MS);
+    };
+    const digestStop = () => {
+      if (!digest && !cutting) return;
+      digest = false; cutting = false; digestToken++; cutBox.classList.remove('on');
+      digestButton.setAttribute('aria-pressed', 'false');
+    };
+    const digestStart = () => {
+      digestSegs = digestBuild();
+      if (!digestSegs.length) return;
+      digest = true; digestButton.setAttribute('aria-pressed', 'true');
+      if (at >= last) { at = BEGIN; paceNow = undefined; }
+      const seg = digestSegs.find((item) => item.to > at + 1e-9) ?? digestSegs[0];
+      if (at < seg.from - 1e-9 || at >= seg.to) cutTo(seg.from);
+      setPlaying(true);
+    };
+    // 図の終わりまで来た：続きの図があれば、そちらもダイジェストで続ける
+    const digestDone = () => {
+      if (!digest) return;
+      digestStop();
+      if (root.querySelector('.trajectory-next')) window.setTimeout(() => { if (at >= last && !playing) root.dispatchEvent(new CustomEvent('trajectory-next', { bubbles: true, detail: { digest: true } })); }, 1200);
+    };
+    digestButton.addEventListener('click', () => { if (digest) digestStop(); else digestStart(); });
     let running = false;
     const kick = () => { if (!running) { running = true; previous = performance.now(); requestAnimationFrame(frame); } };
     const setPlaying = (value: boolean) => {
@@ -2293,7 +2382,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-step')) {
       button.addEventListener('click', () => {
         const dir = Number(button.dataset.step);
-        setPlaying(false); endHold();
+        digestStop(); setPlaying(false); endHold();
         const delta = pace(Math.max(0, at - (dir < 0 ? 1e-3 : 0))) * SPEED_UNIT * (mode3d ? BASE_3D * 0.5 : 0.2);
         const next = Math.max(BEGIN, Math.min(last, at + dir * delta));
         const gate = !slowUse() ? undefined : dir > 0 ? data.slows?.find((s) => s.from > at && s.from < next)?.from : data.slows?.find((s) => s.to < at && s.to > next)?.to;
@@ -2342,7 +2431,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       root.querySelector('.trajectory-view')!.append(box);
       sync();
     }
-    seek.addEventListener('input', () => { endHold(); paceNow = undefined; at = BEGIN + (Number(seek.value) / 1000) * (last - BEGIN); endedAt = -1e9; aimCamera(1); show(); kick(); });
+    seek.addEventListener('input', () => { digestStop(); endHold(); paceNow = undefined; at = BEGIN + (Number(seek.value) / 1000) * (last - BEGIN); endedAt = -1e9; aimCamera(1); show(); kick(); });
     // 縮尺。＋／－ を押すと自分で決めた縮尺になり、「自動」で探査機に合わせた縮尺にもどる
     for (const button of root.querySelectorAll<HTMLButtonElement>('.trajectory-zoom button[data-zoom]')) {
       button.addEventListener('click', () => {
@@ -2625,8 +2714,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       if (root.dataset.full && root.offsetParent !== null) setFull(true); // 選んだあとでデータを読みおえたとき
       delete root.dataset.full;
     }
-    root.addEventListener('trajectory-pause', () => setPlaying(false));
-    root.addEventListener('trajectory-play', () => { if (!playing) { if (at >= last) { at = BEGIN; paceNow = undefined; } setPlaying(true); } });
+    root.addEventListener('trajectory-pause', () => { digestStop(); setPlaying(false); });
+    root.addEventListener('trajectory-play', () => { if (root.dataset.digest) { delete root.dataset.digest; at = BEGIN; paceNow = undefined; digestStart(); return; } if (!playing) { if (at >= last) { at = BEGIN; paceNow = undefined; } setPlaying(true); } });
     // 「つづき」：次の図へ進む（切り替えは、図を並べているページ側が行う）
     root.querySelector('.trajectory-next')?.addEventListener('click', () => root.dispatchEvent(new Event('trajectory-next', { bubbles: true })));
 
