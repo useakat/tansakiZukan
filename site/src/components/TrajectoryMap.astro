@@ -80,7 +80,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     <summary>この図について（見方・データ・画像の出典）</summary>
     <p>
     {around?.kind === 'cruise'
-      ? <>太陽のまわりを進む探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、黄道面（地球が太陽を回る軌道の面）の真横の遠くから見た図で、探査機の上下の位置がそのまま黄道面からの高さになります。背景の星は飾りで、実際の星の並びではありません。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、太陽系を真上（北）から見た平らな図（2D）が切り替わります。道すじは、黄道面より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、黄道面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。太陽と惑星は、近づくと実際の大きさの球で描きます（遠くでは点です）。惑星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。探査機カメラは、ふだんは進む向きを見ていて、惑星のそばを通る間はその惑星を追います。目的地の天体に近づくと、追う視点と探査機カメラがその天体のほうを向き、だんだん寄っていきます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>
+      ? <>太陽のまわりを進む探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、黄道面（地球が太陽を回る軌道の面）の真横の遠くから見た図で、探査機の上下の位置がそのまま黄道面からの高さになります。背景の星と小惑星帯の点は飾りで、実際の並びではありません。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、太陽系を真上（北）から見た平らな図（2D）が切り替わります。道すじは、黄道面より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、黄道面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。太陽と惑星は、近づくと実際の大きさの球で描きます（遠くでは点です）。惑星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。探査機カメラは、ふだんは進む向きを見ていて、惑星のそばを通る間はその惑星を追います。目的地の天体に近づくと、追う視点と探査機カメラがその天体のほうを向き、だんだん寄っていきます。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>
       : around
       ? <>{around.center}のまわりを回る探査機を、立体の図で見られます。図の右下で視点を選べます。探査機を追う視点では、小窓に探査機カメラの眺めが出て、小窓か「⇄」を押すと大きい画面と入れ替わります（図を横になぞると回せます）。「横から見る」は、環の面の真横の遠くから見た図で、探査機の上下の位置がそのまま環の面からの高さになります（左右は平らな図と同じ向き。図を横になぞると、見る方角が回ります）。PC の全画面では、4つの眺め（探査機を追う・探査機カメラ・横から見る・2D）が同時に出て、右の小窓を押すと大きい画面と入れ替わります。「2D｜3D」のボタンを押すたびに、立体の図（3D）と、{around.center}を中心に環の面を真上（北）から見た平らな図（2D）が切り替わります（色のついているほうが、いまの図です。PC では、平らな図をマウスで引いて動かせます。全画面の 2D の小窓も同じです）（探査機の軌道は環の面に対して傾いているので、平らな図では実際より近くに見えることがあります。立体の図は、平らな図よりゆっくり進みます）。道すじは直近1か月分（平らな図は直近3か月分）だけを描いています。探査機カメラの眺めには、道すじを描きません。道すじは、環の面（{around.center}の赤道面）より北にいるあいだは実線、南にいるあいだは点線です。探査機から下へ（または上へ）のびる点線は、環の面までまっすぐ下ろした線で、数字は面からの高さです（北が＋、南が－）。黄色い光は太陽の方角です（太陽は実際にはずっと遠く、もっと小さく見えます）。衛星のそばを通る間や、できごとの手前では、ゆっくり進みます。歯車のボタン（表示の設定）で「見せ場でスロー再生」を外すと、ゆっくりにしません。「フライバイを選ぶ」では、衛星のそばを通った回を衛星ごとに選べて、選ぶとその少し前へ移ります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup>{around.ringsNo ? <>　環の大きさ<sup><a href={`#src-${around.ringsNo}`}>[{around.ringsNo}]</a></sup>背景の星は飾りで、実際の星の並びではありません。</> : null}</>
       : <>太陽を中心に、太陽系を上（北）から見た図です。探査機が遠くへ進むと、図の縮尺が自動で広がります。位置のデータ：NASA/JPL Horizons<sup><a href={`#src-${sourceNo}`}>[{sourceNo}]</a></sup></>}
@@ -89,7 +89,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 </div>
 
 <script>
-  interface Body { name: string; color: string; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
+  interface Body { name: string; color: string; moons?: { name: string; color: string; radius?: number; from: number; every: number; fade?: number; out?: boolean; path: number[][]; orbit: number[][] }[]; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
@@ -313,6 +313,25 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         return [r * Math.cos(a), r * Math.sin(a), z, +(0.22 + 0.6 * b).toFixed(2), +(0.55 + 0.75 * b).toFixed(2), tints[Math.floor(rnd() * tints.length)]] as [number, number, number, number, number, string];
       });
     })();
+    // 小惑星帯（太陽を中心にした図）：火星と木星のあいだに、決まった乱数で点をちらす。それぞれが、太陽からの距離に合った速さで回る。
+    // 飾りで、実際の小惑星の位置ではない。[軌道の長半径, 離心率, 軌道の向き3つ（傾き・昇交点・近日点）, はじめの位置（角度）, 1日に進む角度]
+    const AU = 149597.87;
+    const BELT: number[][] = (() => {
+      let seed = 19971015;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      return Array.from({ length: 700 }, () => {
+        const a = 2.1 + 1.2 * (rnd() + rnd()) / 2, e = 0.2 * rnd() * rnd(), inc = 0.3 * rnd() * rnd();
+        return [a * AU, e, inc, rnd() * Math.PI * 2, rnd() * Math.PI * 2, rnd() * Math.PI * 2, (Math.PI * 2) / (365.25 * a ** 1.5)];
+      });
+    })();
+    const beltAt = (rock: number[], days: number) => {
+      const [a, e, inc, node, peri, m0, rate] = rock, m = m0 + rate * days;
+      let E = m + e * Math.sin(m); E = m + e * Math.sin(E); E = m + e * Math.sin(E);
+      const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const cw = Math.cos(peri), sw = Math.sin(peri), co = Math.cos(node), so = Math.sin(node), ci = Math.cos(inc), si = Math.sin(inc);
+      const x1 = x * cw - y * sw, y1 = x * sw + y * cw;
+      return [x1 * co - y1 * ci * so, x1 * so + y1 * ci * co, y1 * si];
+    };
     const approach3d = () => (data.center?.star ? 3 * SPEED_UNIT : APPROACH_3D); // 太陽を中心にした図は、×1 で実際に3秒 // フライバイの範囲に入ってから、いちばん近づくまでの秒数（立体の図。太陽を中心にした図は短め）
     const PRE_SECONDS = 1, PRE_ENTRY = 2.5; // 球に変わるまでの秒数と、球に変わってからフライバイの範囲の入口までの秒数（×1 のとき。上限）
     let preKey = '', preSpans: { from: number; to: number; rate: (f: number) => number }[] = [];
@@ -1133,6 +1152,17 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
       }
 
+      // 小惑星帯の点（太陽を中心にした図。飾り）
+      if (data.center?.star && data.unitKm === 1000) {
+        const days = at * data.step, size = (pip ? 0.7 : 1) * ratio;
+        ctx.fillStyle = 'rgba(196, 184, 166, 0.42)';
+        for (const rock of BELT) {
+          const q = px(beltAt(rock, days));
+          if (q[3] || q[0] < 0 || q[0] > w || q[1] < 0 || q[1] > h) continue;
+          ctx.fillRect(q[0] - size / 2, q[1] - size / 2, size, size);
+        }
+      }
+
       // 惑星の軌道の輪（点線）。front：立体の図で、中心の天体より手前の分だけを、天体の円の中に描きなおす
       // （はじめに全部を描き、その上に中心の天体を描くので、手前を横切る分まで天体に隠れてしまうため）
       const orbits = (front: boolean) => {
@@ -1501,21 +1531,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
-        // 到着する天体の衛星（立体の図だけ）：軌道の点線と、衛星の点（名前は出さない）。天体より奥の分は球の前に、手前の分は球のあとに描く
+        // 惑星の衛星（立体の図だけ。到着する天体と、フライバイする惑星）：軌道の点線と、衛星の点（名前は出さない）。天体より奥の分は球の前に、手前の分は球のあとに描く
         const moonsHalf = (front: boolean) => {
-          const list = planet === arriveBody && cam ? data.arrive!.moons : undefined, ax = data.arrive?.axes;
-          if (!list || !ax) return;
+          const list = cam ? planet.moons : undefined;
+          if (!list) return;
           const mAt = bodyPos(planet, at) ?? [1, 0], c = [mAt[0], mAt[1], mAt[2] ?? 0], deep = px(c)[2];
-          const world = (p: number[]) => c.map((v, n) => v + p[0] * ax[0][n] + p[1] * ax[1][n]);
+          const world = (p: number[]) => c.map((v, n) => v + (p[n] ?? 0));
           ctx.save();
           for (const moon of list) {
             const g = (at - moon.from) / moon.every, i = Math.floor(g);
             if (g < 0 || i >= moon.path.length - 1) continue;
             // 軌道が小さくしか映らないうちは出さない（天体の点に重なるだけなので）。映る大きさに合わせて、うすく出しはじめる
-            const span = (Math.hypot(moon.path[i][0], moon.path[i][1]) * focal) / deep;
+            const span = (Math.hypot(...moon.path[i]) * focal) / deep;
             if (span < 6 * ratio) continue;
-            // データの始まりでいきなり出ないよう、始まりから 20日かけて濃くする
-            const show = Math.min(1, (span - 6 * ratio) / (12 * ratio)) * Math.min(1, g * moon.every * data.step / 20);
+            // データの始まり（と、フライバイの場面では終わり）でいきなり出たり消えたりしないよう、fade 日かけて濃くする・うすくする
+            const days = moon.every * data.step, edge = Math.min(g * days, moon.out ? (moon.path.length - 1 - g) * days : Infinity);
+            const show = Math.min(1, (span - 6 * ratio) / (12 * ratio)) * Math.min(1, edge / (moon.fade || 20));
             ctx.globalAlpha = show; ctx.strokeStyle = 'rgba(200, 206, 235, 0.3)'; ctx.lineWidth = 1 * ratio; ctx.setLineDash([2 * ratio, 4 * ratio]);
             ctx.beginPath();
             let pen = false;
@@ -1525,11 +1556,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
               if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
             }
             ctx.stroke(); ctx.setLineDash([]);
-            // 衛星の位置：円に沿って補う
-            const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
-            let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
-            if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
-            const rr = ra + (rb - ra) * k, angle = Math.atan2(a[1], a[0]) + turn * k, q = px(world([rr * Math.cos(angle), rr * Math.sin(angle)]));
+            // 衛星の位置：2つの点のあいだを、円に沿って補う（向きは球の上を回し、距離はまっすぐ補う）
+            const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(...a) || 1, rb = Math.hypot(...b) || 1;
+            const cosT = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / (ra * rb))), theta = Math.acos(cosT), sinT = Math.sin(theta);
+            const wa = sinT > 1e-6 ? Math.sin((1 - k) * theta) / sinT : 1 - k, wb = sinT > 1e-6 ? Math.sin(k * theta) / sinT : k, rr = ra + (rb - ra) * k;
+            const q = px(world([0, 1, 2].map((n) => rr * ((wa * (a[n] ?? 0)) / ra + (wb * (b[n] ?? 0)) / rb))));
             if (q[3] || (q[2] < deep) !== front) continue;
             const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
             ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();

@@ -6,6 +6,7 @@
     python3 scripts/fetch_trajectory.py <機体ID> --around-only   # 第2幕（around）だけ取り直す
     python3 scripts/fetch_trajectory.py <機体ID> --cruise-only   # 立体の図にする第1幕（cruise）だけ取り直す（approach があれば、それも）
     python3 scripts/fetch_trajectory.py <機体ID> --approach-only # 到着の場面に出す衛星（cruise.approach）だけ取り直す
+    python3 scripts/fetch_trajectory.py <機体ID> --moons-only    # フライバイの場面に出す衛星（cruise.moons）だけ取り直す
 
 機体の yaml の `trajectory` を読む:
     trajectory:
@@ -53,6 +54,11 @@
     到着の場面に、目的地の衛星を出すときは、cruise に approach を足す（around が必要。中心と衛星は around と同じ）:
         approach: { days: 30 }      # 着く日（trajectory.end）の何日前から取るか。終わりは cruise.end_time
     出力は site/src/trajectories/<機体ID>-approach.json（around と同じ形。目的地を中心にした、着く前の衛星の位置）。
+    フライバイの場面に、その惑星の衛星を出すときは、cruise に moons を足す:
+        moons:
+          - { center: earth, date: 1999-08-18, days: 20, bodies: [ { id: moon, horizons: "301", name: 月 } ] }
+                                    # center：惑星。date の前後 days 日ぶんの、衛星の位置を取る
+    出力は site/src/trajectories/<機体ID>-moons.json。座標は、惑星を中心とした黄道面の x, y と、面からの高さ z（1000km 単位）。
 
 出力: site/src/trajectories/<機体ID>.json
 - 座標は太陽を中心とした黄道面の x, y（天文単位）。上（北）から見下ろした図になる。
@@ -320,8 +326,50 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
     print(f"OK  {path.relative_to(ROOT)}（取得 {len(rows)}点 → 間引いて {len(craft)}点、衛星 {len(bodies)}個、{path.stat().st_size // 1024}KB）")
 
 
+def moons(craft_id: str, groups: list) -> None:
+    """フライバイの場面に出す、惑星の衛星：惑星を中心とした黄道面の x, y, z（1000km 単位）を、フライバイの日の前後 days 日ぶん取る。"""
+    import math
+    import re
+
+    out_groups = []
+    for group in groups:
+        if group.get("center") not in BODIES:
+            sys.exit(f"cruise.moons の center {group.get('center')} は惑星の名前でない")
+        days = int(group.get("days", 20))
+        if not isinstance(group.get("date"), date) or days < 1:
+            sys.exit("cruise.moons は date（YYYY-MM-DD）と、1 以上の days が要る")
+        planet = BODIES[group["center"]][0]
+        first, final = group["date"] - timedelta(days=days), group["date"] + timedelta(days=days)
+        kw = {"center": f"500@{planet}", "plane": "ECLIPTIC", "units": "KM-S"}
+        km = lambda rows: [[round(float(c[n]) / 1000, 1) for n in (2, 3, 4)] for c in rows]
+        bodies = []
+        for item in group.get("bodies", []):
+            number = str(item["horizons"])
+            row = query(number, "ELEMENTS", first.isoformat(), (first + timedelta(days=1)).isoformat(), "1 d", center=f"500@{planet}", plane="ECLIPTIC")[0]
+            period = float(row[13])  # 1周の日数
+            ring_minutes = max(1, round(period * 1440 / ORBIT_POINTS))
+            ring = query(number, "VECTORS", first.isoformat(), (first + timedelta(days=math.ceil(period) + 1)).isoformat(), f"{ring_minutes} m", **kw)[: ORBIT_POINTS + 1]
+            # 位置を取る間隔（時間）：1周の 1/16 以下で、いちばん長いもの。図では、円に沿って補う
+            hours = next((h for h in (24, 12, 8, 6, 4, 3, 2, 1) if h <= period * 24 / 16), 1)
+            path = query(number, "VECTORS", first.isoformat(), final.isoformat(), f"{hours} h", **kw)
+            entry = {"id": item["id"], "step_hours": hours, "orbit": km(ring), "path": km(path)}
+            # 衛星の半径（Horizons の値。3つの軸の平均）：衛星を中心にした問い合わせを1回して読む
+            query(planet, "VECTORS", first.isoformat(), (first + timedelta(days=1)).isoformat(), "1 d", center=f"500@{number}", plane="ECLIPTIC", units="KM-S")
+            radii = re.search(r"Center radii\s*:\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)", LAST_TEXT)
+            if radii:
+                entry["radius"] = round(sum(float(v) for v in radii.groups()) / 3 / 1000, 2)
+            if item.get("name"):
+                entry["name"] = item["name"]
+            bodies.append(entry)
+        out_groups.append({"center": group["center"], "start": first.isoformat(), "end": final.isoformat(), "bodies": bodies})
+    out = {"id": craft_id, "unit": "1000km", "source": "NASA/JPL Horizons", "groups": out_groups}
+    path = ROOT / "site" / "src" / "trajectories" / f"{craft_id}-moons.json"
+    path.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    print(f"OK  {path.relative_to(ROOT)}（{len(out_groups)}回のフライバイ、衛星 {sum(len(g['bodies']) for g in out_groups)}個、{path.stat().st_size // 1024}KB）")
+
+
 def main() -> int:
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only", "--approach-only")):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only", "--approach-only", "--moons-only")):
         print(__doc__)
         return 2
     craft_id = sys.argv[1]
@@ -347,6 +395,11 @@ def main() -> int:
                 "end_time": conf["cruise"].get("end_time", "00:00"), "step_minutes": int(conf["cruise"].get("step_minutes", 10)), "bodies": bodies}
         around(craft_id, str(conf["horizons_id"]), part, suffix="approach")
 
+    if len(sys.argv) == 3 and sys.argv[2] == "--moons-only":
+        if not (conf.get("cruise") or {}).get("moons"):
+            sys.exit(f"{craft_id}.yaml に trajectory.cruise.moons がない")
+        moons(craft_id, conf["cruise"]["moons"])
+        return 0
     if len(sys.argv) == 3 and sys.argv[2] == "--approach-only":
         if not (conf.get("cruise") or {}).get("approach"):
             sys.exit(f"{craft_id}.yaml に trajectory.cruise.approach がない")
@@ -358,6 +411,8 @@ def main() -> int:
         cruise()
         if conf["cruise"].get("approach"):
             approach()
+        if conf["cruise"].get("moons"):
+            moons(craft_id, conf["cruise"]["moons"])
         return 0
     if len(sys.argv) == 3:  # --around-only：第2幕だけ取り直す
         if not conf.get("around"):
@@ -401,6 +456,8 @@ def main() -> int:
         cruise()
         if conf["cruise"].get("approach"):
             approach()
+        if conf["cruise"].get("moons"):
+            moons(craft_id, conf["cruise"]["moons"])
     if conf.get("around"):
         around(craft_id, str(conf["horizons_id"]), conf["around"])
     return 0

@@ -9,7 +9,7 @@ const DAY = 24 * 3600 * 1000;
 const NAMES: Record<string, string> = { mercury: '水星', venus: '金星', earth: '地球', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星' };
 // 環の明るさと濃さ（内から外へ）。from / to は中心の天体の半径を1としたときの範囲
 const RING_MAPS: Record<string, { file: string; from: number; to: number }> = { saturn: { file: 'images/bodies/saturn_rings.png', from: 1.2323, to: 2.3309 } };
-const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff', mimas: '#c8c8cc', tethys: '#e4e6ea', dione: '#d6d6d8', rhea: '#cdc9c2', iapetus: '#a8957c', hyperion: '#b9a48a' };
+const MOON_COLORS: Record<string, string> = { titan: '#e0a85a', enceladus: '#eef3ff', mimas: '#c8c8cc', tethys: '#e4e6ea', dione: '#d6d6d8', rhea: '#cdc9c2', iapetus: '#a8957c', hyperion: '#b9a48a', moon: '#cfcfd2', io: '#e6d27a', europa: '#d9cdb8', ganymede: '#b3a594', callisto: '#8f8576', pluto: '#cdb9a3' };
 // 衛星の球に貼る地図（経度0度＝中心の天体を向く面が左右の端、北が上）。利用条件は docs/sources.md
 const MOON_MAPS: Record<string, { file: string; credit: string; source: string }> = {
   // タイタンには貼らない：地表の地図（近赤外）はあるが、目に見える光ではもやに包まれていて地表は見えないため、もやの色の球で描く
@@ -304,7 +304,23 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     const moons = approach && approach.center === destId && approach.step_minutes === data.step_minutes
       ? approach.bodies.filter((b: any) => b.path?.length > 1).map((b: any) => ({ name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius, from: moonFrom, every: b.every, path: b.path, orbit: b.orbit }))
       : undefined;
-    arrive = { name: dest.name, from, near: NEAR, axes, moons, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), up: up.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
+    // 衛星の位置は、この図の向き（黄道面の x, y, z。目的地からの差）に直して、目的地の天体に持たせる
+    if (moons) {
+      const turn = (p: number[]) => [0, 1, 2].map((n) => Math.round((p[0] * axes[0][n] + p[1] * axes[1][n]) * 10) / 10);
+      (dest as any).moons = moons.map((m: any) => ({ ...m, fade: 20, path: m.path.map(turn), orbit: m.orbit.map(turn) }));
+    }
+    arrive = { name: dest.name, from, near: NEAR, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), up: up.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
+  }
+  // フライバイの場面に出す、惑星の衛星（`<id>-moons.json`。惑星を中心にした黄道面の x, y, z）。フライバイの日の前後だけ出す（out：終わりでもうすくして消す）
+  const moonSets = solar ? files[`../trajectories/${craft.id}-moons.json`] : undefined;
+  for (const group of moonSets?.groups ?? []) {
+    const home: any = bodies.find((b: any) => b.skin === group.center && b.path);
+    if (!home) continue;
+    const from = (new Date(group.start).getTime() - startAt) / DAY / stepDays, days = (new Date(group.end).getTime() - new Date(group.start).getTime()) / DAY;
+    home.moons = [...(home.moons ?? []), ...group.bodies.filter((b: any) => b.path?.length > 1).map((b: any) => ({
+      name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius,
+      from, every: (b.step_hours * 60) / data.step_minutes, fade: Math.min(20, days * 0.15), out: true, path: b.path, orbit: b.orbit,
+    }))];
   }
   return {
     name: craft.name.ja,
