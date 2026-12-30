@@ -544,7 +544,7 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 .node-thumb.mystery:not(.unlisted) { color: var(--type); opacity: 0.8; }
 /* PC：部品の説明は枠の左下に出す（上に出すと、機体の上半分に重なりやすい） */
 @media (min-width: 761px) { .photo > .part-info { top: auto; bottom: 46px; } }
-/* 旅の軌道：縮尺のボタンは図の外（操作の段）に置く。場面の切り替え（①②） */
+/* 旅の軌跡：縮尺のボタンは図の外（操作の段）に置く。場面の切り替え（①②） */
 .trajectory-zoom { position: static; align-items: center; margin-left: auto; }
 .trajectory-zoom span { font-size: 0.78rem; color: var(--muted); margin-right: 4px; }
 .trajectory-zoom button[aria-pressed="true"] { background: var(--type); color: #08101f; }
@@ -622,7 +622,7 @@ dialog.modal::backdrop { background: rgba(5, 7, 15, 0.78); }
 .trajectory-photo b { display: block; font-size: 0.92rem; color: var(--text); }
 .trajectory-photo small { font-size: 0.7rem; color: var(--muted); }
 .trajectory-photos[hidden] { display: none; }
-/* 全画面：旅の軌道と、機体の3D */
+/* 全画面：旅の軌跡と、機体の3D */
 html.full-open { overflow: hidden; }
 .trajectory.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 10px 12px; box-sizing: border-box; background: #070b1c; display: flex; flex-direction: column; overflow-y: auto; }
 .trajectory.is-full .trajectory-view { flex: 1 1 auto; min-height: 200px; }

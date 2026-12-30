@@ -34,7 +34,7 @@ title: 公式出典と画像利用規約
 - 有料の note 記事へのリンクが「商用」と見なされるかは、どの機関の規約にも明記がない。JAXA に申請するときは、有料記事へのリンクがあることを伝えて判断を受ける。
 - 将来アフィリエイトや広告を入れる場合は、JAXA（有償許諾）と ESA の CC 明示なし画像（書面許諾）の扱いが変わるため、この節を見直す。
 
-### 旅の軌道の途中で出す写真（カッシーニ）
+### 旅の軌跡の途中で出す写真（カッシーニ）
 
 NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジットを付けて使う）。撮影日は各ページの説明文で確認した。図鑑では長辺 720px に縮小している（`site/public/images/cassini/photos/`）。
 
@@ -48,7 +48,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | pia21890.jpg | [PIA21890 A Last Look at Titan](https://science.nasa.gov/photojournal/a-last-look-at-titan/) | 2017-09-13 | NASA/JPL-Caltech/Space Science Institute |
 | pia21903.jpg | [PIA21903 Final Frontier](https://science.nasa.gov/photojournal/final-frontier/) | 2017-09-14 | NASA/JPL-Caltech/Space Science Institute |
 
-### 旅の軌道の最後に再生する動画（カッシーニ）
+### 旅の軌跡の最後に再生する動画（カッシーニ）
 
 `site/public/videos/cassini/final-moments.mp4`。利用条件は JPL Image Use Policy（クレジットを付けて使う。ロゴは使わない）。
 
@@ -56,7 +56,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 |---|---|---|---|---|
 | final-moments.mp4 | [Cassini's Final Moments](https://science.nasa.gov/resource/cassinis-final-moments)（54秒版。"Final Moments: 54-Second Version" の MP4） | 2017-07-10 | NASA/JPL-Caltech | はじめの44.5秒だけを使い（終わりの黒い画面と NASA / JPL のロゴの部分は外した）、最後を0.8秒で暗くする。音は外した（音楽の権利者が公式ページに書かれていないため）。1280×720 のまま圧縮（約3.4MB） |
 
-### 衛星の球に貼る地図（旅の軌道の図）
+### 衛星の球に貼る地図（旅の軌跡の図）
 
 `site/public/images/bodies/` に置く。衛星の地図は、どれも JPL Image Use Policy の対象として使う。クレジットにある Space Science Institute と Lunar and Planetary Institute は、カッシーニの画像チームと地図の作成者の所属で、NASA の公式ページが示すクレジット表記をそのまま載せている（2026-12-25 取得）。
 
@@ -76,7 +76,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | `jupiter.jpg` | NASA の木星の3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/jupiter-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。NASA Media Usage Guidelines。2026-12-29 取得 |
 | `saturn_rings.png` | 同じ3Dモデルに付いている環の画像 | 同上 | 内から外への色と濃さを 128 点にならした |
 
-### 球でない衛星の形（旅の軌道の図）
+### 球でない衛星の形（旅の軌跡の図）
 
 `site/src/shapes/` に置く。
 
@@ -129,7 +129,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 - アクセスは1機につき数ページ、間隔を空けて行う。robots.txt で禁止されたパスは取得しない。
 - NASA Science には他国機のページも一部ある（Chandrayaan-3、あかつき など）。運用機関の公式で諸元が取れないときの補助に使い、`official: false` とする。
 
-### フライバイの一覧（カッシーニの旅の軌道）
+### フライバイの一覧（カッシーニの旅の軌跡）
 
 `cassini.yaml` の `trajectory.around.flybys`（狙ったフライバイ160回の衛星・番号・日付・時刻）の出典。
 
@@ -147,7 +147,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 - IKI（ロシア科学アカデミー宇宙科学研究所、https://iki.cosmos.ru/research/missions ）は取得でき、一部の科学ミッションを収録している。
 - NSSDCA の静的な年表ページ（https://nssdc.gsfc.nasa.gov/planetary/chronology.html ）は残っており、打ち上げ日の確認には使える。
 
-## ホイヘンスのデータの受信（カッシーニの旅の軌道）
+## ホイヘンスのデータの受信（カッシーニの旅の軌跡）
 
 図に描く「受信していた時間帯」（2005年1月14日、世界時）の出典。値は `database/spacecraft/cassini.yaml` の `probes[].relay`。
 

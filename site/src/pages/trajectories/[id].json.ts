@@ -1,4 +1,4 @@
-// 旅の軌道のデータ。図を開いたときに初めて読み込む（site/src/components/TrajectoryMap.astro）。
+// 旅の軌跡のデータ。図を開いたときに初めて読み込む（site/src/components/TrajectoryMap.astro）。
 // <id>.json は目的地までの旅、<id>-around.json は目的地のまわりを回る間（第2幕）。
 import { type Spacecraft, loadAll } from '../../lib/data';
 import { aroundPayload, hasAround, hasCruise, hasTrajectory, trajectoryPayload } from '../../lib/trajectory';

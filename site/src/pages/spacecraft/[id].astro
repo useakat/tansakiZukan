@@ -218,7 +218,7 @@ const media = [
               : <div class="photo-empty"><span>写真は準備中</span></div>}
             {(model || craft.trajectory) && (
               <div class="stage-actions">
-                {craft.trajectory && <button type="button" class="trajectory-open" aria-expanded="false">旅の軌道を見る</button>}
+                {craft.trajectory && <button type="button" class="trajectory-open" aria-expanded="false">旅の軌跡を見る</button>}
                 {model && <button type="button" class="view3d" aria-pressed="false">機体を3Dで見る</button>}
               </div>
             )}
@@ -261,12 +261,12 @@ const media = [
       {craft.trajectory && (
         <section class="entry-trajectory panel" hidden>
           <div class="entry-trajectory-head">
-            <h2>{craft.name.ja}の旅の軌道</h2>
+            <h2>{craft.name.ja}の旅の軌跡</h2>
             <button type="button" class="trajectory-close">✕ とじる</button>
           </div>
           {around ? (
             <>
-              <div class="trajectory-tabs" role="tablist" aria-label="旅の軌道の場面">
+              <div class="trajectory-tabs" role="tablist" aria-label="旅の軌跡の場面">
                 <button type="button" role="tab" aria-selected="true">① {destinationLabel(around.center)}までの旅</button>
                 <button type="button" role="tab" aria-selected="false">② {around.title}</button>
               </div>
@@ -761,7 +761,7 @@ const media = [
     const back = Object.assign(document.createElement('a'), { className: 'src-back', href: '#src-from', textContent: '↩ 読んでいた所へもどる' });
     row.append(' ', back);
   });
-  // 「旅の軌道を見る」：写真の段を、動く軌道図に切り替える（PC 幅では段の全幅を使う）
+  // 「旅の軌跡を見る」：写真の段を、動く軌道図に切り替える（PC 幅では段の全幅を使う）
   for (const entry of document.querySelectorAll<HTMLElement>('.entry')) {
     const open = entry.querySelector<HTMLButtonElement>('.trajectory-open');
     const block = entry.querySelector<HTMLElement>('.entry-trajectory');

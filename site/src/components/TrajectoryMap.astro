@@ -1,5 +1,5 @@
 ---
-// 旅の軌道：太陽を中心に上から見た、動く軌道図。
+// 旅の軌跡：太陽を中心に上から見た、動く軌道図。
 // 位置のデータは /trajectories/<id>.json（site/src/lib/trajectory.ts が作る）。図が画面に出たときに初めて読み込む。
 import { withBase } from '../lib/data';
 
@@ -97,7 +97,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; label?: boolean; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean }[]; seconds?: number; trail?: number; viewMin?: number }
 
-  // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
+  // 図が画面に出たとき（「旅の軌跡を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
     const status = root.querySelector<HTMLElement>('.trajectory-status')!;
     let asked = false;

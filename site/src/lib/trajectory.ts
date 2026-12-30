@@ -1,4 +1,4 @@
-// 旅の軌道の図に渡すデータを作る。
+// 旅の軌跡の図に渡すデータを作る。
 // 位置は scripts/fetch_trajectory.py が NASA/JPL Horizons から取得した site/src/trajectories/<id>.json。
 import type { Spacecraft } from './data';
 import { destinationLabel } from './labels';
