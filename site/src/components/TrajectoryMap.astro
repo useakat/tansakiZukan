@@ -1567,8 +1567,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       for (const item of dots) {
         const { planet, dot, at: [x, y, depth, hidden] } = item;
-        if (!dot || hidden) continue;
-        const clipped = behindCenter(item) && Math.hypot(x - origin[0], y - origin[1]) < centerR + ballOf(item) + 2 * ratio;
+        if (!dot) continue;
+        const clipped = !hidden && behindCenter(item) && Math.hypot(x - origin[0], y - origin[1]) < centerR + ballOf(item) + 2 * ratio;
         if (clipped) {
           if (covered.has(planet.name) && Math.hypot(x - origin[0], y - origin[1]) + ballOf(item) < centerR) continue; // まるごと隠れている
           ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd');
@@ -1576,10 +1576,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
         // 惑星の衛星（立体の図だけ。到着する天体と、フライバイする惑星）：軌道の点線と、衛星の点（名前は出さない）。天体より奥の分は球の前に、手前の分は球のあとに描く
-        const moonsHalf = (front: boolean) => {
+        // all：惑星が画面の外（視点の後ろ）にあるとき。衛星だけが画面に入ることがあるので、前後に分けずにまとめて描く
+        const moonsHalf = (front: boolean, all = false) => {
           const list = cam ? planet.moons : undefined;
           if (!list) return;
-          const mAt = bodyPos(planet, at) ?? [1, 0], c = [mAt[0], mAt[1], mAt[2] ?? 0], deep = px(c)[2];
+          const mAt = bodyPos(planet, at) ?? [1, 0], c = [mAt[0], mAt[1], mAt[2] ?? 0], deep = all ? Math.hypot(c[0] - cam!.pos[0], c[1] - cam!.pos[1], c[2] - cam!.pos[2]) : px(c)[2];
           const world = (p: number[]) => c.map((v, n) => v + (p[n] ?? 0));
           ctx.save();
           for (const moon of list) {
@@ -1596,7 +1597,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             let pen = false;
             for (let n = 0; n <= moon.orbit.length; n++) {
               const q = px(world(moon.orbit[n % moon.orbit.length]));
-              if (q[3] || (q[2] < deep) !== front) { pen = false; continue; }
+              if (q[3] || (!all && (q[2] < deep) !== front)) { pen = false; continue; }
               if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
             }
             ctx.stroke(); ctx.setLineDash([]);
@@ -1605,13 +1606,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             const cosT = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / (ra * rb))), theta = Math.acos(cosT), sinT = Math.sin(theta);
             const wa = sinT > 1e-6 ? Math.sin((1 - k) * theta) / sinT : 1 - k, wb = sinT > 1e-6 ? Math.sin(k * theta) / sinT : k, rr = ra + (rb - ra) * k;
             const q = px(world([0, 1, 2].map((n) => rr * ((wa * (a[n] ?? 0)) / ra + (wb * (b[n] ?? 0)) / rb))));
-            if (q[3] || (q[2] < deep) !== front) continue;
+            if (q[3] || (!all && (q[2] < deep) !== front)) continue;
             const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
             ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
             if (moon.label && show > 0.5) moonNames.push({ planet: { name: moon.name, color: moon.color, orbit: [], path: [], radius: moon.radius } as Body, dot: true, at: q }); // 名前を出す衛星（月）
           }
           ctx.restore();
         };
+        if (hidden) { if (cam && planet.moons) moonsHalf(true, true); continue; }
         if (size <= dotR) { moonsHalf(false); ctx.fillStyle = planet.color; ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2); ctx.fill(); moonsHalf(true); if (clipped) ctx.restore(); continue; } // 点のうちから、衛星と軌道は出す
         if (cam && planet.shape) {
           // 球でない衛星（ハイペリオン）：形のデータの面を1枚ずつ、太陽の向きで明るさを付けて描く。
