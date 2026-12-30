@@ -61,9 +61,10 @@ trajectory:
     # 到着の場面に出す土星の衛星：着く日の180日前から、土星を中心にした位置を取る（衛星は around と同じ。出力は cassini-approach.json）
     approach: { days: 180 }
     # フライバイの場面に出す、惑星の衛星：フライバイの日の前後 days 日ぶん、惑星を中心にした位置を取る（出力は cassini-moons.json）
+    # label: true の衛星は、図に名前を出す。days は、軌道が点と見分けられなくなるまで映るように、長めに取る
     moons:
-      - { center: earth, date: 1997-10-15, days: 20, bodies: [ { id: moon, horizons: "301", name: 月 } ] }   # 打ち上げの日（出発の場面）
-      - { center: earth, date: 1999-08-18, days: 20, bodies: [ { id: moon, horizons: "301", name: 月 } ] }
+      - { center: earth, date: 1997-10-15, days: 150, bodies: [ { id: moon, horizons: "301", name: 月, label: true } ] }   # 打ち上げの日（出発の場面）
+      - { center: earth, date: 1999-08-18, days: 45, bodies: [ { id: moon, horizons: "301", name: 月, label: true } ] }
       - { center: jupiter, date: 2000-12-30, days: 60, bodies: [ { id: io, horizons: "501", name: イオ }, { id: europa, horizons: "502", name: エウロパ }, { id: ganymede, horizons: "503", name: ガニメデ }, { id: callisto, horizons: "504", name: カリスト } ] }
     # 冥王星は、冥王星系の重心（Horizons の 9）の位置。1周（約248年）ぶんの軌道を取れるのが重心だけのため。図の縮尺では、冥王星そのものとの差は見えない
     bodies: [mercury, venus, earth, mars, jupiter, saturn, uranus, neptune, { id: pluto, horizons: "9", name: 冥王星 }]

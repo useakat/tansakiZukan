@@ -334,7 +334,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     if (!home) continue;
     const from = (new Date(group.start).getTime() - startAt) / DAY / stepDays, days = (new Date(group.end).getTime() - new Date(group.start).getTime()) / DAY;
     home.moons = [...(home.moons ?? []), ...group.bodies.filter((b: any) => b.path?.length > 1).map((b: any) => ({
-      name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius,
+      name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), label: ((craft.trajectory as any)?.cruise?.moons ?? []).some((g: any) => g.center === group.center && (g.bodies ?? []).some((m: any) => m.id === b.id && m.label)) || undefined, color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius,
       from, every: (b.step_hours * 60) / data.step_minutes, fade: Math.min(20, days * 0.15), out: true, path: b.path, orbit: b.orbit,
     }))];
   }

@@ -91,10 +91,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 </div>
 
 <script>
-  interface Body { name: string; color: string; outer?: boolean; moons?: { name: string; color: string; radius?: number; from: number; every: number; fade?: number; out?: boolean; path: number[][]; orbit: number[][] }[]; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
+  interface Body { name: string; color: string; outer?: boolean; moons?: { name: string; label?: boolean; color: string; radius?: number; from: number; every: number; fade?: number; out?: boolean; path: number[][]; orbit: number[][] }[]; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; early?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
-    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
+    elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; label?: boolean; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌道を見る」を押したとき）に、初めて位置のデータを読み込む
@@ -1550,6 +1550,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.font = `${11 * ratio}px sans-serif`;
       // 位置のない天体（軌道の輪だけ描くもの）は、輪の上の1点に名前を出す
       const dotR = (data.center ? 2.25 : 4.5) * ratio; // 点の大きさ（天体のまわりを回る図の衛星は小さめ）
+      const moonNames: { planet: Body; dot: boolean; at: number[] }[] = [];
       const dots = data.planets.map((planet) => ({ planet, dot: Boolean(planet.path), at: px(bodyPos(planet, at) ?? planet.orbit[Math.floor(planet.orbit.length * 0.9)]) }));
       // 立体の図では、奥の天体から順に描き、手前の天体が奥の天体を隠すようにする。
       // 中心の天体より奥にある衛星は、中心の天体の円の外にはみ出した分だけを描く。まるごと隠れた衛星は、名前も出さない
@@ -1607,6 +1608,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             if (q[3] || (q[2] < deep) !== front) continue;
             const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
             ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
+            if (moon.label && show > 0.5) moonNames.push({ planet: { name: moon.name, color: moon.color, orbit: [], path: [], radius: moon.radius } as Body, dot: true, at: q }); // 名前を出す衛星（月）
           }
           ctx.restore();
         };
@@ -1741,7 +1743,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       }
       if (data.center && !origin[3]) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [origin[0] + Math.max(0, data.center.radius * scale - 4 * ratio), origin[1], 0, 0] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
-      for (const { planet, at: [x, y, depth, hidden] } of [...dots].sort((a, b) => far(b.at) - far(a.at))) {
+      for (const { planet, at: [x, y, depth, hidden] } of [...dots, ...moonNames].sort((a, b) => far(b.at) - far(a.at))) {
         if (hidden || !showNames || pip || covered.has(planet.name)) continue;
         if (!planet.path && planet.orbit.length > 0 && far([x, y]) < 30 * ratio) continue; // 輪だけの天体は、輪が小さく見える縮尺では名前を出さない
         const tw = ctx.measureText(planet.name).width;
