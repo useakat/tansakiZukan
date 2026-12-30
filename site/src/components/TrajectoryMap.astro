@@ -171,6 +171,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     };
     const partsOf = (i: number) => (data.timed ? Math.max(1, Math.min(6, Math.ceil(Math.max(bendAt(i), bendAt(i + 1)) / 0.045))) : 1); // 約2.5度ごとに1つ
     const startAt = new Date(data.start).getTime();
+    // 惑星の自転の周期（時間。負は逆回り）と、地球の傾き 23.4度。出典：NASA の Planetary Fact Sheet（https://nssdc.gsfc.nasa.gov/planetary/factsheet/）
+    const SPIN_HOURS: Record<string, number> = { mercury: 1407.6, venus: -5832.5, mars: 24.6, jupiter: 9.9, saturn: 10.7, uranus: -17.2, neptune: 16.1, pluto: -153.3 };
+    // 地球の北極の向き（黄道面を基準にした図の x, y, z。春分点が x なので、極は y の側へ傾く）
+    const EARTH_POLE = [0, Math.sin((23.4 * Math.PI) / 180), Math.cos((23.4 * Math.PI) / 180)];
     const FULL_SECONDS = data.seconds ?? 40; // ×1 で、最初から最後までにかける秒数
 
     const BEGIN = Math.min(data.begin ?? 0, last); // 図を始める時刻（第2幕が、第1幕の終わりの時刻から始まるとき）
@@ -500,7 +504,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         link.textContent = `${body.map!.name}（${body.map!.credit}）`;
         credit.append(link);
       });
-      if (data.center?.star) credit.append('。どれも NASA の3Dモデルに付いている表面の画像で、図鑑で緯度・経度の地図に並べ直して縮小しています。金星は雲の上の面、地球は雲つきです。惑星の自転と傾きは再現していません（いつも同じ面を太陽に向けて描きます。目的地の天体だけは、極を実際の向きに傾けています）。');
+      if (data.center?.star) credit.append('。どれも NASA の3Dモデルに付いている表面の画像で、図鑑で緯度・経度の地図に並べ直して縮小しています。金星は雲の上の面、地球は雲つきです。惑星は自転の周期（NASA の Planetary Fact Sheet の値）で回しています。地球は、極を実際の向きに傾け、世界時に合わせた面を太陽に向けています。ほかの惑星は、傾きと、どの面がいつ太陽を向くかは、実際と合っていません（目的地の天体だけは、極を実際の向きに傾けています）。');
       else credit.append('。図鑑で縮小し、エンケラドスは明るくしています。タイタンは、目に見える光ではもやに包まれて地表が見えないので、地図を貼らず、もやの色の球で描いています。土星と環は、3Dモデルに付いている画像を使っています。');
       note?.append(' ', credit);
     }
@@ -1363,6 +1367,18 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       };
       // 球に地図を貼る：図の上の1点ずつ、球のどこ（緯度・経度）が見えているかを求めて、地図の色を拾う。
       // where は球の位置、xb は経度0度の面が向く方角。北はいつも上（z）
+      // 惑星の自転（太陽を中心にした図）：経度0度の面の向きを返す。
+      // 地球は、世界時から決める（世界時の正午に、経度0度が太陽のほうを向く。実際の向きとの差は、均時差の分で数度まで）。
+      // ほかの惑星は、自転の周期で回す（どの面がいつ太陽を向くかは、実際と合っていない）
+      const spun = (skin: string, sunward: number[], pole: number[]) => {
+        const d = sunward[0] * pole[0] + sunward[1] * pole[1] + sunward[2] * pole[2];
+        const s = unit(sunward.map((v, n) => v - pole[n] * d)), e = cross(pole, s);
+        const hours = (startAt + at * data.step * 86400000) / 3600000;
+        const period = skin === 'earth' ? 24 : SPIN_HOURS[skin];
+        if (!period) return s;
+        const turn = 2 * Math.PI * (((hours - (skin === 'earth' ? 12 : 0)) / period) % 1);
+        return s.map((v, n) => v * Math.cos(turn) + e[n] * Math.sin(turn));
+      };
       const wrap = (tex: { w: number; h: number; data: Uint8ClampedArray }, x: number, y: number, r: number, where: number[], xb: number[], zb = [0, 0, 1]) => {
         const yb = cross(zb, xb);
         const vf = cam ? unit([where[0] - cam.pos[0], where[1] - cam.pos[1], where[2] - cam.pos[2]]) : [0, 0, -1]; // 視点から球へ
@@ -1704,7 +1720,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const tex = planet.skin ? textures.get(planet.skin) : undefined;
         if (tex) {
           const mp = mp3;
-          if (tilted) { const inward = [-mp[0], -mp[1], -(mp[2] ?? 0)], d = dot3(inward, tilted); wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit(inward.map((v, n) => v - tilted[n] * d)), tilted); } // 到着する天体は、極を実際の向きに傾ける
+          const inward = [-mp[0], -mp[1], -(mp[2] ?? 0)];
+          // 太陽を中心にした図では、惑星を自転させる（spun）。到着する天体は、極を実際の向きに傾ける。地球も、極を実際の向きに傾ける
+          const pole = tilted ?? (data.center?.star && planet.skin === 'earth' ? EARTH_POLE : undefined);
+          if (data.center?.star && planet.skin) wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], spun(planet.skin, inward, pole ?? [0, 0, 1]), pole ?? [0, 0, 1]);
+          else if (tilted) { const d = dot3(inward, tilted); wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit(inward.map((v, n) => v - tilted[n] * d)), tilted); }
           else wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit([-mp[0], -mp[1], 0])); // 経度0度の面を、中心の天体のほうへ向ける
         }
         // 光と影：左上が明るく、ふちが暗い
