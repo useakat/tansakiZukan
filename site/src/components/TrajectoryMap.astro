@@ -89,7 +89,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 </div>
 
 <script>
-  interface Body { name: string; color: string; moons?: { name: string; color: string; radius?: number; from: number; every: number; fade?: number; out?: boolean; path: number[][]; orbit: number[][] }[]; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
+  interface Body { name: string; color: string; outer?: boolean; moons?: { name: string; color: string; radius?: number; from: number; every: number; fade?: number; out?: boolean; path: number[][]; orbit: number[][] }[]; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
@@ -1171,6 +1171,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       ctx.lineWidth = 1 * ratio;
       ctx.setLineDash([3 * ratio, 4 * ratio]);
       for (const planet of data.planets) {
+        if (cam && planet.outer) continue; // 探査機の行く範囲よりずっと外の惑星：軌道の点線は、平らな図だけ
         ctx.strokeStyle = planet.color + '77';
         ctx.beginPath();
         // 衛星の軌道の線は、ある時点の1周を環の面に描いたもの。実際の軌道は少し傾き、だ円の向きも年々変わるので、

@@ -311,6 +311,12 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     }
     arrive = { name: dest.name, from, near: NEAR, pole: pole.map((v) => Math.round(v * 1e5) / 1e5), up: up.map((v) => Math.round(v * 1e5) / 1e5), rings: nextData.rings, ring: RING_MAPS[destId!] };
   }
+  // 探査機が行く範囲よりずっと外を回る惑星（軌道のいちばん内側が、探査機のいちばん遠い所の 1.3 倍より外）：軌道の点線は、平らな図（2D）だけに描く。
+  // 立体の図では、遠くの大きな輪が画面を横切るだけになるため
+  if (solar) {
+    const reachMax = Math.max(...data.craft.map((row: number[]) => Math.hypot(row[1], row[2], row[3] ?? 0)));
+    for (const b of bodies as any[]) if (b.orbit?.length && Math.min(...b.orbit.map((q: number[]) => Math.hypot(q[0], q[1]))) > reachMax * 1.3) b.outer = true;
+  }
   // フライバイの場面に出す、惑星の衛星（`<id>-moons.json`。惑星を中心にした黄道面の x, y, z）。フライバイの日の前後だけ出す（out：終わりでもうすくして消す）
   const moonSets = solar ? files[`../trajectories/${craft.id}-moons.json`] : undefined;
   for (const group of moonSets?.groups ?? []) {
