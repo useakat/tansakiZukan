@@ -258,13 +258,13 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
         const lit = closing && closing.date === event.date ? closing.from - 1 / (stepDays * 1440) : undefined;
         // watch_from：このできごとを選んだときの移動先の日付（その日のはじめ。できごとの手前の場面から見せたいとき）
         const go = event.watch && /^\d{4}-\d{2}-\d{2}$/.test(event.watch) ? Math.max(0, (new Date(event.watch).getTime() - startAt) / DAY / stepDays) : undefined;
-        // show_before: ring_crossing：その日よりあとで、はじめて環の外側のふちのそば（外側の端の 1.2 倍まで）で環の面を通る、10分前に名前を出す
+        // show_before: ring_crossing：その日よりあとで、はじめて環の外側のふちのそば（外側の端の 1.2 倍まで）で環の面を通る、10分前の、さらに再生で2秒前（early。画面の側で時刻に直す）に名前を出す
         if (event.graze && data.rings) {
           const day0 = Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays);
           for (let i = 0; i < points.length - 1; i++) {
             const [a, b] = [points[i], points[i + 1]], r = Math.hypot(a[1], a[2]);
             if (a[0] < day0 || a[3] === undefined || a[3] === b[3] || a[3] * b[3] > 0 || r < data.rings[1] || r > data.rings[1] * 1.2) continue;
-            return { label: event.label, date: event.date, at: Math.min(Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])) - 10 / (stepDays * 1440), lastT), go, slow: undefined, plume: undefined, probe: undefined };
+            return { label: event.label, date: event.date, at: Math.min(Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])) - 10 / (stepDays * 1440), lastT), go, early: 2, slow: undefined, plume: undefined, probe: undefined };
           }
         }
         return { label: event.label, date: event.date, at: Math.min(lit ?? stop.at, lastT), go, slow: stop.slow, plume: stop.plume, probe: stop.probe };

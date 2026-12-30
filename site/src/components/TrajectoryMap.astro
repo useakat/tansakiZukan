@@ -93,7 +93,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
 <script>
   interface Body { name: string; color: string; outer?: boolean; moons?: { name: string; color: string; radius?: number; from: number; every: number; fade?: number; out?: boolean; path: number[][]; orbit: number[][] }[]; fine?: { from: number; step?: number; path: number[][] }[]; path?: number[][]; orbit: number[][]; every?: number; polar?: boolean; quiet?: boolean; radius?: number; shape?: { lon: number; lat: number; r: number[]; credit: string; source: string }; skin?: string; map?: { file: string; credit: string; source: string; name: string } }
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
-  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
+  interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; early?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
     timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean }[]; seconds?: number; trail?: number; viewMin?: number }
 
@@ -240,7 +240,15 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return unit([from.up[0] * (1 - w), from.up[1] * (1 - w), from.up[2] * (1 - w) + w]);
     };
     const BURN_SLOW = 1 / 4; // エンジンの噴射中に、さらに掛ける遅さ
-    const showAt = (event: Payload['events'][number]) => (event.slow?.rings ? event.at - event.slow.span * EARLY : event.at);
+    // early（秒）のあるできごとは、×1 の再生でその秒数だけ手前で名前を出す（2D と立体で進む速さがちがうので、別々に覚えておく）
+    const earlyAt = new Map<string, number>();
+    const showAt = (event: Payload['events'][number]) => {
+      if (event.slow?.rings) return event.at - event.slow.span * EARLY;
+      if (!event.early) return event.at;
+      const key = `${event.at}:${mode3d ? 3 : 2}`;
+      if (!earlyAt.has(key)) earlyAt.set(key, playShift(event.at, -event.early));
+      return earlyAt.get(key)!;
+    };
     const SOFT_MS = 3500; // 止まらずに出す名前（フライバイ）を、出しておく時間
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
