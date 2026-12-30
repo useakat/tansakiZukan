@@ -404,7 +404,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (turn > 1e-9) rate = Math.min(rate, TURN_RATE / (turn * BASE_3D));
       }
       // 出発の場面（立体の図）：出発した天体のそば（LEAVE_SLOW まで）は、天体までの距離に比例して遅くする（寄った眺めから引いていくのが、見てとれるように）
-      if (mode3d && slowUse()) { const near = leaveAt(f); if (near && near.gap < LEAVE_SLOW) rate *= Math.max(0.003, near.gap / LEAVE_SLOW); }
+      if (mode3d && slowUse()) { const near = leaveAt(f); if (near && near.gap < LEAVE_SLOW) rate *= Math.max(0.0015, near.gap / LEAVE_SLOW); }
       // 到着の場面：目的地の天体までの距離に比例して遅くする（近づくほどゆっくり。距離が一定の時間ごとに半分になる）。30万km より内側（天体のそばを回りこむ所）は、さらに遅くする（1/150 まで）
       if (data.arrive && slowUse() && f >= data.arrive.from) { const near = arriveAt(f); if (near) rate *= Math.max(1 / 150, Math.min(1, near.gap / data.arrive.near) * Math.min(1, near.gap / 300)); }
       if (slowUse() && data.finish && data.burns?.some((item) => f >= item.from && f < item.to)) rate *= BURN_SLOW; // エンジンの噴射中は、さらに遅くする（噴射で終える図だけ。次の図でくり返して見せるときは、遅くしない）
@@ -558,7 +558,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     // 出発した天体：太陽を中心にした図で、図のはじめに探査機のすぐそば（100万km 以内）にいる惑星
     let leaveSeen: Body | null | undefined;
     const leaveFind = () => data.center?.star && data.unitKm === 1000 ? data.planets.find((planet) => { const m = planet.path && bodyPos(planet, 0), c = craftPos(0); return Boolean(m) && Math.hypot(m![0] - c[0], m![1] - c[1], (m![2] ?? 0) - (c[2] ?? 0)) < 1000; }) : undefined;
-    const LEAVE_SLOW = 3000; // 出発の場面で、再生を遅くする範囲（天体から 300万km まで）
+    const LEAVE_SLOW = 5000; // 出発の場面で、再生を遅くする範囲（天体から 500万km まで）
     const LEAVE_NEAR = 300, LEAVE_FAR = 20000; // 引いていく範囲（天体から 30万km〜2000万km）
     // 出発の場面：出発した天体の方角・距離・寄り具合（w。そばで 1、離れて 0）と、はじめの間隔（back。天体の半径の6倍。地球で約4万km）
     const leaveAt = (f: number) => {
