@@ -160,7 +160,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     if (label.includes('噴出') && body.radius) {
       for (let t = best; t <= Math.min(lastT, best + 3); t += 0.01) {
         const c = craftAt(t), m = bodyAt(body, t), g = Math.hypot(c[0] - m[0], c[1] - m[1], c[2] - m[2]);
-        if (c[2] < m[2] && body.radius / g <= Math.sin(0.3)) return { at: Math.round(t * 100) / 100, plume: body.name };
+        if (c[2] < m[2] && body.radius / g <= Math.sin(0.3)) return { at: Math.round(Math.max(best, t - 0.4 / (stepDays * 1440)) * 100) / 100, plume: body.name }; // その 0.4分前（図の時刻で。カッシーニの E3 では、×1 の再生で約0.3秒前）
       }
     }
     return { at: Math.round(best * 100) / 100, plume: label.includes('噴出') ? body.name : undefined };
