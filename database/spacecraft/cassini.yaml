@@ -27,7 +27,7 @@ events:
   - { date: 1999-06-24, label: 金星をフライバイ（2回目）, source: s2 }
   - { date: 1999-08-18, label: 地球をフライバイ, source: s2 }
   - { date: 2000-12-30, label: 木星をフライバイ, source: s2 }
-  - { date: 2004-07-01, label: 土星を回る軌道への投入, source: s2, note: 世界時。エンジンを96分間噴射した }
+  - { date: 2004-07-01, label: 土星を回る軌道への投入, watch_from: 2004-02-23, source: s2, note: 世界時。エンジンを96分間噴射した }
   - { date: 2004-12-25, label: 着陸機ホイヘンスを切り離す, source: s3, note: 世界時。概要ページ（s2）は12月24日と表記 }
   - { date: 2005-01-14, label: ホイヘンスが衛星タイタンに着陸, source: s3 }
   - { date: 2008-03-12, label: 衛星エンケラドスの噴出の中を通過, source: s3, note: 表面から50kmまで近づき、水と二酸化炭素を検出した }

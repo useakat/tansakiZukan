@@ -250,13 +250,15 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   const TAIL_MINUTES = 20; // 噴射の終わりから、図の終わり（終わりの言葉を出す所）までの時間。図は、ここを ×1 で1秒かけて進む
   const closing = solar ? burns.find((item) => item.done && item.to <= lastT) : undefined;
   const events = (craft.events ?? [])
-      .map((event) => ({ date: String(event.date), label: event.label }))
+      .map((event) => ({ date: String(event.date), label: event.label, watch: (event as any).watch_from ? String((event as any).watch_from) : undefined }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
       .map((event) => {
         const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays));
         // 噴射で終える図：噴射と同じ日のできごとは、噴射がはじまる直前（図の時刻で1分前）に名前を出す
         const lit = closing && closing.date === event.date ? closing.from - 1 / (stepDays * 1440) : undefined;
-        return { label: event.label, date: event.date, at: Math.min(lit ?? stop.at, lastT), slow: stop.slow, plume: stop.plume, probe: stop.probe };
+        // watch_from：このできごとを選んだときの移動先の日付（その日のはじめ。できごとの手前の場面から見せたいとき）
+        const go = event.watch && /^\d{4}-\d{2}-\d{2}$/.test(event.watch) ? Math.max(0, (new Date(event.watch).getTime() - startAt) / DAY / stepDays) : undefined;
+        return { label: event.label, date: event.date, at: Math.min(lit ?? stop.at, lastT), go, slow: stop.slow, plume: stop.plume, probe: stop.probe };
       });
   const flybys = passes.map((p) => p.t);
   // 第1幕（太陽を中心にした図）が、着いた日の途中まで見せるとき：第2幕は、その時刻から始める。それより前のできごとは、第1幕の側で見せる
