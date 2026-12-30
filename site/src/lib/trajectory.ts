@@ -250,7 +250,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   const TAIL_MINUTES = 20; // 噴射の終わりから、図の終わり（終わりの言葉を出す所）までの時間。図は、ここを ×1 で1秒かけて進む
   const closing = solar ? burns.find((item) => item.done && item.to <= lastT) : undefined;
   const events = (craft.events ?? [])
-      .map((event) => ({ date: String(event.date), label: event.label, watch: (event as any).watch_from ? String((event as any).watch_from) : undefined }))
+      .map((event) => ({ date: String(event.date), label: event.label, watch: (event as any).watch_from ? String((event as any).watch_from) : undefined, graze: (event as any).show_after === 'ring_crossing' }))
       .filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && new Date(event.date).getTime() >= startAt && new Date(event.date).getTime() <= new Date(data.end).getTime())
       .map((event) => {
         const stop = eventAt(event.label, Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays));
@@ -258,6 +258,15 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
         const lit = closing && closing.date === event.date ? closing.from - 1 / (stepDays * 1440) : undefined;
         // watch_from：このできごとを選んだときの移動先の日付（その日のはじめ。できごとの手前の場面から見せたいとき）
         const go = event.watch && /^\d{4}-\d{2}-\d{2}$/.test(event.watch) ? Math.max(0, (new Date(event.watch).getTime() - startAt) / DAY / stepDays) : undefined;
+        // show_after: ring_crossing：その日よりあとで、はじめて環の外側のふちのそば（外側の端の 1.2 倍まで）で環の面を通った、10分後に名前を出す
+        if (event.graze && data.rings) {
+          const day0 = Math.round((new Date(event.date).getTime() - startAt) / DAY / stepDays);
+          for (let i = 0; i < points.length - 1; i++) {
+            const [a, b] = [points[i], points[i + 1]], r = Math.hypot(a[1], a[2]);
+            if (a[0] < day0 || a[3] === undefined || a[3] === b[3] || a[3] * b[3] > 0 || r < data.rings[1] || r > data.rings[1] * 1.2) continue;
+            return { label: event.label, date: event.date, at: Math.min(Math.round(a[0] + ((b[0] - a[0]) * a[3]) / (a[3] - b[3])) + 10 / (stepDays * 1440), lastT), go, slow: undefined, plume: undefined, probe: undefined };
+          }
+        }
         return { label: event.label, date: event.date, at: Math.min(lit ?? stop.at, lastT), go, slow: stop.slow, plume: stop.plume, probe: stop.probe };
       });
   const flybys = passes.map((p) => p.t);
