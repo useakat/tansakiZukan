@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import { PREVIEW, craftsVisiting, destinationIds, destinationsOf, loadAll, withBase } from '../lib/data';
-import { destinationLabel } from '../lib/labels';
+import { SEARCH_READINGS, destinationLabel } from '../lib/labels';
 
 interface Props {
   title: string;
@@ -44,7 +44,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
         <form class="site-search" role="search" autocomplete="off">
           <input type="search" placeholder="探査機をさがす" aria-label="探査機を、名前・行き先・機関でさがす" aria-controls="site-search-list" aria-expanded="false" />
           <ul id="site-search-list" role="listbox" hidden></ul>
-          <script type="application/json" data-index={withBase('/search-index.json')} set:html={JSON.stringify({ items: searchItems, places: searchPlaces })}></script>
+          <script type="application/json" data-index={withBase('/search-index.json')} set:html={JSON.stringify({ items: searchItems, places: searchPlaces, readings: SEARCH_READINGS })}></script>
         </form>
         {PREVIEW && <span class="preview-tag">プレビュー版</span>}
       </div>
@@ -122,18 +122,20 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
       if (form) {
         const input = form.querySelector('input')!;
         const list = form.querySelector('ul')!;
-        const { items, places }: { items: Item[]; places: { label: string; id: string; count: number; href: string }[] } = JSON.parse(form.querySelector('script')!.textContent!);
+        const { items, places, readings }: { items: Item[]; places: { label: string; id: string; count: number; href: string }[]; readings: Record<string, string> } = JSON.parse(form.querySelector('script')!.textContent!);
         // 本文の候補から、その節へ直接飛ぶための目印
         const ANCHORS: Record<string, string> = { ワンポイント解説: '#onepoint', 得意技: '#skills', 業績: '#achievements', 旅の記録: '#timeline', 進化系統: '#lineage', 探査のバトン: '#baton' };
         // 全角・半角、大文字・小文字、ひらがな・カタカナ、空白や「・」「-」の違いを無視してくらべる
         const norm = (text: string) =>
           text.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・\-‐－ー]/g, '');
+        // ひらがなの読みで入れたときは、漢字の語でもさがす（例：「かせい」→「火星」）
+        const words = (query: string) => [query, ...(query.length >= 2 ? Object.entries(readings).filter(([, kana]) => norm(kana).startsWith(query)).map(([word]) => norm(word)) : [])];
         // 入力した文字が、その機体のどこに当たったかを調べる。順位：0 名前の先頭、1 名前の途中、2 行き先、3 機関
         const find = (item: Item, query: string): { rank: number; why: string } | undefined => {
           const names = [norm(item.ja), norm(item.en)];
           if (names.some((name) => name.startsWith(query))) return { rank: 0, why: item.en };
           if (names.some((name) => name.includes(query))) return { rank: 1, why: item.en };
-          const place = item.places.find((p) => p.words.some((word) => norm(word).includes(query)));
+          const place = item.places.find((p) => p.words.some((word) => words(query).some((q) => norm(word).includes(q))));
           if (place) return { rank: 2, why: `行き先：${place.label}` };
           const agency = item.agencies.find((name) => norm(name).includes(query));
           if (agency) return { rank: 3, why: `機関：${agency}` };
@@ -159,7 +161,8 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
           for (const page of pages ?? []) {
             let count = 0;
             for (const [where, text] of page.texts) {
-              const range = locate(text, query);
+              // 「月」は日付の「7月」にも当たるので、本文ではさがさない
+              const range = words(query).filter((q) => q !== '月').map((q) => locate(text, q)).find(Boolean);
               if (!range) continue;
               const from = Math.max(0, range[0] - AROUND), to = Math.min(text.length, range[1] + AROUND * 2);
               out.push({ page, where, before: (from > 0 ? '…' : '') + text.slice(from, range[0]), hit: text.slice(range[0], range[1]), after: text.slice(range[1], to) + (to < text.length ? '…' : '') });
@@ -187,7 +190,7 @@ const fullTitle = title === '探査機ずかん' ? title : `${title}｜探査機
           const inText = query.length >= 2 ? textHits(query) : [];
           if (query.length >= 2 && !pages) loadPages();
           // 行き先（天体）のページ。名前が当たったら、機体より先に出す
-          const placeRows: HTMLElement[] = places.filter((place) => norm(place.label).includes(query) || place.id.includes(query)).map((place) => {
+          const placeRows: HTMLElement[] = places.filter((place) => words(query).some((q) => norm(place.label).includes(q)) || place.id.includes(query)).map((place) => {
             const li = document.createElement('li');
             li.setAttribute('role', 'option');
             const link = document.createElement('a');

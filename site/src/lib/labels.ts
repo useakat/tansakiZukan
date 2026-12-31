@@ -79,6 +79,30 @@ export const DESTINATION_LABELS: Record<string, string> = {
   enceladus: 'エンケラドス',
 };
 
+/** 検索で、ひらがなの読みから漢字の語を引くための表。読みの先頭2文字から当たる。 */
+export const SEARCH_READINGS: Record<string, string> = {
+  太陽: 'たいよう',
+  水星: 'すいせい',
+  金星: 'きんせい',
+  地球: 'ちきゅう',
+  月: 'つき',
+  火星: 'かせい',
+  木星: 'もくせい',
+  土星: 'どせい',
+  天王星: 'てんのうせい',
+  海王星: 'かいおうせい',
+  冥王星: 'めいおうせい',
+  小惑星: 'しょうわくせい',
+  彗星: 'すいせい',
+  衛星: 'えいせい',
+  星間空間: 'せいかんくうかん',
+  着陸: 'ちゃくりく',
+  氷: 'こおり',
+  生命: 'せいめい',
+  大気: 'たいき',
+  火山: 'かざん',
+};
+
 export const FACT_LABELS: Record<string, string> = {
   launch_date: '打ち上げ日',
   launch_vehicle: 'ロケット',
@@ -96,10 +120,11 @@ export const FACT_LABELS: Record<string, string> = {
 /**
  * 目的地から地球まで、電波が片道で届くのにかかる時間。スタッツに出す。
  * 公式ページで確認できた目的地だけ書く。
- * saturn: NASA Cassini Quick Facts「One-way speed-of-light time from Saturn to Earth during orbital tour: Varied between 67 and 85 minutes」
+ * saturn: JPL Horizons の地球から見た土星の片道の光の時間。カッシーニの周回中（2004-07-01〜2017-09-15、1日ごと）で 67.2〜91.7分。
+ *   NASA Cassini Quick Facts は「67〜85分」と書いているが、後半の遠い時期が入っていないため使わない。
  */
 export const DESTINATION_SIGNAL: Record<string, { value: string; unit: string }> = {
-  saturn: { value: '67〜85', unit: '分' },
+  saturn: { value: '67〜92', unit: '分' },
 };
 
 export function destinationLabel(id: string): string {

@@ -122,6 +122,12 @@ for (const edge of siblings) addNext(byId.get(edge.from), '同型機');
 // 同じ行き先は、どちらの機体にとっても主な目的地（行き先の先頭）である場合だけ。通りすぎただけの天体ではつながない
 const mainDest = destinationsOf(craft)[0];
 if (mainDest) for (const other of craftsVisiting(mainDest)) if (destinationsOf(other)[0] === mainDest) addNext(other, `同じ行き先：${destinationLabel(mainDest)}`);
+// 3機に満たないときは、近い仲間で埋める（行き止まりにしない）。小惑星・彗星を調べた機体、同じタイプ、同じ機関の順
+const SMALL_BODIES = new Set(['asteroid-belt', 'comet', 'ryugu', 'torifune', '1998-ky26', 'bennu', 'itokawa', 'eros', 'mathilde', 'braille']);
+const visitsSmallBody = (item: Spacecraft) => destinationsOf(item).some((dest) => SMALL_BODIES.has(dest));
+if (visitsSmallBody(craft)) for (const other of all) if (visitsSmallBody(other)) addNext(other, '小惑星・彗星を調べた機体');
+for (const type of craft.type) for (const other of all) if (other.type.includes(type)) addNext(other, `同じタイプ：${TYPE_LABELS[type] ?? type}`);
+for (const agency of craft.agencies) for (const other of all) if (other.agencies.includes(agency)) addNext(other, `同じ機関：${agency}`);
 const nextShown = nextCrafts.slice(0, 3);
 const destinationPages = new Set(destinationIds());
 // 行き先のページは、ほかの機体も載っている天体だけ出す（この機体しかいないページは行き止まりになる）

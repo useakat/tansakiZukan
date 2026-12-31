@@ -20,7 +20,7 @@ facts:
   end_date:       { value: 1994-10-13, source: s1, note: 大気への突入を指令し、交信が途絶えた日 }
   height_m:       { value: 4.6, source: s2, note: 公式の機体図で「Mapper/Orbiter」と示された部分の高さ。金星の軌道に入るための固体ロケットなどを含めた打ち上げ時の全体は6.4m }
   width_m:        { value: 10, source: s2, note: 太陽電池パネルを広げたときの、端から端までの幅 }
-  mass_kg:        { value: 3445, source: s1, note: 公式表記は「Spacecraft Mass 3,445 kilograms」。燃料や上段ロケットを含むかは書かれていない }
+  mass_kg:        { value: 3445, source: s1, note: "公式表記は「Spacecraft Mass 3,445 kilograms」。燃料や上段ロケットを含むかは書かれていない" }
 
 events:
   - { date: 1989-05-05, label: スペースシャトルの貨物室から放出, source: s1 }
