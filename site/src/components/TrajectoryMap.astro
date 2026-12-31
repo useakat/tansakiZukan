@@ -849,6 +849,19 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       sideAt = at; sideSeen = now;
       return sideHalf;
     };
+    // 最後に天体へ突入する図（vanish）の、締めの構図。最後の降下で、天体の半径の PLUNGE_FAR 倍から、図の終わりの少し手前（終わりの距離の PLUNGE_NEAR 倍）に近づくあいだに移す（距離の対数で、なめらかに）
+    const PLUNGE_FAR = 5, PLUNGE_NEAR = 1.03, PLUNGE_BACK = 0.05; // PLUNGE_BACK：視点と探査機の間隔（天体の半径の何倍か）
+    const PLUNGE_EDGE = 0.22, PLUNGE_SPOT = 0.16; // 天体のふち／探査機を、画面のまんなかから、画面の短い辺の何割下に置くか
+    let plungeFrom: number | undefined;
+    const plungeW = () => {
+      if (!data.vanish || !data.center) return 0;
+      const R = data.center.radius;
+      if (plungeFrom === undefined) { let t = last; while (t > 0 && Math.hypot(...craftPos(t)) < R * PLUNGE_FAR) t -= 1; plungeFrom = t; }
+      if (at < plungeFrom) return 0;
+      const near = Math.min(R * PLUNGE_FAR * 0.5, Math.hypot(...craftPos(last)) * PLUNGE_NEAR);
+      const x = Math.max(0, Math.min(1, Math.log((R * PLUNGE_FAR) / Math.max(1e-6, Math.hypot(...craftPos(at)))) / Math.log((R * PLUNGE_FAR) / near)));
+      return x * x * (3 - 2 * x);
+    };
     const camera = (lookAt?: number[]) => {
       if (!aimed) aimCamera(1);
       const here = craftPos(at);
@@ -881,7 +894,28 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const fwd = ride ? unit(behind.map((x, i) => -x - camUp[i] * (camEl - 0.35))) : unit(here.map((x, i) => x - behind[i] * back * 0.8 - pos[i]));
       const right = unit(cross(fwd, camUp));
       const usualCam = { pos, fwd, right, up: cross(right, fwd), near: ride ? (data.center?.radius ?? 1) * 0.002 : back * 0.05, back };
-      return usualCam;
+      // 最後に天体へ突入する図：降りていくあいだに、続けて出す動画のはじめと同じ構図へ移す（天体のふちが画面の下、その上に環、探査機はふちのすぐ上）。
+      // 視点は探査機の後ろ（PLUNGE_BACK）。天体の外向きを上にして、進む向きの水平な成分のほうを見る。図を回す・縮尺を変える操作は、この構図には効かない
+      const w = plungeW();
+      if (w <= 0 || !data.center) return usualCam;
+      const R = data.center.radius, out = unit(here), along = camF[0] * out[0] + camF[1] * out[1] + camF[2] * out[2];
+      let flat = camF.map((x, i) => x - out[i] * along);
+      if (Math.hypot(...flat) < 0.1) { const pole = [0, 0, here[2] >= 0 ? -1 : 1], d = pole[0] * out[0] + pole[1] * out[1] + pole[2] * out[2]; flat = pole.map((x, i) => x - out[i] * d); } // まっすぐ落ちるときは、赤道のほうを見る
+      const ahead = unit(flat), half = Math.tan(FOV / 2), spot = Math.atan(PLUNGE_SPOT * 2 * half), gap = R * PLUNGE_BACK;
+      // 見上げる角度（lift）を、天体のふちが画面のまんなかから PLUNGE_EDGE だけ下に来るように決める。
+      // ふちの位置は、図の描き方（天体は、中心までの奥行きで大きさを決めた円）に合わせて測る
+      const eyeAt = (a: number) => here.map((x, i) => x - (ahead[i] * Math.cos(a - spot) + out[i] * Math.sin(a - spot)) * gap);
+      const edgeAt = (a: number) => {
+        const e = eyeAt(a), f = ahead.map((x, i) => x * Math.cos(a) + out[i] * Math.sin(a)), r = unit(cross(f, out)), u = cross(r, f);
+        const deep = -(e[0] * f[0] + e[1] * f[1] + e[2] * f[2]);
+        return deep > 1e-6 ? (-(e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) + R) / deep + PLUNGE_EDGE * 2 * half : -1; // 正なら、ふちが決めた所より上にある
+      };
+      let lo = -0.7, hi = 0.7;
+      for (let n = 0; n < 24; n++) { const mid = (lo + hi) / 2; if (edgeAt(mid) > 0) lo = mid; else hi = mid; }
+      const lift = (lo + hi) / 2, eye = eyeAt(lift);
+      const mix = (a: number[], b: number[]) => a.map((x, i) => x + (b[i] - x) * w);
+      const f2 = unit(mix(fwd, ahead.map((x, i) => x * Math.cos(lift) + out[i] * Math.sin(lift)))), r2 = unit(cross(f2, unit(mix(camUp, out)))), b2 = back + (gap - back) * w;
+      return { pos: mix(pos, eye), fwd: f2, right: r2, up: cross(r2, f2), near: b2 * 0.05, back: b2 };
     };
     const MIN_VIEW = data.center ? data.center.radius * 2.2 : viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
     // 天体の、ある時点の位置。polar のときは円に沿って補う（位置の間隔が粗いため）
