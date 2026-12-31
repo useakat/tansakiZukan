@@ -183,6 +183,13 @@ image:
     license: NASA Media Usage Guidelines
     source_url: https://science.nasa.gov/resource/voyager-3d-model/
     alt: 惑星が浮かぶ星空を進むボイジャー1号を描いたドット絵のイメージ図
+  official:                     # トップ画像を押すと切り替わる公式の画像
+    file: voyager-1/main.jpg
+    credit: NASA/JPL-Caltech
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA21839
+    alt: 暗い宇宙を進むボイジャー探査機の想像図。大きなパラボラアンテナが見える
+    focus: "78% 40%"
   model:
     file: voyager-1.glb
     credit: NASA VTAD

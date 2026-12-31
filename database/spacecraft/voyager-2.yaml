@@ -182,6 +182,13 @@ image:
     source_url: https://science.nasa.gov/resource/voyager-3d-model/
     alt: 天王星と海王星が浮かぶ星空を進むボイジャー2号を描いたドット絵のイメージ図
     focus: "50% 25%"
+  official:                     # トップ画像を押すと切り替わる公式の画像
+    file: voyager-1/main.jpg
+    credit: NASA/JPL-Caltech
+    license: JPL Image Use Policy
+    source_url: https://images.nasa.gov/details/PIA21839
+    alt: 暗い宇宙を進むボイジャー探査機の想像図。大きなパラボラアンテナが見える
+    focus: "78% 40%"
   model:                        # 1号と2号は同型機なので、1号のモデルと目印を使う
     file: voyager-1.glb
     credit: NASA VTAD
