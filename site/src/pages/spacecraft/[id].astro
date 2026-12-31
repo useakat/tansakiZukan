@@ -49,7 +49,13 @@ const edges = visibleEdges(craft);
 const ancestors = edges.filter((edge) => edge.relation !== 'sibling' && edge.relation !== 'carried');
 const carriers = edges.filter((edge) => edge.relation === 'carried');
 const passengers = passengersOf(craft.id);
-const siblings = edges.filter((edge) => edge.relation === 'sibling');
+// 同型機の関係は、どちらか一方のファイルに書けば両方のページに出す（ref は書いてあるほうのファイル）
+const siblings = [
+  ...edges.filter((edge) => edge.relation === 'sibling').map((edge) => ({ ...edge, ref: { file: craft.id, from: edge.from } })),
+  ...loadAll().flatMap((other) => visibleEdges(other)
+    .filter((edge) => edge.relation === 'sibling' && edge.from === craft.id && !edges.some((own) => own.relation === 'sibling' && own.from === other.id))
+    .map((edge) => ({ ...edge, from: other.id, name: undefined, ref: { file: other.id, from: craft.id } }))),
+];
 const successors = successorsOf(craft.id);
 const pendingSuccessors = pendingSuccessorsOf(craft);
 const received = visibleScience(craft);
@@ -442,7 +448,7 @@ const media = [
                   <Tag class={`node ${edge.confirmed ? '' : 'candidate'}`} href={target ? withBase(`/spacecraft/${edge.from}/`) : undefined}>
                     <NodeThumb craft={target} />
                     <div class="node-body">
-                    {!edge.confirmed && <Candidate first at={inheritRef(craft.id, edge.from, edge.relation)} label={`同型機：${craft.name.ja} と ${nodeName(edge)}`} />}
+                    {!edge.confirmed && <Candidate first at={inheritRef(edge.ref.file, edge.ref.from, edge.relation)} label={`同型機：${craft.name.ja} と ${nodeName(edge)}`} />}
                     <div class="nm">{nodeName(edge)}</div>
                   </div>
                   </Tag>

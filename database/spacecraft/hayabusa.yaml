@@ -1,0 +1,139 @@
+id: hayabusa
+status: draft
+updated: 2026-12-31
+
+name:
+  ja: はやぶさ
+  en: Hayabusa
+  aliases: [MUSES-C, ミューゼスC]
+
+agencies: [JAXA]
+type: [sample-return, tech-demo]
+state: ended
+
+facts:
+  launch_date:    { value: 2003-05-09, source: s1, note: "13時29分（打ち上げ日時）" }
+  launch_vehicle: { id: m-v, value: M-Vロケット5号機, source: s1 }
+  launch_site:    { id: uchinoura, value: 内之浦宇宙空間観測所, source: s1, note: 打ち上げ当時の名称は鹿児島宇宙空間観測所（s3） }
+  destination:    { value: [itokawa], source: s1 }
+  arrival_date:   { value: 2005-09-12, source: s3, note: 小惑星イトカワから約20kmの位置に到着した日（周回軌道には入っていない） }
+  end_date:       { value: 2010-06-13, source: s1, note: 地球に帰還し、カプセルを落下させて運用を終えた日 }
+  width_m:        { value: 6, source: s1, note: "太陽電池パドルの端から端まで（公式表記は「約6m」。s2 は「約5.7m」）。本体は1.0m×1.1m×1.6m（どの辺が高さかは公式ページに書かれていない）" }
+  mass_kg:        { value: 510, source: s2, note: 公式表記は「510kg（含燃料）」 }
+  cospar_id:      { value: 2003-019A, source: s1 }
+
+events:
+  - { date: 2003-05-27, label: イオンエンジンを点火, source: s3 }
+  - { date: 2004-05-19, label: 地球の重力を使って加速（スイングバイ）, source: s1 }
+  - { date: 2005-07-31, label: 姿勢を制御する装置の1基が故障, source: s3 }
+  - { date: 2005-09-12, label: 小惑星イトカワに到着, source: s3, note: 約20kmの距離まで近づいた }
+  - { date: 2005-11-12, label: 小型ローバ「ミネルバ」を分離, source: s3 }
+  - { date: 2005-11-20, label: 第1回タッチダウン, source: s3 }
+  - { date: 2005-11-26, label: 第2回タッチダウン, source: s3, note: 日付は ISAS の年表の表記（s4 では11月25日） }
+  - { date: 2005-12-09, label: 燃料漏れで姿勢が乱れ、通信が途絶える, source: s3 }
+  - { date: 2006-01-23, label: 地球との交信が復活, source: s3 }
+  - { date: 2007-04-25, label: 地球へ向けた本格的な巡航を開始, source: s3 }
+  - { date: 2009-11-19, label: 2台のイオンエンジンを組み合わせて推進力を確保, source: s3, note: 11月4日に起きたイオンエンジンの異常を乗りこえた }
+  - { date: 2010-06-13, label: 地球に帰還（カプセルを回収）, source: s1, note: カプセルはオーストラリアのウーメラ砂漠に落下した }
+  - { date: 2010-11-16, label: カプセル内の微粒子がイトカワ由来と判明, source: s3 }
+
+sources:
+  s1:
+    url: https://www.isas.jaxa.jp/missions/spacecraft/past/hayabusa.html
+    title: 小惑星探査機「はやぶさ」
+    publisher: ISAS/JAXA
+    official: true
+    accessed: 2026-12-31
+  s2:
+    url: https://www.jaxa.jp/projects/sas/muses_c/index_j.html
+    title: 小惑星探査機「はやぶさ」（MUSES-C）
+    publisher: JAXA
+    official: true
+    accessed: 2026-12-31
+  s3:
+    url: https://www.isas.jaxa.jp/j/enterp/missions/hayabusa/history.shtml
+    title: 「はやぶさ」の軌跡
+    publisher: ISAS/JAXA
+    official: true
+    accessed: 2026-12-31
+  s4:
+    url: https://curation.isas.jaxa.jp/research/hayabusa/
+    title: はやぶさとイトカワ
+    publisher: ISAS/JAXA 地球外物質研究グループ
+    official: true
+    accessed: 2026-12-31
+  s5:
+    url: https://science.nasa.gov/mission/hayabusa/
+    title: Hayabusa
+    publisher: NASA
+    official: false
+    accessed: 2026-12-31
+
+copy:
+  catchcopy: 満身創痍でも、かけらは届ける。
+  summary: 小惑星イトカワの微粒子を、数々の故障を乗りこえて地球へ持ち帰った探査機。
+  skills:
+    - name: お持ち帰り
+      description: 小惑星の表面の物質を採り、カプセルに収めて地球へ届ける。
+      used: 2010年6月13日にカプセルが地球へ戻り、中からイトカワの微粒子が見つかった。
+    - name: ひとりで接近
+      description: カメラやレーザーの情報から自分の位置をつかみ、自分で判断して天体に近づく。
+      used: 2005年11月、小惑星イトカワへのタッチダウンを2回行った。
+    - name: 不死身の帰り道
+      description: 故障しても、残った機能をやりくりして飛び続ける。
+      used: 2009年11月、イオンエンジンの異常を、2台を組み合わせる運転で乗りこえた。
+  onepoint: |
+    「はやぶさ」は、小惑星のかけらを地球に持ち帰る技術を試すために、2003年に打ち上げられた探査機です。イオンエンジンで飛び、2005年9月に小惑星イトカワへ到着しました。形や表面の様子、鉱物の組成を調べたあと、11月に2回のタッチダウンを行っています。
+
+    その後は燃料漏れで姿勢が乱れ、通信も途絶えました。交信を取り戻し、帰りの予定を3年延ばして地球を目指します。
+
+    2010年6月、カプセルを地球に届けて運用を終えました。中の微粒子はイトカワのものと確認され、小惑星がどのようにできたかを探る手がかりになっています。
+  achievements:
+    - text: 世界で初めて、小惑星から物質を持ち帰った探査機としてギネス世界記録に認定された。
+      source: s3
+    - text: 小惑星の表面に着陸して、ふたたび離陸した初めての探査機となった。
+      source: s5
+    - text: イトカワの観測成果が、日本の惑星探査として初めて科学誌「サイエンス」の特集号になった。
+      source: s1
+    - text: 持ち帰った微粒子の分析で、イトカワのようなS型小惑星が、地球に落ちる隕石の一種の供給源の一つである証拠が得られた。
+      source: s4
+
+lineage:
+  inherits: []
+
+image:
+  main: null
+
+links:
+  note: []
+  articles:
+    - { url: "https://hayabusa.jaxa.jp/index.html", title: はやぶさ、地球へ！ 帰還カウントダウン, publisher: JAXA }
+    - { url: "https://www.jaxa.jp/article/special/hayabusa/yano_j.html", title: サンプル採取の成功を信じて, publisher: JAXA }
+    - { url: "https://curation.isas.jaxa.jp/research/hayabusa/", title: はやぶさとイトカワ, publisher: ISAS/JAXA }
+  books:
+    - title: はやぶさ、そうまでして君は 生みの親がはじめて明かすプロジェクト秘話
+      author: 川口淳一郎
+      url: https://ndlsearch.ndl.go.jp/books/R100000002-I000011055974
+      isbn: 9784796678919
+      verified: 2026-12-31
+    - title: 小惑星探査機はやぶさの大冒険
+      author: 山根一眞
+      url: https://ndlsearch.ndl.go.jp/books/R100000002-I000010942732
+      isbn: 9784838721030
+      verified: 2026-12-31
+  movies:
+    - title: はやぶさ HAYABUSA
+      year: 2011
+      url: https://eiga.com/movie/56399/
+      verified: 2026-12-31
+    - title: はやぶさ 遥かなる帰還
+      year: 2012
+      url: https://eiga.com/movie/55981/
+      verified: 2026-12-31
+    - title: おかえり、はやぶさ
+      year: 2012
+      url: https://eiga.com/movie/56072/
+      verified: 2026-12-31
+
+locked: []
+excluded_links: []

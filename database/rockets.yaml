@@ -11,3 +11,5 @@ titan-ivb-centaur:
   name: { ja: タイタンIVB・セントール, en: Titan IVB/Centaur }
 space-shuttle:
   name: { ja: スペースシャトル, en: Space Shuttle }
+m-v:
+  name: { ja: M-Vロケット, en: M-V }

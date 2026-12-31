@@ -161,6 +161,8 @@ figure { margin: 0; }
   .intro { display: flex; flex-direction: column; }
   .intro-lower { flex: 1 1 0; min-height: 0; }
   .intro-lower.with-size { min-height: 168px; }
+  /* 写真も大きさくらべもない機体で、スタッツの枠がつぶれて下の帯に重ならないようにする */
+  .intro-lower:not(.with-size) { flex: 1 0 auto; }
   .intro-lower:not(.with-size) .stats { height: 100%; max-height: 90px; }
 }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }

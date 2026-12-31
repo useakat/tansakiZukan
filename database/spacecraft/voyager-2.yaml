@@ -1,0 +1,261 @@
+id: voyager-2
+status: draft
+updated: 2026-12-31
+
+name:
+  ja: ボイジャー2号
+  en: Voyager 2
+  aliases: [Mariner Jupiter/Saturn B]
+
+agencies: [NASA]
+type: [flyby]
+state: active
+
+facts:
+  launch_date:    { value: 1977-08-20, source: s1, note: "14:29:44（世界時）" }
+  launch_vehicle: { id: titan-iiie-centaur, value: Titan IIIE-Centaur, source: s1 }
+  launch_site:    { id: cape-canaveral, value: ケープカナベラル 41番発射施設, source: s1 }
+  destination:    { value: [jupiter, saturn, uranus, neptune, interstellar], source: s1 }
+  arrival_date:   { value: 1979-07-09, source: s1, note: 木星に最接近した日 }
+  interstellar_date: { value: 2018-11-05, source: s2, note: 星間空間に入った日。機体の公式ページ（s1）の年表は2018年11月25日としており、食いちがう }
+  end_date:       { value: null, source: s1 }
+  height_m:       { value: 3.8, source: s8, note: 高利得アンテナの中央にある反射器の構造のてっぺんから、本体の下の三角形の脚の先まで。公式表記は「約3.8m」で、1号・2号に共通の説明 }
+  width_m:        { value: 3.7, source: s8, note: 高利得アンテナの直径。ブーム類は含まない（ブームを除いた機体は、1辺約4mの立方体に収まる） }
+  mass_kg:        { value: 721.9, source: s1, note: 公式表記は Spacecraft Mass。燃料を含むかどうかは出典に明記なし }
+  cospar_id:      { value: 1977-076A, source: s9 }
+
+events:
+  - { date: 1979-07-09, label: 木星に最接近, source: s1 }
+  - { date: 1981-08-25, label: 土星に最接近, source: s1, note: 天王星へ向かう進路になる位置を通過した }
+  - { date: 1986-01-24, label: 天王星に最接近, source: s1 }
+  - { date: 1989-08-25, label: 海王星に最接近, source: s1, note: 衛星トリトンも撮影した }
+  - { date: 2007-08-30, label: 末端衝撃波面を通過, source: s1, note: 太陽風が急に遅くなる境目を越えた }
+  - { date: 2018-11-05, label: 星間空間に入る, source: s2 }
+  - { date: 2019-07-08, label: 軌道修正用スラスターの噴射に成功, source: s1, note: 海王星の探査以来の使用で、機体の向きの制御に使う }
+  - { date: 2024-09-26, label: 電力を節約するため、プラズマ観測装置（PLS）を停止, source: s4 }
+  - { date: 2025-03-24, label: 電力を節約するため、低エネルギー荷電粒子計測装置（LECP）を停止, source: s4 }
+  - { date: 2026-08, label: 省電力化の大作業「ビッグバン」で電力の余裕を確保, source: s5, note: 一部の機器を止め、消費電力の少ない別の機器へ一斉に切り替えた }
+
+sources:
+  s1:
+    url: https://science.nasa.gov/mission/voyager/voyager-2/
+    title: Voyager 2
+    publisher: NASA
+    official: true
+    accessed: 2026-12-31
+  s2:
+    url: https://science.nasa.gov/mission/voyager/mission-overview/
+    title: "Voyager: Mission Overview"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-14
+  s3:
+    url: https://science.nasa.gov/mission/voyager/fact-sheet/
+    title: "Voyager: Fact Sheet"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s4:
+    url: https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/
+    title: Where are Voyager 1 and Voyager 2 Now?
+    publisher: NASA
+    official: true
+    accessed: 2026-12-31
+  s5:
+    url: https://science.nasa.gov/blogs/voyager/2026/08/04/nasa-engineers-help-prolong-voyager-2s-science-mission/
+    title: NASA Engineers Help Prolong Voyager 2's Science Mission
+    publisher: NASA
+    official: true
+    accessed: 2026-12-31
+  s6:
+    url: https://www.nasa.gov/history/SP-4219/Chapter11.html
+    title: "Voyager: The Grand Tour of Big Science（NASA History SP-4219 第11章）"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s7:
+    url: https://science.nasa.gov/mission/voyager/spacecraft/
+    title: "Voyager 1 and 2: Spacecraft"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s8:
+    url: https://science.nasa.gov/mission/voyager/frequently-asked-questions/
+    title: "Voyager: Frequently Asked Questions"
+    publisher: NASA
+    official: true
+    accessed: 2026-12-19
+  s9:
+    url: https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1977-076A
+    title: "NSSDCA: Voyager 2"
+    publisher: NASA NSSDCA
+    official: false
+    accessed: 2026-12-31
+
+copy:
+  catchcopy: 天王星と海王星を訪れた、ただ1機。
+  summary: 木星、土星、天王星、海王星を間近で調べ、いまは星間空間を飛ぶ探査機。
+  skills:
+    - name: 惑星はしご
+      description: 惑星の重力で進路を曲げて勢いをつけ、次の惑星へ渡っていく。
+      used: 1979年から1989年にかけて、木星、土星、天王星、海王星を順に訪れた。
+    - name: 新顔さがし
+      description: 惑星のそばを通りながら、知られていなかった衛星や環を見つけ出す。
+      used: 1986年1月の天王星の探査で、10個の衛星と2本の環を見つけた。
+    - name: 電力やりくり
+      description: 使う機器を止めたり切り替えたりして電力を浮かせ、観測を長く続ける。
+      used: 2026年、機器を一斉に切り替えて、3つの観測装置を動かし続ける余力をつくった。
+  onepoint: |
+    ボイジャー2号は、1977年8月に打ち上げられた、ボイジャー1号の双子の探査機です。もともとの目的は木星と土星の探査でした。
+
+    2つの惑星を調べたあと、重力を使って進路を変え、1986年に天王星、1989年に海王星を訪れました。この2つの惑星を訪れた探査機は、いまも2号だけです。新しい衛星や環、海王星の大きな暗い斑点、衛星トリトンから噴き出すガスなどを観測しました。
+
+    その後は太陽系の外側へ向かい、2018年11月に星間空間へ入りました。打ち上げから半世紀近くたったいまも、限られた電力をやりくりしながら観測を続けています。
+  achievements:
+    - text: 木星で14番目の衛星を見つけた。
+      source: s1
+    - text: 人工物として初めて天王星のそばを通り、10個の衛星と2本の環を見つけた。
+      source: s1
+    - text: 人工物として初めて海王星のそばを通り、新しい衛星と4本の環、大暗斑を見つけた。
+      source: s1
+    - text: 海王星の衛星トリトンで、噴き出すような活動をとらえた。
+      source: s3
+    - text: 1号に続いて、星間空間に入った（2018年11月）。
+      source: s2
+
+lineage:
+  # 同型機（ボイジャー1号）の関係は voyager-1.yaml 側に書いてあるので、ここには書かない
+  inherits:
+    - from: mariner-10
+      name: マリナー10号
+      relation: tech
+      what: マリナーの機体設計と、カメラの技術
+      note: 公式ページ（s1）は「設計は以前のマリナーにもとづく」とし、10号とは特定していない（シリーズ最後の機体として代表させた）。カメラは s7 に、マリナーで使われた方式の改良型とある。
+      source: s1
+      confirmed: false
+    - from: viking-1
+      name: バイキング1号
+      relation: tech
+      what: オービター用につくられたサブシステム
+      note: 公式の記述は「バイキング・オービター用に設計されたサブシステムで補った」。1号・2号の区別はない。
+      source: s6
+      confirmed: false
+    - from: pioneer-10
+      name: パイオニア10号
+      relation: idea
+      what: 地球外に向けたメッセージ（金属板からゴールデンレコードへ）
+      note: s8 に、レコードのカバーの地球の位置を示す図は、パイオニア10・11号の金属板で送ったものと同じとある。
+      source: s8
+      confirmed: false
+
+science:
+  follows:
+    - from: voyager-1
+      name: ボイジャー1号
+      destination: jupiter
+      topic: エウロパ
+      known_year: 1979年
+      known: 解像度の低い写真で、衛星エウロパに交差する線状の模様がたくさんあるのを見つけた。
+      known_source: s3
+      question: では、その線は、地殻が割れてできた深い裂け目なのか。
+      year: 1979年
+      answer: より近くから撮影し、線には起伏がほとんどないことを明らかにした。
+      note: s3 に、1号の低解像度の写真では深い割れ目かと考えられたが、2号の高解像度の写真で起伏がほとんどないと分かった、とある。問いの文は図鑑側でまとめた。
+      source: s3
+      confirmed: false
+  open:
+    - destination: uranus
+      topic: 氷の惑星の磁場
+      found_year: 1986〜1989年
+      found: 天王星と海王星の磁場が、どちらも自転の軸から大きく傾いていることを見つけた。
+      question: 天王星と海王星の磁場は、なぜ大きく傾いているのか。
+      background: 惑星の内部の流れに特有の性質かもしれないと考えられているが、確かめられてはいない。
+      note: s3 に「両惑星の内部の流れに特徴的なのかもしれない」と推定の形で書かれている。s3 は古い資料なので、その後の研究は未確認。
+      source: s3
+      confirmed: false
+
+image:
+  main: null
+  model:                        # 1号と2号は同型機なので、1号のモデルと目印を使う
+    file: voyager-1.glb
+    credit: NASA VTAD
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/voyager-3d-model/
+    camera: "60deg 55deg 45%"
+    parts:
+      - name: 高利得アンテナ
+        text: 直径3.7mの皿形アンテナ。地球に向けられていて、データの送信も受信もすべてここで行う。
+        position: "0.85 1.1 -0.85"
+        normal: "0 1 0"
+        source: s7
+        region:
+          - { box: [-1.95, 1.95, 0.68, 2.35, -1.95, 1.95], nodes: [tex_02_AO] }
+      - name: ゴールデンレコード
+        text: 地球外のだれかに向けたメッセージを収めた、直径約30cmの金めっきの銅の円盤。55の言語のあいさつや音楽、画像が入っている。
+        position: "0.95 0 0"
+        normal: "1 0 0"
+        source: s9
+        region:
+          - { box: [0.93, 0.96, -0.17, 0.17, -0.17, 0.17], nodes: [tex_01] }
+      - name: 機体の本体（バス）
+        text: 10の面をもつ箱形の骨組み。それぞれの面が区画になっていて、中に電子機器が収められている。
+        position: "-0.95 0 0"
+        normal: "-1 0 0"
+        source: s7
+        region:
+          - { box: [-0.97, 0.97, -0.26, 0.28, -0.97, 0.97], nodes: [tex_01] }
+      - name: 原子力電池（RTG）
+        text: プルトニウム238が出す熱を電気に変える装置。3基が1本の腕に縦につながって付いている。
+        position: "0 0.17 3.6"
+        normal: "0 1 0"
+        source: s7
+        region:
+          - { box: [-0.4, 0.4, -0.65, 0.3, 2.62, 4.55], nodes: [tex_01] }
+      - name: 磁力計のブーム
+        text: 磁場を測る装置（磁力計）のための、長さ13mの腕。
+        position: "0 2.95 4.5"
+        normal: "0 0.8 -0.6"
+        source: s8
+        region:
+          - { box: [-0.4, 0.4, 0.4, 9.1, 1.2, 12.8], nodes: [tex_01] }
+      - name: 電波とプラズマ波のアンテナ
+        text: 直角に開いて、V字形にのびる2本の長い棒。プラズマの波を調べる装置と、惑星の電波を調べる装置が共同で使う。
+        position: "2.0 -0.92 1.92"
+        normal: "0.3 0.6 0.7"
+        source: s7
+        region:
+          - { box: [0.45, 3.95, -2.1, 0.1, 1.1, 2.8], nodes: [tex_01] }
+          - { box: [-3.95, -0.45, -2.1, 0.1, 1.1, 2.8], nodes: [tex_01] }
+      - name: スキャンプラットフォーム
+        text: カメラや赤外線の観測装置などを載せた、向きを変えられる台。広い範囲を写すカメラと、望遠のカメラが1台ずつある。
+        position: "0 0.6 -3.4"
+        normal: "0 1 0"
+        source: s7
+        region:
+          - { box: [-0.45, 0.45, -0.45, 0.7, -4.3, -3.0], nodes: [tex_01] }
+          - { box: [-0.45, 0.45, 0.7, 1.15, -4.3, -3.3], nodes: [tex_01] }
+      - name: 色と明るさの基準板
+        text: 色と明るさが分かっている、平らな長方形の板（光学校正ターゲット）。スキャンプラットフォームのカメラなどをここに向けて、調整に使う。
+        position: "0 -0.65 -0.78"
+        normal: "0 0.55 -0.83"
+        source: s7
+        region:
+          - { box: [-0.38, 0.38, -0.9, -0.33, -0.99, -0.54], nodes: [tex_01] }
+
+links:
+  note:
+    - url: https://note.com/takaesu7431/n/n8a2e69941852
+      title: 天王星は目的地ではなかった――ボイジャー計画を変えた、技術者たちの静かな反逆
+      matched: auto
+  articles:
+    - { url: "https://science.nasa.gov/mission/voyager/voyager-2/", title: Voyager 2, publisher: NASA }
+  books:
+    - { title: The Interstellar Age（原題。邦題は未確認）, author: Jim Bell, url: "https://www.penguinrandomhouse.com/books/314811/the-interstellar-age-by-jim-bell/", isbn: "9781101983898", verified: 2026-12-31 }
+  movies:
+    - title: The Farthest（原題。邦題は未確認）
+      year: 2017
+      url: https://www.pbs.org/the-farthest/
+      verified: 2026-12-31
+
+locked: []
+excluded_links: []

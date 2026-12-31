@@ -7,3 +7,5 @@ cape-canaveral:
   name: { ja: ケープカナベラル, en: Cape Canaveral }
 kennedy:
   name: { ja: ケネディ宇宙センター, en: Kennedy Space Center }
+uchinoura:
+  name: { ja: 内之浦宇宙空間観測所, en: Uchinoura Space Center }
