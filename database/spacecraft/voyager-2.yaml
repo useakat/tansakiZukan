@@ -175,7 +175,13 @@ science:
       confirmed: false
 
 image:
-  main: null
+  main:
+    file: voyager-2/pixel.png
+    credit: NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用）
+    license: NASA Media Usage Guidelines
+    source_url: https://science.nasa.gov/resource/voyager-3d-model/
+    alt: 天王星と海王星が浮かぶ星空を進むボイジャー2号を描いたドット絵のイメージ図
+    focus: "50% 25%"
   model:                        # 1号と2号は同型機なので、1号のモデルと目印を使う
     file: voyager-1.glb
     credit: NASA VTAD
