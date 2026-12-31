@@ -102,7 +102,12 @@ lineage:
   inherits: []
 
 image:
-  main: null
+  main:
+    file: hayabusa/pixel.png
+    credit: 自作の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://github.com/useakat/tansakiZukan/blob/master/scripts/model_hayabusa.py
+    alt: 小惑星の上を飛ぶ探査機はやぶさを描いたドット絵のイメージ図
 
 links:
   note: []
