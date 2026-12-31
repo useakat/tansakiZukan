@@ -105,9 +105,7 @@ dl.facts dd a:hover { color: var(--type); }
 .photo-stage.show-3d img { visibility: hidden; }
 /* イメージ図と公式の画像の切り替え */
 .photo img[hidden] { display: none; }
-.photo-stage:has(.swap-picture) > img { cursor: pointer; }
-.swap-picture { position: absolute; right: 10px; top: 10px; z-index: 2; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text); background: rgba(16, 23, 48, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
-.photo-stage.show-3d .swap-picture { display: none; }
+.photo-stage:has(> img.official) > img { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* 写真の上のボタン。写真や機体の種類の色に左右されないよう、白地に濃い文字で固定する */
 .stage-actions { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .view3d, .trajectory-open { font: inherit; font-size: 0.84rem; font-weight: 700; letter-spacing: 0.02em; color: #0b1030; background: #f5f7ff; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }

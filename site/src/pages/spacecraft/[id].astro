@@ -229,12 +229,7 @@ const media = [
             {picture
               ? <img src={withBase(`/images/${picture.file}`)} alt={picture.alt} style={`object-position:${picture.focus ?? 'center'}`} />
               : <div class="photo-empty"><span>写真は準備中</span></div>}
-            {official && (
-              <>
-                <img class="official" src={withBase(`/images/${official.file}`)} alt={official.alt} loading="lazy" style={`object-position:${official.focus ?? 'center'}`} hidden />
-                <button type="button" class="swap-picture" aria-pressed="false">公式画像 ⇄</button>
-              </>
-            )}
+            {official && <img class="official" src={withBase(`/images/${official.file}`)} alt={official.alt} draggable="false" style={`object-position:${official.focus ?? 'center'}`} hidden />}
             {(model || craft.trajectory) && (
               <div class="stage-actions">
                 {craft.trajectory && <button type="button" class="trajectory-open" aria-expanded="false">旅の軌跡を見る</button>}
@@ -693,21 +688,36 @@ const media = [
 </Base>
 
 <script>
-  // トップ画像：イメージ図と公式の画像を、画像か右上のボタンを押すたびに入れ替える
+  // トップ画像：イメージ図を押している間だけ、公式の画像に入れ替える
   for (const figure of document.querySelectorAll<HTMLElement>('.photo')) {
-    const button = figure.querySelector<HTMLButtonElement>('.swap-picture');
-    if (!button) continue;
+    if (!figure.querySelector('.photo-stage > img.official')) continue;
     const images = figure.querySelectorAll<HTMLImageElement>('.photo-stage > img');
-    const swap = () => {
-      const official = button.getAttribute('aria-pressed') !== 'true';
-      button.setAttribute('aria-pressed', String(official));
-      button.textContent = official ? 'ドット絵 ⇄' : '公式画像 ⇄';
+    const caption = figure.querySelector<HTMLElement>('figcaption')!;
+    let timer = 0;
+    const show = (official: boolean) => {
+      // クレジットの行数が変わっても、下の内容が動かないようにする
+      caption.style.minHeight = official ? `${caption.offsetHeight}px` : '';
       images.forEach((img) => (img.hidden = img.classList.contains('official') !== official));
       figure.querySelector<HTMLElement>('.credit-main')!.hidden = official;
       figure.querySelector<HTMLElement>('.credit-official')!.hidden = !official;
     };
-    button.addEventListener('click', swap);
-    images.forEach((img) => img.addEventListener('click', swap));
+    const release = () => {
+      clearTimeout(timer);
+      show(false);
+    };
+    images.forEach((img) => {
+      img.draggable = false;
+      img.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        // 指の場合は少し待つ（画面を送るために触れただけで切り替わらないように）
+        timer = window.setTimeout(() => show(true), event.pointerType === 'mouse' ? 0 : 150);
+      });
+      img.addEventListener('contextmenu', (event) => event.preventDefault()); // 長押しのメニューを出さない
+    });
+    // 押した画像は入れ替わって消えるので、指を離したことは画面全体で受ける
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
   }
 
   // 進化系統と得意技は、帯の「くわしく」を押すと画面の上に重ねて出す（モーダル）
