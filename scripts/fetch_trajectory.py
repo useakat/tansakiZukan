@@ -7,6 +7,7 @@
     python3 scripts/fetch_trajectory.py <機体ID> --cruise-only   # 立体の図にする第1幕（cruise）だけ取り直す（approach があれば、それも）
     python3 scripts/fetch_trajectory.py <機体ID> --approach-only # 到着の場面に出す衛星（cruise.approach）だけ取り直す
     python3 scripts/fetch_trajectory.py <機体ID> --moons-only    # フライバイの場面に出す衛星（cruise.moons）だけ取り直す
+    python3 scripts/fetch_trajectory.py <機体ID> --tail-only     # 第2幕の終わりの細かい位置（around.end_fine）だけ足し直す
 
 機体の yaml の `trajectory` を読む:
     trajectory:
@@ -95,9 +96,10 @@ def query(command: str, kind: str, start: str, stop: str, step: str,
     global LAST_TEXT
     params = {
         "format": "text", "COMMAND": f"'{command}'", "EPHEM_TYPE": f"'{kind}'", "CENTER": f"'{center}'",
-        "REF_PLANE": f"'{plane}'", "START_TIME": f"'{start}'", "STOP_TIME": f"'{stop}'", "STEP_SIZE": f"'{step}'",
+        "REF_PLANE": f"'{plane.split()[0]}'", "START_TIME": f"'{start}'", "STOP_TIME": f"'{stop}'", "STEP_SIZE": f"'{step}'",
         "VEC_TABLE": "'1'", "OUT_UNITS": f"'{units}'", "CSV_FORMAT": "'YES'",
     }
+    # REF_PLANE：BODY EQUATOR は BODY と書く（Horizons が、空白の入った値を受け付けなくなったため）
     args = ["curl", "--silent", "--max-time", "300", "--get", API]
     for key, value in params.items():
         args += ["--data-urlencode", f"{key}={value}"]
@@ -337,6 +339,39 @@ def around(craft_id: str, horizons_id: str, conf: dict, suffix: str = "around") 
     print(f"OK  {path.relative_to(ROOT)}（取得 {len(rows)}点 → 間引いて {len(craft)}点、衛星 {len(bodies)}個、{path.stat().st_size // 1024}KB）")
 
 
+def tail(craft_id: str, horizons_id: str, conf: dict) -> None:
+    """第2幕の終わりを細かく足す：around.end_time から around.end_fine.time までの探査機の位置を、end_fine.step_minutes おき（省くと1分）に取り、
+    いまある <id>-around.json の終わりに足す（時刻は、通し番号の小数）。天体へ突入して終わる図で、突入の直前まで見せるため。
+    時刻は Horizons の時刻系（TDB）で、ほかの位置と同じ。"""
+    import math
+    from datetime import datetime
+    setup = conf["end_fine"]
+    minutes, fine = int(conf.get("step_minutes", 10)), int(setup.get("step_minutes", 1))
+    path = ROOT / "site" / "src" / "trajectories" / f"{craft_id}-around.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    day0 = datetime.fromisoformat(f"{conf['start'].isoformat()} {conf.get('start_time', '00:00')}")
+    first = datetime.fromisoformat(f"{conf['end'].isoformat()} {conf.get('end_time', '00:00')}")
+    final = datetime.fromisoformat(f"{conf['end'].isoformat()} {setup['time']}")
+    base = (first - day0).total_seconds() / 60 / minutes
+    if final <= first or base != int(base):
+        sys.exit("end_fine.time は around.end_time より後の時刻であること")
+    craft = [row for row in data["craft"] if row[0] <= base]  # 前に足した分は、いちど外す
+    if craft[-1][0] != int(base):
+        sys.exit(f"{path.name} の終わり（{craft[-1][0]}）が around.end_time（{int(base)}）と合わない")
+    kw = {"center": f"500@{BODIES[conf['center']][0]}", "plane": "BODY EQUATOR", "units": "KM-S"}
+    part = query(horizons_id, "VECTORS", first.strftime("%Y-%m-%d %H:%M"), final.strftime("%Y-%m-%d %H:%M"), f"{fine} m", **kw)
+    rows = [[round(float(c[n]) / 1000, 3) for n in (2, 3, 4)] for c in part]
+    gap = max(abs(a - b) for a, b in zip(rows[0], craft[-1][1:4]))
+    if gap > 0.11:
+        sys.exit(f"細かい位置のはじめが、いまの終わりの位置と合わない（差 {gap * 1000:.0f}km）")
+    craft[-1] = [craft[-1][0], *rows[0]]
+    craft += [[round(base + k * fine / minutes, 4), *row] for k, row in enumerate(rows) if k]
+    data["craft"] = craft
+    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    r = math.hypot(*rows[-1])
+    print(f"OK  {path.relative_to(ROOT)}（終わりに {len(rows) - 1}点を足した。最後は中心から {r * 1000:.0f}km、{path.stat().st_size // 1024}KB）")
+
+
 def moons(craft_id: str, groups: list) -> None:
     """フライバイの場面に出す、惑星の衛星：惑星を中心とした黄道面の x, y, z（1000km 単位）を、フライバイの日の前後 days 日ぶん取る。"""
     import math
@@ -380,7 +415,7 @@ def moons(craft_id: str, groups: list) -> None:
 
 
 def main() -> int:
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only", "--approach-only", "--moons-only")):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--around-only", "--cruise-only", "--approach-only", "--moons-only", "--tail-only")):
         print(__doc__)
         return 2
     craft_id = sys.argv[1]
@@ -412,6 +447,11 @@ def main() -> int:
             sys.exit(f"{craft_id}.yaml に trajectory.cruise.moons がない")
         moons(craft_id, conf["cruise"]["moons"])
         return 0
+    if len(sys.argv) == 3 and sys.argv[2] == "--tail-only":
+        if not (conf.get("around") or {}).get("end_fine"):
+            sys.exit(f"{craft_id}.yaml に trajectory.around.end_fine がない")
+        tail(craft_id, str(conf["horizons_id"]), conf["around"])
+        return 0
     if len(sys.argv) == 3 and sys.argv[2] == "--approach-only":
         if not (conf.get("cruise") or {}).get("approach"):
             sys.exit(f"{craft_id}.yaml に trajectory.cruise.approach がない")
@@ -430,6 +470,8 @@ def main() -> int:
         if not conf.get("around"):
             sys.exit(f"{craft_id}.yaml に trajectory.around がない")
         around(craft_id, str(conf["horizons_id"]), conf["around"])
+        if conf["around"].get("end_fine"):
+            tail(craft_id, str(conf["horizons_id"]), conf["around"])
         return 0
     start, end, step = conf["start"], conf["end"], int(conf.get("step_days", 4))
     if not isinstance(start, date) or not isinstance(end, date) or end <= start:
@@ -472,6 +514,8 @@ def main() -> int:
             moons(craft_id, conf["cruise"]["moons"])
     if conf.get("around"):
         around(craft_id, str(conf["horizons_id"]), conf["around"])
+        if conf["around"].get("end_fine"):
+            tail(craft_id, str(conf["horizons_id"]), conf["around"])
     return 0
 
 

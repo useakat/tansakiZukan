@@ -850,8 +850,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       return sideHalf;
     };
     // 最後に天体へ突入する図（vanish）の、締めの構図。最後の降下で、天体の半径の PLUNGE_FAR 倍から、図の終わりの少し手前（終わりの距離の PLUNGE_NEAR 倍）に近づくあいだに移す（距離の対数で、なめらかに）
-    const PLUNGE_FAR = 5, PLUNGE_NEAR = 1.03, PLUNGE_BACK = 0.05; // PLUNGE_BACK：視点と探査機の間隔（天体の半径の何倍か）
-    const PLUNGE_EDGE = 0.22, PLUNGE_SPOT = 0.16; // 天体のふち／探査機を、画面のまんなかから、画面の短い辺の何割下に置くか
+    const PLUNGE_FAR = 5, PLUNGE_NEAR = 1.03, PLUNGE_BACK = 0.7; // PLUNGE_BACK：視点と探査機の間隔（天体の半径の何倍か）
+    const PLUNGE_EDGE = 0.22; // 天体のふちを、画面のまんなかから、画面の短い辺の何割下に置くか
     let plungeFrom: number | undefined;
     const plungeW = () => {
       if (!data.vanish || !data.center) return 0;
@@ -895,26 +895,20 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const right = unit(cross(fwd, camUp));
       const usualCam = { pos, fwd, right, up: cross(right, fwd), near: ride ? (data.center?.radius ?? 1) * 0.002 : back * 0.05, back };
       // 最後に天体へ突入する図：降りていくあいだに、続けて出す動画のはじめと同じ構図へ移す（天体のふちが画面の下、その上に環、探査機はふちのすぐ上）。
-      // 視点は探査機の後ろ（PLUNGE_BACK）。天体の外向きを上にして、進む向きの水平な成分のほうを見る。図を回す・縮尺を変える操作は、この構図には効かない
+      // 視点は、探査機の来た側へ大きく離れた高い所（PLUNGE_BACK）。そこから探査機のほうを見ると、手前に天体のふち、その向こうに環が見える。図を回す・縮尺を変える操作は、この構図には効かない
       const w = plungeW();
       if (w <= 0 || !data.center) return usualCam;
       const R = data.center.radius, out = unit(here), along = camF[0] * out[0] + camF[1] * out[1] + camF[2] * out[2];
       let flat = camF.map((x, i) => x - out[i] * along);
       if (Math.hypot(...flat) < 0.1) { const pole = [0, 0, here[2] >= 0 ? -1 : 1], d = pole[0] * out[0] + pole[1] * out[1] + pole[2] * out[2]; flat = pole.map((x, i) => x - out[i] * d); } // まっすぐ落ちるときは、赤道のほうを見る
-      const ahead = unit(flat), half = Math.tan(FOV / 2), spot = Math.atan(PLUNGE_SPOT * 2 * half), gap = R * PLUNGE_BACK;
-      // 見上げる角度（lift）を、天体のふちが画面のまんなかから PLUNGE_EDGE だけ下に来るように決める。
-      // ふちの位置は、図の描き方（天体は、中心までの奥行きで大きさを決めた円）に合わせて測る
-      const eyeAt = (a: number) => here.map((x, i) => x - (ahead[i] * Math.cos(a - spot) + out[i] * Math.sin(a - spot)) * gap);
-      const edgeAt = (a: number) => {
-        const e = eyeAt(a), f = ahead.map((x, i) => x * Math.cos(a) + out[i] * Math.sin(a)), r = unit(cross(f, out)), u = cross(r, f);
-        const deep = -(e[0] * f[0] + e[1] * f[1] + e[2] * f[2]);
-        return deep > 1e-6 ? (-(e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) + R) / deep + PLUNGE_EDGE * 2 * half : -1; // 正なら、ふちが決めた所より上にある
-      };
-      let lo = -0.7, hi = 0.7;
-      for (let n = 0; n < 24; n++) { const mid = (lo + hi) / 2; if (edgeAt(mid) > 0) lo = mid; else hi = mid; }
-      const lift = (lo + hi) / 2, eye = eyeAt(lift);
+      const ahead = unit(flat), half = Math.tan(FOV / 2), gap = R * PLUNGE_BACK;
+      // 視点は、探査機の後ろ（来た側）へ、水平に gap だけ離れた所。そこからは、探査機は天体のふちのすぐ上に見える
+      // （遠くから見るので、大気のすぐ上にいる探査機とふちとの間は、角度で1〜2度）
+      const eye = here.map((x, i) => x - ahead[i] * gap), top = unit(eye), toCraft = unit(here.map((x, i) => x - eye[i])), down = toCraft[0] * top[0] + toCraft[1] * top[1] + toCraft[2] * top[2];
+      const level = unit(toCraft.map((x, i) => x - top[i] * down)); // 視点から探査機のほうへの、水平な向き
+      const lift = Math.atan(PLUNGE_EDGE * 2 * half) - Math.acos(Math.min(1, R / Math.hypot(...eye))); // 天体のふちが、画面のまんなかから PLUNGE_EDGE だけ下に来る向き
       const mix = (a: number[], b: number[]) => a.map((x, i) => x + (b[i] - x) * w);
-      const f2 = unit(mix(fwd, ahead.map((x, i) => x * Math.cos(lift) + out[i] * Math.sin(lift)))), r2 = unit(cross(f2, unit(mix(camUp, out)))), b2 = back + (gap - back) * w;
+      const f2 = unit(mix(fwd, level.map((x, i) => x * Math.cos(lift) + top[i] * Math.sin(lift)))), r2 = unit(cross(f2, unit(mix(camUp, top)))), b2 = back + (gap - back) * w;
       return { pos: mix(pos, eye), fwd: f2, right: r2, up: cross(r2, f2), near: b2 * 0.05, back: b2 };
     };
     const MIN_VIEW = data.center ? data.center.radius * 2.2 : viewFloor * 0.32, MAX_VIEW = Math.max(viewFloor * 1.6, Math.max(...far) * 2);
@@ -1150,8 +1144,29 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const origin = px([0, 0, 0]); // 中心の天体の、図の上の位置
       if (cam) scale = focal / origin[2]; // 立体では、中心の天体の位置での大きさ
       // 立体の図で、中心の天体の円の半径（図の上）と、ある点がその後ろに隠れているか
-      const centerR = cam && data.center && !origin[3] ? Math.max(3 * ratio, data.center.radius * scale) : 0;
-      const behindBall = (q: number[]) => centerR > 0 && q[2] > origin[2] && Math.hypot(q[0] - origin[0], q[1] - origin[1]) < centerR;
+      // 中心の天体の輪郭（立体の図）。球の輪郭は、まっすぐ見たときは円、斜めに見ると だ円、すぐそばでは双曲線になる。
+      // 図では円で描くので、遠いうち（輪郭がだ円に収まるうち）は だ円の中心と短い半径の円、すぐそばでは、輪郭のうち画面のまんなかにいちばん近い点で、位置も丸みも合う円にする
+      // （その点での丸みの半径は、どの形でも focal × tan(見かけの半径)）。あいだは、なめらかに移す。
+      // sin：見かけの半径の sin（半径 ÷ 距離）。模様と影を、見えている範囲（球の手前の一部）に合わせるのに使う
+      const ballAt = (() => {
+        if (!cam || !data.center) return undefined;
+        const R = data.center.radius, v = cam.pos.map((x) => -x), d = Math.hypot(...v);
+        if (d <= R * 1.0005) return undefined;
+        const X = dot(v, cam.right), Y = dot(v, cam.up), a = Math.asin(R / d), th = Math.acos(Math.max(-1, Math.min(1, dot(v, cam.fwd) / d)));
+        if (th - a > 1.5) return undefined; // まるごと視点の後ろ
+        const t1 = Math.tan(th - a), rV = focal * Math.tan(a), cV = focal * t1 + rV;
+        let c = cV, r = rV;
+        if (th + a < 1.4) {
+          const x = Math.max(0, Math.min(1, (th + a - 1.0) / 0.4)), k = x * x * (3 - 2 * x);
+          const cE = (focal * (t1 + Math.tan(th + a))) / 2, rE = (focal * Math.sin(a)) / Math.sqrt(Math.cos(th + a) * Math.cos(th - a));
+          c = cE + (cV - cE) * k; r = rE + (rV - rE) * k;
+        }
+        const s = Math.hypot(X, Y), ex = s > 1e-9 ? X / s : 1, ey = s > 1e-9 ? -Y / s : 0;
+        return { x: cx + c * ex, y: cy + c * ey, r: Math.max(3 * ratio, r), sin: R / d };
+      })();
+      const ball = ballAt ? [ballAt.x, ballAt.y] : origin; // 中心の天体の円の中心（図の上）
+      const centerR = ballAt ? ballAt.r : 0;
+      const behindBall = (q: number[]) => centerR > 0 && q[2] > origin[2] && Math.hypot(q[0] - ball[0], q[1] - ball[1]) < centerR;
       const az = cam ? Math.atan2(cam.pos[1], cam.pos[0]) : 0; // 視点が、中心の天体から見てどの向きにあるか
       // 探査機の道すじを、時刻 from から to まで描く。side：0 すべて、1 中心の天体より奥だけ、-1 手前だけ
       let side = 0;
@@ -1247,7 +1262,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // （はじめに全部を描き、その上に中心の天体を描くので、手前を横切る分まで天体に隠れてしまうため）
       const orbits = (front: boolean) => {
       ctx.save();
-      if (front) { ctx.beginPath(); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip(); }
+      if (front) { ctx.beginPath(); ctx.arc(ball[0], ball[1], centerR, 0, Math.PI * 2); ctx.clip(); }
       ctx.lineWidth = 1 * ratio;
       ctx.setLineDash([3 * ratio, 4 * ratio]);
       for (const planet of data.planets) {
@@ -1348,7 +1363,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           const inAir = probe.entry !== undefined && at >= probe.entry;
           for (const far of inAir ? [] : centerR > 0 ? [true, false] : [false]) {
             ctx.save();
-            if (far) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd'); }
+            if (far) { ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(ball[0], ball[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd'); }
             ctx.beginPath();
             let pen = false, was: number[] | undefined, last3: number[] | undefined, lastHid = false;
             const put = (q: number[]) => {
@@ -1413,7 +1428,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const turn = 2 * Math.PI * (((hours - (skin === 'earth' ? 12 : 0)) / period) % 1);
         return s.map((v, n) => v * Math.cos(turn) + e[n] * Math.sin(turn));
       };
-      const wrap = (tex: { w: number; h: number; data: Uint8ClampedArray }, x: number, y: number, r: number, where: number[], xb: number[], zb = [0, 0, 1]) => {
+      // near：球の見かけの半径の sin（半径 ÷ 距離）。すぐそばでは、球の手前の一部しか見えないので、円の中にその範囲だけを貼る（省くと、遠くから見た半球）
+      const wrap = (tex: { w: number; h: number; data: Uint8ClampedArray }, x: number, y: number, r: number, where: number[], xb: number[], zb = [0, 0, 1], near = 0) => {
+        const close = near > 0.15 && near < 1, tanA = close ? near / Math.sqrt(1 - near * near) : 0;
         const yb = cross(zb, xb);
         const vf = cam ? unit([where[0] - cam.pos[0], where[1] - cam.pos[1], where[2] - cam.pos[2]]) : [0, 0, -1]; // 視点から球へ
         const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
@@ -1422,14 +1439,22 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const m = [xb, yb, zb].map((axis) => [d3(axis, vr), d3(axis, vu), -d3(axis, vf)]);
         const n = Math.max(24, Math.min(GLOBE_MAX, Math.ceil(r * 2)));
         if (globe.width !== n) { globe.width = n; globe.height = n; }
-        const img = globeCtx.createImageData(n, n), out = img.data, src = tex.data, tw = tex.w, th = tex.h;
+        const img = globeCtx.createImageData(n, n), out = img.data, src = tex.data, tw = tex.w, th = tex.h, edgeMax = (1 + 4 / n) ** 2;
         for (let j = 0; j < n; j++) {
-          const v = 1 - ((j + 0.5) / n) * 2;
+          const v0 = 1 - ((j + 0.5) / n) * 2;
           for (let i = 0; i < n; i++) {
-            const u = ((i + 0.5) / n) * 2 - 1, d = u * u + v * v;
-            if (d > 1) continue;
-            const s2 = Math.sqrt(1 - d);
-            const bx = m[0][0] * u + m[0][1] * v + m[0][2] * s2, by = m[1][0] * u + m[1][1] * v + m[1][2] * s2, bz = m[2][0] * u + m[2][1] * v + m[2][2] * s2;
+            let u = ((i + 0.5) / n) * 2 - 1, d = u * u + v0 * v0, v = v0;
+            if (d > 1) { // ふちのすぐ外は、ふちの色で埋める（大きく引きのばしたとき、ふちが階段にならないように）
+              if (d > edgeMax) continue;
+              const k = 0.9999 / Math.sqrt(d); u *= k; v *= k; d = u * u + v * v;
+            }
+            let s2 = Math.sqrt(1 - d), uu = u, vv = v;
+            if (close) {
+              // 円のまんなかからの割合 → 視線が球のまんなかの向きからそれる角度 → 球の上の、手前の点から測った角度
+              const rho = Math.sqrt(d), beta = Math.atan(rho * tanA), psi = Math.asin(Math.min(1, Math.sin(beta) / near)) - beta, k = rho > 1e-6 ? Math.sin(psi) / rho : 0;
+              uu = u * k; vv = v * k; s2 = Math.cos(psi);
+            }
+            const bx = m[0][0] * uu + m[0][1] * vv + m[0][2] * s2, by = m[1][0] * uu + m[1][1] * vv + m[1][2] * s2, bz = m[2][0] * uu + m[2][1] * vv + m[2][2] * s2;
             let lon = Math.atan2(by, bx) / (Math.PI * 2); if (lon < 0) lon += 1; // 東まわりの経度（0〜1）。地図は左端が経度0度
             const tx = Math.min(tw - 1, Math.floor(lon * tw)), ty = Math.min(th - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, bz))) / Math.PI) * th));
             const o = (j * n + i) * 4, q = (ty * tw + tx) * 4;
@@ -1448,7 +1473,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       // 太陽を中心にした図では、太陽は図のまんなかにあるので、天体ごとに「天体から太陽への向き」を使う
       const sunOf = (where: number[]) => (data.center?.star ? (Math.hypot(where[0], where[1], where[2] ?? 0) > 0 ? unit([-where[0], -where[1], -(where[2] ?? 0)]) : undefined) : sunAt(at));
       const lightDir = cam ? (data.center?.star ? [1, 0, 0] : sunAt(at)) : undefined; // 太陽を中心にした図では、あるかどうかの印（向きは sunOf で天体ごとに求める）
-      const shadeBall = (x: number, y: number, r: number, where: number[], soft: number) => {
+      const shadeBall = (x: number, y: number, r: number, where: number[], soft: number, near = 0) => {
         const lightDir = cam ? sunOf(where) : undefined;
         if (!cam || !lightDir) {
           const shade = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
@@ -1466,30 +1491,33 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         limb.addColorStop(0, 'rgba(0,0,0,0)'); limb.addColorStop(1, 'rgba(10, 8, 16, 0.4)');
         ctx.fillStyle = limb; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
         // 夜の側：太陽と反対の半分に、昼と夜の境（だ円）までを足すか引くかした形。境は、少しずつずらして重ねてぼかす
+        // すぐそば（near）では、球の手前の一部しか見えない。半球ぶんの形を大きく描いて、見えている円で切り取る
+        const whole = near > 0.15 && near < 1 ? r / Math.max(0.05, Math.sqrt(1 - near * near)) : r;
+        if (whole > r) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip(); }
         for (let n = 0; n < 36; n++) { // 36段（段が少ないと、模様のない球ではしまに見える）。重ねた濃さは 9段×0.17 のときと同じ
           const shift = (n / 35 - 0.5) * 0.3, alpha = 0.0455;
           const edge = Math.max(-1, Math.min(1, sz + shift));
           ctx.beginPath();
-          ctx.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5, false);
-          ctx.ellipse(0, 0, Math.max(0.001, r * Math.abs(edge)), r, 0, -Math.PI / 2, Math.PI / 2, edge > 0);
+          ctx.arc(0, 0, whole, Math.PI / 2, Math.PI * 1.5, false);
+          ctx.ellipse(0, 0, Math.max(0.001, whole * Math.abs(edge)), whole, 0, -Math.PI / 2, Math.PI / 2, edge > 0);
           ctx.closePath();
           ctx.fillStyle = `rgba(4, 5, 14, ${alpha})`; ctx.fill();
         }
         ctx.restore();
       };
       const body = () => {
-        if (!data.center || origin[3]) return;
-        const [bx, by] = origin, r = Math.max(3 * ratio, data.center.radius * scale);
+        if (!data.center || (cam && !ballAt)) return;
+        const [bx, by] = ball, r = ballAt ? ballAt.r : Math.max(3 * ratio, data.center.radius * scale);
         const tex = data.center.skin ? textures.get(data.center.skin) : undefined;
         if (tex && r > 6 * ratio) {
           // 地図を貼り、立体の図では光と影を重ねる
-          wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0]);
-          if (mode3d) shadeBall(bx, by, r, [0, 0, 0], 0.28);
+          wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0], [0, 0, 1], ballAt?.sin);
+          if (mode3d) shadeBall(bx, by, r, [0, 0, 0], 0.28, ballAt?.sin);
           return;
         }
         if (data.center.star) {
           // 太陽：自分で光る球（近くでは実際の大きさ、遠くでは小さな光る点）
-          const sr = Math.max(5 * ratio, data.center.radius * scale);
+          const sr = Math.max(5 * ratio, r);
           ctx.save();
           ctx.fillStyle = '#ffd866'; ctx.shadowColor = '#ffd866'; ctx.shadowBlur = Math.max(14 * ratio, sr * 0.5);
           ctx.beginPath(); ctx.arc(bx, by, sr, 0, Math.PI * 2); ctx.fill();
@@ -1612,16 +1640,16 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         for (const item of dots) {
           if (!item.dot || item.at[3]) continue;
           const [x, y, depth] = item.at;
-          if ((behindCenter(item) && Math.hypot(x - origin[0], y - origin[1]) < centerR) || dots.some((other) => other !== item && other.dot && !other.at[3] && other.at[2] < depth && ballOf(other) > dotR && Math.hypot(x - other.at[0], y - other.at[1]) < ballOf(other))) covered.add(item.planet.name);
+          if ((behindCenter(item) && Math.hypot(x - ball[0], y - ball[1]) < centerR) || dots.some((other) => other !== item && other.dot && !other.at[3] && other.at[2] < depth && ballOf(other) > dotR && Math.hypot(x - other.at[0], y - other.at[1]) < ballOf(other))) covered.add(item.planet.name);
         }
       }
       for (const item of dots) {
         const { planet, dot, at: [x, y, depth, hidden] } = item;
         if (!dot) continue;
-        const clipped = !hidden && behindCenter(item) && Math.hypot(x - origin[0], y - origin[1]) < centerR + ballOf(item) + 2 * ratio;
+        const clipped = !hidden && behindCenter(item) && Math.hypot(x - ball[0], y - ball[1]) < centerR + ballOf(item) + 2 * ratio;
         if (clipped) {
-          if (covered.has(planet.name) && Math.hypot(x - origin[0], y - origin[1]) + ballOf(item) < centerR) continue; // まるごと隠れている
-          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(origin[0], origin[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd');
+          if (covered.has(planet.name) && Math.hypot(x - ball[0], y - ball[1]) + ballOf(item) < centerR) continue; // まるごと隠れている
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(ball[0], ball[1], centerR, 0, Math.PI * 2); ctx.clip('evenodd');
         }
         // 半径の分かる衛星は、近くでは大きさのある球で描く（遠くでは点）
         const size = (planet.radius ?? 0) * (cam ? focal / depth : scale);
@@ -1797,7 +1825,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         if (spray > 0 && !southFar) plume();
         if (clipped) ctx.restore();
       }
-      if (data.center && !origin[3]) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [origin[0] + Math.max(0, data.center.radius * scale - 4 * ratio), origin[1], 0, 0] });
+      if (data.center && (cam ? Boolean(ballAt) : !origin[3])) dots.push({ planet: { name: data.center.name, color: data.center.color, orbit: [] }, dot: true, at: [ball[0] + Math.max(0, (ballAt ? ballAt.r : data.center.radius * scale) - 4 * ratio), ball[1], 0, 0] });
       const far = (p: number[]) => Math.hypot(p[0] - cx, p[1] - cy);
       for (const { planet, at: [x, y, depth, hidden] } of [...dots, ...moonNames].sort((a, b) => far(b.at) - far(a.at))) {
         if (hidden || !showNames || pip || covered.has(planet.name)) continue;

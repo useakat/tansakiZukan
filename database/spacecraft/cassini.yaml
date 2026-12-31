@@ -80,6 +80,9 @@ trajectory:
     end: 2017-09-15
     end_time: "10:00"
     step_minutes: 10
+    # 終わり（大気への突入）の直前まで、1分おきの位置を足す。時刻は Horizons の時刻系（TDB。世界時より約69秒進んでいる）で、世界時の 10:31:51 ごろ。
+    # Horizons のカッシーニの説明にある当日の予定：10:31 UTC 大気への突入が始まる、10:32 UTC アンテナが地球からそれて通信が途切れる（そのあとの位置は予測）
+    end_fine: { time: "10:33", step_minutes: 1 }
     bodies:
       - { id: titan, horizons: "606", name: タイタン }
       - { id: enceladus, horizons: "602", name: エンケラドス }
