@@ -40,6 +40,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 
 | ファイル | 元画像 | 撮影日 | クレジット |
 |---|---|---|---|
+| pia07782.jpg | [PIA07782 Cassini’s Best Maps of Jupiter (Cylindrical Map)](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map)（第1幕の木星フライバイ。出すのは撮影した1枚ではなく、できあがった地図） | 2000-12-11（〜12日） | NASA/JPL/Space Science Institute |
 | pia02879.jpg | [PIA02879 A New Year for Jupiter and Io](https://science.nasa.gov/photojournal/a-new-year-for-jupiter-and-io)（第1幕の木星フライバイ） | 2001-01-01 | NASA/JPL/University of Arizona |
 | pia06139.jpg | [PIA06139 Titan in False Color](https://science.nasa.gov/photojournal/titan-in-false-color/) | 2004-10-26 | NASA/JPL/Space Science Institute |
 | pia07758.jpg | [PIA07758 Fountains of Enceladus](https://science.nasa.gov/photojournal/fountains-of-enceladus/) | 2005-11-27 | NASA/JPL/Space Science Institute |

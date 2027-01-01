@@ -75,6 +75,7 @@ trajectory:
     # 写ったイオの大きさ（画面の横幅の約6%）と撮影時の距離から、視野 0.35° の狭角カメラと判断した
     camera: { name: 望遠カメラ, fov_deg: 0.35, source: s11 }
     photos:
+      - { id: PIA07782, date: 2000-12-11, target: jupiter, camera: narrow, file: cassini/photos/pia07782.jpg, caption: 木星の地図づくりの撮影。この日から翌日にかけて撮った画像をつなぎ合わせた地図, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map" }
       - { id: PIA02879, date: 2001-01-01, near: jupiter, time: "10:00", target: jupiter, camera: narrow, file: cassini/photos/pia02879.jpg, caption: 木星の雲の前に浮かぶ衛星イオ。最接近の2日後の撮影, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/photojournal/a-new-year-for-jupiter-and-io" }
     flybys:
       - { body: venus, name: 1回目, date: 1998-04-26 }
