@@ -68,6 +68,9 @@ trajectory:
       - { center: jupiter, date: 2000-12-30, days: 60, bodies: [ { id: io, horizons: "501", name: イオ }, { id: europa, horizons: "502", name: エウロパ }, { id: ganymede, horizons: "503", name: ガニメデ }, { id: callisto, horizons: "504", name: カリスト } ] }
     # 冥王星は、冥王星系の重心（Horizons の 9）の位置。1周（約248年）ぶんの軌道を取れるのが重心だけのため。図の縮尺では、冥王星そのものとの差は見えない
     bodies: [mercury, venus, earth, mars, jupiter, saturn, uranus, neptune, { id: pluto, horizons: "9", name: 冥王星 }]
+    # 木星には、フライバイ中のカッシーニの画像から作られた地図（PIA07782）を貼る。出典と加工は docs/sources.md
+    maps:
+      jupiter: { file: images/bodies/jupiter_cassini.jpg, credit: NASA/JPL/Space Science Institute, source: "https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map" }
     # 写真を撮る演出で切り替える望遠カメラ。PIA02879 の公式ページには撮像装置（ISS）とだけあるが、
     # 写ったイオの大きさ（画面の横幅の約6%）と撮影時の距離から、視野 0.35° の狭角カメラと判断した
     camera: { name: 望遠カメラ, fov_deg: 0.35, source: s11 }

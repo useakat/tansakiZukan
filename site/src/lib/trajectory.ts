@@ -87,7 +87,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
   const points: number[][] = data.craft;
   const lastT = points[points.length - 1][0];
   const launch = craft.facts.launch_date?.value;
-  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? NAMES[body.id] ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: MOON_MAPS[body.id] && { ...MOON_MAPS[body.id], name: body.name ?? NAMES[body.id] ?? destinationLabel(body.id) }, radius: body.radius, shape: MOON_SHAPES[body.id], path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
+  const bodies = data.bodies.map((body: any) => ({ name: body.name ?? NAMES[body.id] ?? destinationLabel(body.id), color: MOON_COLORS[body.id] ?? COLORS[body.id] ?? '#cfd3e6', skin: body.id, map: (conf.maps?.[body.id] ?? MOON_MAPS[body.id]) && { ...(conf.maps?.[body.id] ?? MOON_MAPS[body.id]), name: body.name ?? NAMES[body.id] ?? destinationLabel(body.id) }, radius: body.radius, shape: MOON_SHAPES[body.id], path: body.path, every: body.every, fine: body.fine, polar: true, orbit: body.orbit, quiet: (conf.bodies ?? []).some((item: any) => item.id === body.id && item.quiet) || undefined }));
   const perDayOf = Math.round(1 / stepDays);
   // 衛星の、ある時点の位置（円に沿って補う）
   const bodyAt = (body: any, t: number) => {

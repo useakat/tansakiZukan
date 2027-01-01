@@ -79,6 +79,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | `europa.jpg` | NASA のエウロパの3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/europa-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。経度の基準を90度ずらして、左端を経度0度にそろえた（イオのロキ、ガニメデのガリレオ地域、カリストのヴァルハラの位置で確認。エウロパは同じ作りのモデルとして同じだけずらした）。NASA Media Usage Guidelines。2027-01-01 取得 |
 | `ganymede.jpg` | NASA のガニメデの3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/ganymede-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。経度の基準を90度ずらして、左端を経度0度にそろえた（イオのロキ、ガニメデのガリレオ地域、カリストのヴァルハラの位置で確認。エウロパは同じ作りのモデルとして同じだけずらした）。NASA Media Usage Guidelines。2027-01-01 取得 |
 | `callisto.jpg` | NASA のカリストの3Dモデル（glTF）に付いている表面の画像 https://science.nasa.gov/resource/callisto-3d-model/ | NASA Visualization Technology Applications and Development (VTAD) | モデルの表面の画像を、モデルの形（UV）をたどって緯度・経度の地図に並べ直して縮小（1024×512）。経度の基準を90度ずらして、左端を経度0度にそろえた（イオのロキ、ガニメデのガリレオ地域、カリストのヴァルハラの位置で確認。エウロパは同じ作りのモデルとして同じだけずらした）。NASA Media Usage Guidelines。2027-01-01 取得 |
+| `jupiter_cassini.jpg` | PIA07782 Cassini’s Best Maps of Jupiter (Cylindrical Map) https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map | NASA/JPL/Space Science Institute | 2048×1024 に縮小し、左端が経度0度になるよう半分ずらした（元の地図は左端が西経180度）。カッシーニの第1幕だけで使う。2027-01-01 取得 |
 | `saturn_rings.png` | 同じ3Dモデルに付いている環の画像 | 同上 | 内から外への色と濃さを 128 点にならした |
 
 ### 球でない衛星の形（旅の軌跡の図）
