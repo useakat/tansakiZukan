@@ -2470,9 +2470,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           }
           photoBox.querySelector('img')!.src = photoUrl(photo.file);
           photoBox.querySelector('img')!.alt = photo.caption;
-          // グループの写真は、説明の前にグループの名前と何枚目かを出す
+          // グループの写真は、説明の後ろにグループの名前と何枚目かを出す
           const mates = photo.group ? (data.photos ?? []).filter((item) => item.group === photo.group) : [];
-          photoBox.querySelector('b')!.textContent = `${photo.group ? `${photo.group} ${mates.indexOf(photo) + 1}/${mates.length}｜` : ''}${photo.caption}`;
+          photoBox.querySelector('b')!.textContent = `${photo.caption}${photo.group ? `｜${photo.group} ${mates.indexOf(photo) + 1}/${mates.length}` : ''}`;
           photoBox.querySelector('small')!.textContent = `${dateText(photo.date)} 撮影　${photo.credit}　｜　5秒後に再生（▶ ですぐ再生）`;
         };
         if (event && showAt(event) === first) {
