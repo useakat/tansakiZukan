@@ -40,6 +40,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 
 | ファイル | 元画像 | 撮影日 | クレジット |
 |---|---|---|---|
+| pia02879.jpg | [PIA02879 A New Year for Jupiter and Io](https://science.nasa.gov/photojournal/a-new-year-for-jupiter-and-io)（第1幕の木星フライバイ） | 2001-01-01 | NASA/JPL/University of Arizona |
 | pia06139.jpg | [PIA06139 Titan in False Color](https://science.nasa.gov/photojournal/titan-in-false-color/) | 2004-10-26 | NASA/JPL/Space Science Institute |
 | pia07758.jpg | [PIA07758 Fountains of Enceladus](https://science.nasa.gov/photojournal/fountains-of-enceladus/) | 2005-11-27 | NASA/JPL/Space Science Institute |
 | pia14599.jpg | [PIA14599 Dark Moon, Dramatic Plume](https://science.nasa.gov/photojournal/dark-moon-dramatic-plume/) | 2012-02-20 | NASA/JPL-Caltech/Space Science Institute |
