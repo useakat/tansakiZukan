@@ -16,6 +16,10 @@ const MOON_MAPS: Record<string, { file: string; credit: string; source: string }
   venus: { file: 'images/bodies/venus.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/venus-3d-model/' },
   earth: { file: 'images/bodies/earth.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/earth-with-clouds-3d-model/' },
   mars: { file: 'images/bodies/mars.jpg', credit: 'NASA/JPL-Caltech', source: 'https://science.nasa.gov/resource/planet-mars-3d-model/' },
+  io: { file: 'images/bodies/io.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/io-3d-model/' },
+  europa: { file: 'images/bodies/europa.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/europa-3d-model/' },
+  ganymede: { file: 'images/bodies/ganymede.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/ganymede-3d-model/' },
+  callisto: { file: 'images/bodies/callisto.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/callisto-3d-model/' },
   jupiter: { file: 'images/bodies/jupiter.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/jupiter-3d-model/' },
   saturn: { file: 'images/bodies/saturn.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/saturn-3d-model/' },
   mimas: { file: 'images/bodies/mimas.jpg', credit: 'NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute', source: 'https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/' },
@@ -341,7 +345,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
     if (!home) continue;
     const from = (new Date(group.start).getTime() - startAt) / DAY / stepDays, days = (new Date(group.end).getTime() - new Date(group.start).getTime()) / DAY;
     home.moons = [...(home.moons ?? []), ...group.bodies.filter((b: any) => b.path?.length > 1).map((b: any) => ({
-      name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), label: ((craft.trajectory as any)?.cruise?.moons ?? []).some((g: any) => g.center === group.center && (g.bodies ?? []).some((m: any) => m.id === b.id && m.label)) || undefined, color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius,
+      name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id), skin: b.id, map: MOON_MAPS[b.id] && { ...MOON_MAPS[b.id], name: b.name ?? NAMES[b.id] ?? destinationLabel(b.id) }, label: ((craft.trajectory as any)?.cruise?.moons ?? []).some((g: any) => g.center === group.center && (g.bodies ?? []).some((m: any) => m.id === b.id && m.label)) || undefined, color: MOON_COLORS[b.id] ?? COLORS[b.id] ?? '#cfd3e6', radius: b.radius,
       from, every: (b.step_hours * 60) / data.step_minutes, fade: Math.min(20, days * 0.15), out: true, path: b.path, orbit: b.orbit,
     }))];
   }

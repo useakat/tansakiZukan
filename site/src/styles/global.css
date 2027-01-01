@@ -792,3 +792,9 @@ html.full-open { overflow: hidden; }
 .trajectory-cut b { font-size: 1.2rem; color: var(--text); letter-spacing: 0.04em; }
 .trajectory-cut small { font-size: 1rem; color: var(--muted); }
 
+
+/* 探査機カメラの「標準｜望遠」の切り替え（位置は図の側で決める） */
+.trajectory button.trajectory-lens { position: absolute; z-index: 1; display: inline-flex; align-items: stretch; height: 22px; min-height: 0; padding: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 7px; background: rgba(8, 12, 28, 0.8); color: #fff; font-size: 11px; font-weight: bold; line-height: 1; cursor: pointer; }
+.trajectory button.trajectory-lens[hidden] { display: none; }
+.trajectory-lens span { display: grid; place-items: center; padding: 0 6px; opacity: 0.7; }
+.trajectory-lens[aria-pressed="false"] span:first-child, .trajectory-lens[aria-pressed="true"] span:last-child { background: var(--type); color: #08101f; opacity: 1; }
