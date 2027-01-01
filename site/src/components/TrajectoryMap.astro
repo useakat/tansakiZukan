@@ -96,7 +96,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; early?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; label?: boolean; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
-    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean; frame?: number[] }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean; frame?: number[]; group?: string }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌跡を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -260,7 +260,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
     const HOLD_SECONDS = 3; // できごとの所で止まる秒数（×1 以下のとき。速いときは短くする）
     const dateText = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
     const photoBox = root.querySelector<HTMLElement>('.trajectory-photo')!;
-    let showPhotos = true, photosLoaded = false, pausePhoto = false;
+    let showPhotos = true, photosLoaded = false, pausePhoto = false, photoToken = 0;
+    const PHOTO_AUTO_MS = 5000; // 写真を出してから、自分で続きを再生するまでの時間
     let wantSlow = true; // 見せ場でスロー再生にするか（表示の設定で選ぶ）
     const slowUse = () => wantSlow || tourDev; // 開発者モードでは、つねにスロー
     photoBox.addEventListener('click', () => setPlaying(true));
@@ -2322,20 +2323,37 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       dateLabel.textContent = `${day.getUTCFullYear()}年${day.getUTCMonth() + 1}月${day.getUTCDate()}日`;
       elapsedLabel.textContent = elapsedText(day);
       // 過ぎたできごとと、撮った写真を、日付つきで上から順に並べる。できごとと一緒に出す写真は、できごとの行に【画像あり】と付ける
-      const rows = [
+      type Row = { t: number; date: string; text: string; group?: string; photo?: boolean };
+      const every: Row[] = [
         ...data.events.map((event) => ({ t: showAt(event), date: event.date, text: `${event.label}${data.photos?.some((photo) => photo.event === event.label) ? ' 【画像あり】' : ''}` })),
-        ...(data.photos ?? []).filter((photo) => !photo.event).map((photo) => ({ t: photo.at, date: photo.date, text: `写真：${photo.caption}` })),
-      ].filter((row) => row.t <= at).sort((a, b) => a.t - b.t);
-      const every = [
-        ...data.events.map((event) => ({ t: showAt(event), date: event.date, text: `${event.label}${data.photos?.some((photo) => photo.event === event.label) ? ' 【画像あり】' : ''}` })),
-        ...(data.photos ?? []).filter((photo) => !photo.event).map((photo) => ({ t: photo.at, date: photo.date, text: `写真：${photo.caption}` })),
+        ...(data.photos ?? []).filter((photo) => !photo.event).map((photo) => ({ t: photo.at, date: photo.date, text: `写真：${photo.caption}`, group: photo.group, photo: true })),
       ].sort((a, b) => a.t - b.t);
+      // 写真のグループ（photo_groups）：過ぎたできごとの欄では、グループの写真を1行にまとめ、撮った枚数を出す（行の位置は最初の写真の所）
+      const rows: Row[] = [];
+      let shotCount = 0;
+      for (const row of every) {
+        if (row.t > at) break;
+        if (!row.group) { rows.push(row); continue; }
+        shotCount++;
+        const all = every.filter((item) => item.group === row.group), done = all.filter((item) => item.t <= at).length;
+        if (row === all[0]) rows.push({ t: row.t, date: row.date, text: `${row.group}（写真 ${done}/${all.length}）`, group: row.group });
+      }
       if (!jumpRow && every.length) {
         // いちばん上に、すべてのできごとから選べるプルダウンを置く（選ぶと、その少し前へ移る）。下には、過ぎたうちの直近5件を並べる
         jumpRow = document.createElement('li'); jumpRow.className = 'more';
         const pick = document.createElement('select');
         pick.setAttribute('aria-label', 'できごとを選んで、その少し前へ移る');
-        pick.append(new Option(`できごとを選ぶ（${every.length}件）`, ''), ...every.map((row, n) => new Option(`${dateText(row.date)}　${row.text}`, String(n))));
+        pick.append(new Option(`できごとを選ぶ（${every.length}件）`, ''));
+        // グループの写真は、見出し（グループの名前と期間）の下にまとめる。期間の中のできごとも、日付の順のまま見出しの下に入れる
+        let box: HTMLOptGroupElement | undefined, boxEnd = -1;
+        every.forEach((row, n) => {
+          if (row.group && n > boxEnd) {
+            const all = every.filter((item) => item.group === row.group);
+            box = document.createElement('optgroup'); box.label = `${row.group}（${dateText(all[0].date)}〜${dateText(all[all.length - 1].date)}）`;
+            boxEnd = every.indexOf(all[all.length - 1]); pick.append(box);
+          }
+          (box && n <= boxEnd ? box : pick).append(new Option(`${dateText(row.date)}　${row.text}`, String(n)));
+        });
         pick.addEventListener('change', () => { const row = every[Number(pick.value)]; const chosen = pick.value !== ''; pick.value = ''; if (chosen && row) jumpTo(row.t); });
         jumpPick = pick; jumpCount = every.length;
         if (data.slows?.length && !data.center?.star) { // 太陽を中心にした図は、フライバイがすべて「できごと」に入っているので出さない
@@ -2360,13 +2378,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         }
         placeJump();
       }
-      if (rows.length !== listed) {
-        listed = rows.length;
+      if (rows.length + shotCount * 1000 !== listed) {
+        listed = rows.length + shotCount * 1000;
         eventList.replaceChildren(...(jumpRow && !isNarrow() ? [jumpRow, ...(flyRow ? [flyRow] : [])] : []), ...rows.map((row) => {
           const item = document.createElement('li');
           const when = document.createElement('time');
           when.dateTime = row.date;
-          when.textContent = dateText(row.date);
+          when.textContent = dateText(row.date) + (row.group ? '〜' : '');
           // 押すと、その少し前（いまの速さで約3秒前）に戻る
           const back = document.createElement('button');
           back.type = 'button'; back.title = 'この少し前に戻る';
@@ -2452,8 +2470,10 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
           }
           photoBox.querySelector('img')!.src = photoUrl(photo.file);
           photoBox.querySelector('img')!.alt = photo.caption;
-          photoBox.querySelector('b')!.textContent = photo.caption;
-          photoBox.querySelector('small')!.textContent = `${dateText(photo.date)} 撮影　${photo.credit}　｜　▶ か写真を押すと続きを再生`;
+          // グループの写真は、説明の前にグループの名前と何枚目かを出す
+          const mates = photo.group ? (data.photos ?? []).filter((item) => item.group === photo.group) : [];
+          photoBox.querySelector('b')!.textContent = `${photo.group ? `${photo.group} ${mates.indexOf(photo) + 1}/${mates.length}｜` : ''}${photo.caption}`;
+          photoBox.querySelector('small')!.textContent = `${dateText(photo.date)} 撮影　${photo.credit}　｜　5秒後に再生（▶ ですぐ再生）`;
         };
         if (event && showAt(event) === first) {
           // できごと：その場所で少し止まって、名前を大きく出す（名前を出すのは、この1回だけ）
@@ -2510,6 +2530,8 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         pausePhoto = false; playing = false; play.textContent = '▶'; play.setAttribute('aria-label', '再生');
         // ダイジェスト再生では、写真を少し見せたら、自分で続きへ進む
         if (digest) { const token = ++digestToken; window.setTimeout(() => { if (digest && token === digestToken && !playing && !photoBox.hidden) setPlaying(true); }, DIGEST_PHOTO_MS); }
+        // ふだんの再生でも、写真を PHOTO_AUTO_MS 見せたら続きへ進む（その前に ▶ か写真を押せば、すぐ進む）
+        else { const token = ++photoToken; window.setTimeout(() => { if (token === photoToken && !playing && !photoBox.hidden) setPlaying(true); }, PHOTO_AUTO_MS); }
       }
       const want = wantView(at);
       // 縮尺は倍率でなめらかに変える（大きく引くときも、同じ調子で動く）
