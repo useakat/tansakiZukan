@@ -16,6 +16,7 @@ const MOON_MAPS: Record<string, { file: string; credit: string; source: string }
   venus: { file: 'images/bodies/venus.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/venus-3d-model/' },
   earth: { file: 'images/bodies/earth.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/earth-with-clouds-3d-model/' },
   mars: { file: 'images/bodies/mars.jpg', credit: 'NASA/JPL-Caltech', source: 'https://science.nasa.gov/resource/planet-mars-3d-model/' },
+  moon: { file: 'images/bodies/moon.jpg', credit: "NASA's Scientific Visualization Studio", source: 'https://svs.gsfc.nasa.gov/4720' },
   io: { file: 'images/bodies/io.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/io-3d-model/' },
   europa: { file: 'images/bodies/europa.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/europa-3d-model/' },
   ganymede: { file: 'images/bodies/ganymede.jpg', credit: 'NASA Visualization Technology Applications and Development (VTAD)', source: 'https://science.nasa.gov/resource/ganymede-3d-model/' },
@@ -395,8 +396,10 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
         // lead_minutes があれば、できごとのその分だけ前に、写真だけで出す
         const lead = Number(photo.lead_minutes ?? 0) / (stepDays * 1440);
         if (event) at = (event.slow?.rings ? event.at - event.slow.span * 0.1 : event.at) - lead;
-        const aim = bodies.find((b: any) => b.skin === (photo.target ?? photo.near));
-        return { event: lead ? undefined : event?.label, target: aim?.name, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id, tele: photo.camera === 'narrow' || undefined, frame: photo.frame, group: (conf.photo_groups ?? []).find((g: any) => (g.photos ?? []).includes(photo.id))?.name };
+        // target が惑星の衛星（月など）のときは、その惑星を target、衛星の名前を moon に入れる
+        const host = bodies.find((b: any) => (b.moons ?? []).some((m: any) => m.skin === photo.target));
+        const aim = host ?? bodies.find((b: any) => b.skin === (photo.target ?? photo.near));
+        return { event: lead ? undefined : event?.label, target: aim?.name, moon: host?.moons.find((m: any) => m.skin === photo.target)?.name, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id, tele: photo.camera === 'narrow' || undefined, frame: photo.frame, group: (conf.photo_groups ?? []).find((g: any) => (g.photos ?? []).includes(photo.id))?.name };
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
       .sort((a: any, b: any) => a.at - b.at),
