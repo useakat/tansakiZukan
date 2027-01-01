@@ -119,12 +119,18 @@ science:
 
 image:
   main:
+    file: magellan/pixel.png
+    credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://science.nasa.gov/3d-resources/magellan/
+    alt: マゼランを描いたドット絵のイメージ図
+  official:
     file: magellan/main.jpg
     credit: NASA/JPL-Caltech
     license: JPL Image Use Policy
     source_url: https://images.nasa.gov/details/PIA18175
     alt: 金星のまわりを回りながらレーダーで地表を写すマゼランの想像図。軌道上の位置ごとに機体が描かれている
-    focus: "45% 40%"
+    focus: 45% 40%
   model:
     file: magellan.glb
     credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez

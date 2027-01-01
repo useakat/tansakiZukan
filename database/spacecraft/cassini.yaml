@@ -469,12 +469,18 @@ science:
 
 image:
   main:
+    file: cassini/pixel.png
+    credit: NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://science.nasa.gov/resource/cassini-3d-model/
+    alt: カッシーニを描いたドット絵のイメージ図
+  official:
     file: cassini/main.jpg
     credit: NASA/JPL
     license: JPL Image Use Policy
     source_url: https://images.nasa.gov/details/PIA03883
     alt: 土星の環の上でエンジンを噴射するカッシーニの想像図。金色の機体に白い大きなアンテナが付いている
-    focus: "48% 45%"
+    focus: 48% 45%
   model:
     file: cassini_v2.glb
     credit: NASA VTAD

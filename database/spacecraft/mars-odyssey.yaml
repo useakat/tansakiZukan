@@ -105,12 +105,19 @@ lineage:
 
 image:
   main:
+    file: mars-odyssey/pixel.png
+    focus: 50% 15%
+    credit: NASA/JPL/Eyes on the Solar System の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://science.nasa.gov/3d-resources/mars-odyssey/
+    alt: マーズ・オデッセイを描いたドット絵のイメージ図
+  official:
     file: mars-odyssey/main.jpg
     credit: NASA/JPL
     license: JPL Image Use Policy
     source_url: https://images.nasa.gov/details/PIA04244
     alt: 火星の上を飛ぶマーズ・オデッセイの想像図。金色の本体に太陽電池パネルと白いアンテナが付いている
-    focus: "60% 45%"
+    focus: 60% 45%
   model:
     file: mars-odyssey.glb
     credit: NASA/JPL/Eyes on the Solar System

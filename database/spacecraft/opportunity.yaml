@@ -121,12 +121,18 @@ lineage:
 
 image:
   main:
+    file: opportunity/pixel.png
+    credit: NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://science.nasa.gov/resource/mars-exploration-rovers-3d-model/
+    alt: オポチュニティを描いたドット絵のイメージ図
+  official:
     file: opportunity/main.jpg
     credit: NASA/JPL
     license: JPL Image Use Policy
     source_url: https://images.nasa.gov/details/PIA04240
     alt: 赤い火星の地表に立つマーズ・エクスプロレーション・ローバーの想像図
-    focus: "50% 45%"
+    focus: 50% 45%
   model:
     file: opportunity.glb
     credit: NASA VTAD

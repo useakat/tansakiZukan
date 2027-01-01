@@ -171,5 +171,13 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | `hayabusa/pixel.png` | 自作（`scripts/model_hayabusa.py`。寸法の割り当てや機器の位置には推定を含む） | 自作の3Dモデルをもとにしたイメージ図（AI使用） |
 | `voyager-1/pixel.png` | NASA VTAD https://science.nasa.gov/resource/voyager-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
 | `voyager-2/pixel.png` | NASA VTAD https://science.nasa.gov/resource/voyager-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
+| `cassini/pixel.png` | NASA VTAD https://science.nasa.gov/resource/cassini-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
+| `deep-space-1/pixel.png` | NASA/Brian E. Kumanchik; NASA/Christian A. Lopez https://science.nasa.gov/3d-resources/deep-space-1/ | NASA/Brian E. Kumanchik; NASA/Christian A. Lopez の3Dモデルをもとにしたイメージ図（AI使用） |
+| `magellan/pixel.png` | NASA/Brian E. Kumanchik; NASA/Christian A. Lopez https://science.nasa.gov/3d-resources/magellan/ | NASA/Brian E. Kumanchik; NASA/Christian A. Lopez の3Dモデルをもとにしたイメージ図（AI使用） |
+| `mars-odyssey/pixel.png` | NASA/JPL/Eyes on the Solar System https://science.nasa.gov/3d-resources/mars-odyssey/ | NASA/JPL/Eyes on the Solar System の3Dモデルをもとにしたイメージ図（AI使用） |
+| `near-shoemaker/pixel.png` | NASA https://science.nasa.gov/3d-resources/near-shoemaker/ | NASA の3Dモデルをもとにしたイメージ図（AI使用） |
+| `opportunity/pixel.png` | NASA VTAD https://science.nasa.gov/resource/mars-exploration-rovers-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
+| `hayabusa2/pixel.png` | 3Dモデルなし。ISAS の画像（`hayabusa2/main.jpg`）を見本にして描いた（加工） | ISAS/JAXA の画像をもとにしたイメージ図（AI使用） |
+| `phoenix/pixel.png` | 3Dモデルなし。NASA/JPL の画像（`phoenix/main.jpg`）を見本にして描いた（加工） | NASA/JPL の画像をもとにしたイメージ図（AI使用） |
 
 背景の天体の大きさと位置は、実際と合っていない。2号の図の天王星の環は、生成後にドット単位で縦寄りに描き直した。生成 AI の利用条件は未確認（掲載は、よーんの指示）。

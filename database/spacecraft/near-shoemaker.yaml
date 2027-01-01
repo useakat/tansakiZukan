@@ -116,12 +116,19 @@ lineage:
 
 image:
   main:
+    file: near-shoemaker/pixel.png
+    focus: 50% 75%
+    credit: NASA の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://science.nasa.gov/3d-resources/near-shoemaker/
+    alt: ニア・シューメーカーを描いたドット絵のイメージ図
+  official:
     file: near-shoemaker/main.jpg
     credit: NASA
     license: NASA Images and Media Usage Guidelines
     source_url: https://images.nasa.gov/details/9701593
     alt: 打ち上げ前の整備室に置かれたニア探査機の写真。金色の断熱材に包まれた機体に、白い円形のアンテナとたたんだ太陽電池パネルが付いている
-    focus: "50% 40%"
+    focus: 50% 40%
   model:
     file: near-shoemaker.glb
     credit: NASA

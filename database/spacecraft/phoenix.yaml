@@ -162,12 +162,18 @@ science:
 
 image:
   main:
+    file: phoenix/pixel.png
+    credit: NASA/JPL の画像をもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://images.nasa.gov/details/PIA07247
+    alt: フェニックスを描いたドット絵のイメージ図
+  official:
     file: phoenix/main.jpg
     credit: NASA/JPL
     license: JPL Image Use Policy
     source_url: https://images.nasa.gov/details/PIA07247
     alt: 火星の極地に立つフェニックスの想像図。丸い太陽電池パネルを左右に広げ、ロボットアームで地面を掘っている
-    focus: "50% 55%"
+    focus: 50% 55%
 
 links:
   note: []

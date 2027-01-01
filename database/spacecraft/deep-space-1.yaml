@@ -151,12 +151,18 @@ lineage:
 
 image:
   main:
+    file: deep-space-1/pixel.png
+    credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://science.nasa.gov/3d-resources/deep-space-1/
+    alt: ディープ・スペース1を描いたドット絵のイメージ図
+  official:
     file: deep-space-1/main.jpg
     credit: NASA/JPL
     license: JPL Image Use Policy
     source_url: https://images.nasa.gov/details/PIA04604
     alt: ボレリー彗星を背に、青いイオンエンジンの光を出して飛ぶディープ・スペース1の想像図。金色の機体から2枚の太陽電池パネルが伸びている
-    focus: "60% 50%"
+    focus: 60% 50%
   model:
     file: deep-space-1.glb
     credit: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez
