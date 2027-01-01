@@ -496,6 +496,11 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       from.append('。向きは実際と合っていません（自転が不規則で、向きのデータがないため）。');
       root.querySelector('.trajectory-note')?.append(' ', from);
     }
+    if (data.timed && (data.planets as Body[]).some((body) => body.moons?.length || (!data.center?.star && body.radius))) {
+      const about = document.createElement('span');
+      about.textContent = '衛星が太陽と惑星のあいだを通るときは、惑星の面に影が落ちます（衛星の位置と大きさから計算しています）。';
+      root.querySelector('.trajectory-note')?.append(' ', about);
+    }
     if (mapped.length) {
       const note = root.querySelector('.trajectory-note');
       const credit = document.createElement('span');
@@ -1466,10 +1471,32 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const tilt = 23.4392911 * rad, ecliptic = (v: number[]) => [v[0], v[1] * Math.cos(tilt) + v[2] * Math.sin(tilt), v[2] * Math.cos(tilt) - v[1] * Math.sin(tilt)]; // 赤道座標 → 黄道座標
         return { prime: ecliptic(prime), pole: ecliptic(pole) };
       };
+      // 衛星が天体に落とす影。sun は天体から太陽への向き、moons の at は天体の中心からの位置（どちらも図の座標）。radius は天体の半径
+      type Shade = { sun: number[]; radius: number; moons: { at: number[]; r: number }[] };
+      // 惑星のまわりの衛星（惑星を中心にした位置の列）の、いまの位置。2つの点のあいだを、円に沿って補う（向きは球の上を回し、距離はまっすぐ補う）
+      const moonAt = (moon: NonNullable<Body['moons']>[number]) => {
+        const g = (at - moon.from) / moon.every, i = Math.floor(g);
+        if (g < 0 || i >= moon.path.length - 1) return undefined;
+        const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(...a) || 1, rb = Math.hypot(...b) || 1;
+        const cosT = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / (ra * rb))), theta = Math.acos(cosT), sinT = Math.sin(theta);
+        const wa = sinT > 1e-6 ? Math.sin((1 - k) * theta) / sinT : 1 - k, wb = sinT > 1e-6 ? Math.sin(k * theta) / sinT : k, rr = ra + (rb - ra) * k;
+        return [0, 1, 2].map((n) => rr * ((wa * (a[n] ?? 0)) / ra + (wb * (b[n] ?? 0)) / rb));
+      };
       // near：球の見かけの半径の sin（半径 ÷ 距離）。すぐそばでは、球の手前の一部しか見えないので、円の中にその範囲だけを貼る（省くと、遠くから見た半球）
-      const wrap = (tex: { w: number; h: number; data: Uint8ClampedArray }, x: number, y: number, r: number, where: number[], xb: number[], zb = [0, 0, 1], near = 0) => {
+      const wrap = (tex: { w: number; h: number; data: Uint8ClampedArray }, x: number, y: number, r: number, where: number[], xb: number[], zb = [0, 0, 1], near = 0, shade?: Shade) => {
         const close = near > 0.15 && near < 1, tanA = close ? near / Math.sqrt(1 - near * near) : 0;
         const yb = cross(zb, xb);
+        // 影を落とす衛星を、地図の座標（経度0度・東・北）に直し、天体の半径を 1 にする。球に当たらない影は捨てる
+        const casters: number[][] = [];
+        let sb = [0, 0, 0];
+        if (shade) {
+          const into = (v: number[]) => [xb, yb, zb].map((axis) => v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2]);
+          sb = into(shade.sun);
+          for (const moon of shade.moons) {
+            const p = into(moon.at).map((v) => v / shade.radius), rm = moon.r / shade.radius, t = p[0] * sb[0] + p[1] * sb[1] + p[2] * sb[2];
+            if (t > 0 && Math.hypot(p[0] - t * sb[0], p[1] - t * sb[1], p[2] - t * sb[2]) < 1 + rm) casters.push([...p, rm]);
+          }
+        }
         const vf = cam ? unit([where[0] - cam.pos[0], where[1] - cam.pos[1], where[2] - cam.pos[2]]) : [0, 0, -1]; // 視点から球へ
         const vr0 = cam ? cross(vf, cam.up) : [1, 0, 0], vr = Math.hypot(...vr0) > 1e-6 ? unit(vr0) : [1, 0, 0], vu = cross(vr, vf);
         const d3 = (p1: number[], p2: number[]) => p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];
@@ -1503,6 +1530,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
             const tx = Math.min(tw - 1, Math.floor(lon * tw)), ty = Math.min(th - 1, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, bz))) / Math.PI) * th));
             const o = (j * nw + i) * 4, q = (ty * tw + tx) * 4;
             out[o] = src[q]; out[o + 1] = src[q + 1]; out[o + 2] = src[q + 2]; out[o + 3] = 255;
+            for (const c of casters) {
+              const dx = c[0] - bx, dy = c[1] - by, dz = c[2] - bz, t = dx * sb[0] + dy * sb[1] + dz * sb[2];
+              if (t <= 0) continue;
+              const off = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - t * t));
+              const soft = Math.max(t * 0.0009, (0.7 * bw) / (nw * r)); // 太陽に大きさがある分の、影のふちのぼけ（画素より細かくはしない）
+              const cover = Math.max(0, Math.min(1, (c[3] + soft - off) / (2 * soft)));
+              if (cover > 0) { const light = 1 - 0.9 * cover; out[o] *= light; out[o + 1] *= light; out[o + 2] *= light; }
+            }
           }
         }
         globeCtx.putImageData(img, 0, 0);
@@ -1555,7 +1590,9 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         const tex = data.center.skin ? textures.get(data.center.skin) : undefined;
         if (tex && r > 6 * ratio) {
           // 地図を貼り、立体の図では光と影を重ねる
-          wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0], [0, 0, 1], ballAt?.sin);
+          const sun = mode3d && data.center.radius ? sunOf([0, 0, 0]) : undefined;
+          const moons = sun ? (data.planets as Body[]).flatMap((moon) => { const p = moon.radius && moon.path ? bodyPos(moon, at) : undefined; return p ? [{ at: [p[0], p[1], p[2] ?? 0], r: moon.radius! }] : []; }) : [];
+          wrap(tex, bx, by, r, [0, 0, 0], [1, 0, 0], [0, 0, 1], ballAt?.sin, sun ? { sun, radius: data.center.radius, moons } : undefined);
           if (mode3d) shadeBall(bx, by, r, [0, 0, 0], 0.28, ballAt?.sin);
           return;
         }
@@ -1729,18 +1766,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
               if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
             }
             ctx.stroke(); ctx.setLineDash([]);
-            // 衛星の位置：2つの点のあいだを、円に沿って補う（向きは球の上を回し、距離はまっすぐ補う）
-            const a = moon.path[i], b = moon.path[i + 1], k = g - i, ra = Math.hypot(...a) || 1, rb = Math.hypot(...b) || 1;
-            const cosT = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + (a[2] ?? 0) * (b[2] ?? 0)) / (ra * rb))), theta = Math.acos(cosT), sinT = Math.sin(theta);
-            const wa = sinT > 1e-6 ? Math.sin((1 - k) * theta) / sinT : 1 - k, wb = sinT > 1e-6 ? Math.sin(k * theta) / sinT : k, rr = ra + (rb - ra) * k;
-            const q = px(world([0, 1, 2].map((n) => rr * ((wa * (a[n] ?? 0)) / ra + (wb * (b[n] ?? 0)) / rb))));
+            const rel = moonAt(moon)!, q = px(world(rel));
             if (q[3] || (!all && (q[2] < deep) !== front)) continue;
             const size = Math.max((pip ? 1.3 : 1.9) * ratio, ((moon.radius ?? 0) * focal) / q[2]);
             ctx.fillStyle = moon.color; ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.fill();
             // 地図のある衛星は、大きく写るとき（望遠カメラなど）に表面を貼る。北が上、いつも同じ面を惑星に向ける
             const skin = moon.skin ? textures.get(moon.skin) : undefined;
             if (skin && size >= 3 * ratio) {
-              const rel = [0, 1, 2].map((n) => rr * ((wa * (a[n] ?? 0)) / ra + (wb * (b[n] ?? 0)) / rb)), where = world(rel);
+              const where = world(rel);
               ctx.save(); ctx.beginPath(); ctx.arc(q[0], q[1], size, 0, Math.PI * 2); ctx.clip();
               wrap(skin, q[0], q[1], size, where, unit([-rel[0], -rel[1], 0]));
               shadeBall(q[0], q[1], size, where, 0.5);
@@ -1840,12 +1873,14 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
         const tex = planet.skin ? textures.get(planet.skin) : undefined;
         if (tex) {
+          const sun = cam && planet.moons && planet.radius ? sunOf([mp3[0], mp3[1], mp3[2] ?? 0]) : undefined;
+          const shade = sun ? { sun, radius: planet.radius!, moons: planet.moons!.flatMap((moon) => { const rel = moon.radius ? moonAt(moon) : undefined; return rel ? [{ at: rel, r: moon.radius! }] : []; }) } : undefined;
           const mp = mp3;
           const inward = [-mp[0], -mp[1], -(mp[2] ?? 0)];
           // 太陽を中心にした図では、惑星を自転させる（spun）。到着する天体は、極を実際の向きに傾ける。地球も、極を実際の向きに傾ける
           const pole = tilted ?? (data.center?.star && planet.skin === 'earth' ? EARTH_POLE : undefined);
-          if (data.center?.star && planet.skin === 'jupiter') { const axes = jupiterAxes(); wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], axes.prime, axes.pole, item.disc?.sin); }
-          else if (data.center?.star && planet.skin) wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], spun(planet.skin, inward, pole ?? [0, 0, 1]), pole ?? [0, 0, 1], item.disc?.sin);
+          if (data.center?.star && planet.skin === 'jupiter') { const axes = jupiterAxes(); wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], axes.prime, axes.pole, item.disc?.sin, shade); }
+          else if (data.center?.star && planet.skin) wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], spun(planet.skin, inward, pole ?? [0, 0, 1]), pole ?? [0, 0, 1], item.disc?.sin, shade);
           else if (tilted) { const d = dot3(inward, tilted); wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit(inward.map((v, n) => v - tilted[n] * d)), tilted, item.disc?.sin); }
           else wrap(tex, x, y, r, [mp[0], mp[1], mp[2] ?? 0], unit([-mp[0], -mp[1], 0]), [0, 0, 1], item.disc?.sin); // 経度0度の面を、中心の天体のほうへ向ける
         }
