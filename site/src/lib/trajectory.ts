@@ -396,7 +396,7 @@ export function aroundPayload(craft: Spacecraft, kind: 'around' | 'cruise' = 'ar
         const lead = Number(photo.lead_minutes ?? 0) / (stepDays * 1440);
         if (event) at = (event.slow?.rings ? event.at - event.slow.span * 0.1 : event.at) - lead;
         const aim = bodies.find((b: any) => b.skin === (photo.target ?? photo.near));
-        return { event: lead ? undefined : event?.label, target: aim?.name, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id, tele: photo.camera === 'narrow' || undefined };
+        return { event: lead ? undefined : event?.label, target: aim?.name, at: Math.max(0, Math.min(at, lastT)), date: String(photo.date), file: `images/${photo.file}`, caption: photo.caption, credit: photo.credit, source: photo.source_url, id: photo.id, tele: photo.camera === 'narrow' || undefined, frame: photo.frame };
       })
       .filter((photo: any) => photo.at > 0 && photo.at < lastT)
       .sort((a: any, b: any) => a.at - b.at),

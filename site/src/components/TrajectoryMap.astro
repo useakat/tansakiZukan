@@ -96,7 +96,7 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
   // timed が真のとき、craft の点は [時刻（通し番号）, x, y]（間引いてある）。偽のときは [x, y] が等間隔に並ぶ
   interface Payload { name: string; start: string; launch: string | null; step: number; craft: number[][]; planets: Body[]; events: { label: string; date: string; at: number; go?: number; early?: number; slow?: { span: number; min: number; rings?: boolean; lead?: boolean }; plume?: string; probe?: string }[];
     elapsedLabel?: string; unitKm?: number; flybys?: number[]; slows?: { from: number; to: number; mid: number; name: string; code?: string; rough?: boolean }[]; flybyNames?: string[]; closeup?: { from: number; view: number }; begin?: number; upFrom?: { up?: number[]; from: number; to: number }; finish?: { from: number; at: number; label: string; date: string }; burns?: { from: number; to: number; label: string; brake?: boolean }[]; arrive?: { name: string; from: number; near: number; axes?: number[][]; moons?: { name: string; label?: boolean; color: string; radius?: number; from: number; every: number; path: number[][]; orbit: number[][] }[]; pole: number[]; rings: number[]; ring?: { file: string; from: number; to: number } }; vanish?: boolean; movie?: { file: string; caption: string; credit: string; source: string }; viewStart?: number;
-    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean }[]; seconds?: number; trail?: number; viewMin?: number }
+    timed?: boolean; plane?: string; base3d?: number; center?: { name: string; color: string; radius: number; star?: boolean; skin?: string; map?: { file: string; credit: string; source: string; name: string }; ring?: { file: string; from: number; to: number } }; rings?: number[] | null; tele?: { name: string; fov: number }; sun?: { every: number; path: number[][] }; probes?: { name: string; from: number; path: number[][]; note?: string; entry?: number; relay?: { from: number; to: number; note?: string } }[]; photos?: { event?: string; target?: string; at: number; date: string; file: string; caption: string; credit: string; source: string; id: string; tele?: boolean; frame?: number[] }[]; seconds?: number; trail?: number; viewMin?: number }
 
   // 図が画面に出たとき（「旅の軌跡を見る」を押したとき）に、初めて位置のデータを読み込む
   for (const root of document.querySelectorAll<HTMLElement>('.trajectory')) {
@@ -753,7 +753,13 @@ const BUILD = Date.now().toString(36); // 位置のデータを取り直した�
       const spot = shootSpot(), here = craftPos(at);
       if (!spot) return undefined;
       const to = [spot.at[0] - here[0], spot.at[1] - here[1], spot.at[2] - (here[2] ?? 0)];
-      return Math.hypot(...to) > 1e-6 ? unit(to) : undefined;
+      const far = Math.hypot(...to);
+      if (far <= 1e-6) return undefined;
+      const dir = unit(to), frame = shoot!.photo.frame;
+      if (!frame) return dir;
+      // frame があれば、天体をまんなかに置かず、実際の写真の構図に合わせて向ける（画面の中心を、天体の中心から右と上へ、天体の半径の何倍ずらすか）
+      const right = unit(cross(dir, [0, 0, 1])), up = cross(right, dir), r = spot.radius / far;
+      return unit(dir.map((v, i) => v + (right[i] * frame[0] + up[i] * frame[1]) * r));
     };
     // 追う視点で写真を撮るときの見る向き：写す天体と、そのそばに太陽があれば太陽も画面に入り、どちらも探査機の絵に隠れない向きを選ぶ。
     // 天体へまっすぐ向く向きから、左右に少しずつ振った向きを比べる

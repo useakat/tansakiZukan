@@ -77,12 +77,13 @@ trajectory:
     photos:
       # time（世界時）は図の構図を写真に合わせるためのもので、画面には出さない。PIA04866 は公式の撮影開始時刻。
       # ほかは公式ページに日付しかないため、写った衛星と影の位置を Horizons の位置と照らして求めた推定値。
+      # frame は、写真の構図に合わせるときの画面の中心（天体の中心から右・上へ、天体の半径の何倍か。写真から測った値）
       # camera は、公式ページにカメラの記載がない写真（PIA02861・PIA03451）も、写る大きさから狭角と判断した
       - { id: PIA02837, date: 2000-11-18, time: "17:10", target: jupiter, camera: narrow, file: cassini/photos/pia02837.jpg, caption: 木星とガニメデ。大赤斑が東の縁に隠れる直前の姿, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/photojournal/eyeing-ganymede" }
-      - { id: PIA02861, date: 2000-12-07, time: "16:10", target: jupiter, camera: narrow, file: cassini/photos/pia02861.jpg, caption: 木星と衛星のエウロパ・カリスト。2つの衛星と木星の中心がほぼ一直線に並んだ瞬間, credit: NASA/JPL/SSI, source_url: "https://science.nasa.gov/missions/europa-clipper/europa-clipper-resources/europa-and-callisto-under-the-watchful-gaze-of-jupiter" }
+      - { id: PIA02861, date: 2000-12-07, time: "16:10", target: jupiter, camera: narrow, file: cassini/photos/pia02861.jpg, frame: [-0.49, -1.05], caption: 木星と衛星のエウロパ・カリスト。2つの衛星と木星の中心がほぼ一直線に並んだ瞬間, credit: NASA/JPL/SSI, source_url: "https://science.nasa.gov/missions/europa-clipper/europa-clipper-resources/europa-and-callisto-under-the-watchful-gaze-of-jupiter" }
       - { id: PIA02860, date: 2000-12-12, time: "14:50", target: jupiter, camera: narrow, file: cassini/photos/pia02860.jpg, caption: 木星の手前を通る衛星イオと、雲に落ちたイオの影, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/resource/io-in-front-of-jupiter" }
       - { id: PIA04866, date: 2000-12-29, time: "05:31", target: jupiter, camera: narrow, file: cassini/photos/pia04866.jpg, caption: 木星の全体像。27枚の画像をつなぎ合わせたもの, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/resource/cassini-jupiter-portrait" }
-      - { id: PIA03451, date: 2001-01-15, time: "18:30", target: jupiter, camera: narrow, file: cassini/photos/pia03451.jpg, caption: 去り際に振り返った三日月形の木星。左に衛星イオ, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/resource/cassinis-farewell-to-jupiter" }
+      - { id: PIA03451, date: 2001-01-15, time: "18:30", target: jupiter, camera: narrow, file: cassini/photos/pia03451.jpg, frame: [-0.54, 0], caption: 去り際に振り返った三日月形の木星。左に衛星イオ, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/resource/cassinis-farewell-to-jupiter" }
       - { id: PIA07782, date: 2000-12-11, target: jupiter, camera: narrow, file: cassini/photos/pia07782.jpg, caption: 木星の地図づくりの撮影。この日から翌日にかけて撮った画像をつなぎ合わせた地図, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map" }
       - { id: PIA02879, date: 2001-01-01, near: jupiter, time: "10:00", target: jupiter, camera: narrow, file: cassini/photos/pia02879.jpg, caption: 木星の雲の前に浮かぶ衛星イオ。最接近の2日後の撮影, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/photojournal/a-new-year-for-jupiter-and-io" }
     flybys:
