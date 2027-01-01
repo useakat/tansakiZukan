@@ -84,7 +84,7 @@ trajectory:
       # camera は、公式ページにカメラの記載がない写真（PIA02861・PIA03451）も、写る大きさから狭角と判断した
       # PIA02321：公式ページは「地球への最接近（1999年8月17日）へ向かう途中、月のそばを通るときに撮った」と書く（日付は米国時間）。
       # 図は世界時なので、地球フライバイのできごと（世界時の 8月18日）と同じ日付にし、月にいちばん近づく頃（最接近の80分前。図の位置から求めた）に出す
-      - { id: PIA02321, date: 1999-08-18, lead_minutes: 80, target: moon, camera: narrow, file: cassini/photos/pia02321.jpg, caption: 地球フライバイの直前に撮った月。カメラの調整のための撮影, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/single-still-image/" }
+      - { id: PIA02321, date: 1999-08-18, lead_minutes: 80, target: moon, camera: narrow, file: cassini/photos/pia02321.jpg, frame: [0.34, -0.05], caption: 地球フライバイの直前に撮った月。カメラの調整のための撮影, credit: NASA/JPL/Space Science Institute, source_url: "https://science.nasa.gov/photojournal/single-still-image/" }
       - { id: PIA02837, date: 2000-11-18, time: "17:10", target: jupiter, camera: narrow, file: cassini/photos/pia02837.jpg, caption: 木星とガニメデ。大赤斑が東の縁に隠れる直前の姿, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/photojournal/eyeing-ganymede" }
       - { id: PIA02861, date: 2000-12-07, time: "16:10", target: jupiter, camera: narrow, file: cassini/photos/pia02861.jpg, frame: [-0.49, -1.05], caption: 木星と衛星のエウロパ・カリスト。2つの衛星と木星の中心がほぼ一直線に並んだ瞬間, credit: NASA/JPL/SSI, source_url: "https://science.nasa.gov/missions/europa-clipper/europa-clipper-resources/europa-and-callisto-under-the-watchful-gaze-of-jupiter" }
       - { id: PIA02860, date: 2000-12-12, time: "14:50", target: jupiter, camera: narrow, file: cassini/photos/pia02860.jpg, caption: 木星の手前を通る衛星イオと、雲に落ちたイオの影, credit: NASA/JPL/University of Arizona, source_url: "https://science.nasa.gov/resource/io-in-front-of-jupiter" }
