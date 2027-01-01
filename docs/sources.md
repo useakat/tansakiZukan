@@ -41,6 +41,11 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | ファイル | 元画像 | 撮影日 | クレジット |
 |---|---|---|---|
 | pia07782.jpg | [PIA07782 Cassini’s Best Maps of Jupiter (Cylindrical Map)](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map)（第1幕の木星フライバイ。出すのは撮影した1枚ではなく、できあがった地図） | 2000-12-11（〜12日） | NASA/JPL/Space Science Institute |
+| pia02837.jpg | [PIA02837](https://science.nasa.gov/photojournal/eyeing-ganymede)（第1幕の木星フライバイ） | 2000-11-18 | NASA/JPL/University of Arizona |
+| pia02861.jpg | [PIA02861](https://science.nasa.gov/missions/europa-clipper/europa-clipper-resources/europa-and-callisto-under-the-watchful-gaze-of-jupiter)（第1幕の木星フライバイ） | 2000-12-07 | NASA/JPL/SSI |
+| pia02860.jpg | [PIA02860](https://science.nasa.gov/resource/io-in-front-of-jupiter)（第1幕の木星フライバイ） | 2000-12-12 | NASA/JPL/University of Arizona |
+| pia04866.jpg | [PIA04866](https://science.nasa.gov/resource/cassini-jupiter-portrait)（第1幕の木星フライバイ） | 2000-12-29 | NASA/JPL/Space Science Institute |
+| pia03451.jpg | [PIA03451](https://science.nasa.gov/resource/cassinis-farewell-to-jupiter)（第1幕の木星フライバイ） | 2001-01-15 | NASA/JPL/University of Arizona |
 | pia02879.jpg | [PIA02879 A New Year for Jupiter and Io](https://science.nasa.gov/photojournal/a-new-year-for-jupiter-and-io)（第1幕の木星フライバイ） | 2001-01-01 | NASA/JPL/University of Arizona |
 | pia06139.jpg | [PIA06139 Titan in False Color](https://science.nasa.gov/photojournal/titan-in-false-color/) | 2004-10-26 | NASA/JPL/Space Science Institute |
 | pia07758.jpg | [PIA07758 Fountains of Enceladus](https://science.nasa.gov/photojournal/fountains-of-enceladus/) | 2005-11-27 | NASA/JPL/Space Science Institute |
