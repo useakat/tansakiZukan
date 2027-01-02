@@ -174,7 +174,12 @@ science:
       confirmed: false
 
 image:
-  main: null
+  main:
+    file: huygens/pixel.png
+    credit: 自作の3Dモデルをもとにしたイメージ図（AI使用）
+    license: 図鑑の作成物（AI使用）
+    source_url: https://github.com/useakat/tansakiZukan/blob/master/scripts/model_huygens.py
+    alt: 衛星タイタンのオレンジ色の空を、パラシュートのひもにつられて降りるホイヘンスを描いたドット絵のイメージ図
 
 links:
   note: []

@@ -183,6 +183,7 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | ファイル | もとにした3Dモデル | 表示するクレジット |
 |---|---|---|
 | `hayabusa/pixel.png` | 自作（`scripts/model_hayabusa.py`。寸法の割り当てや機器の位置には推定を含む） | 自作の3Dモデルをもとにしたイメージ図（AI使用） |
+| `huygens/pixel.png` | 自作（`scripts/model_huygens.py`。降下モジュールの姿。直径 1.3m・高さ・部品の位置と数・色は推定。資料は下の「ホイヘンスの3Dモデルの資料」） | 自作の3Dモデルをもとにしたイメージ図（AI使用） |
 | `voyager-1/pixel.png` | NASA VTAD https://science.nasa.gov/resource/voyager-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
 | `voyager-2/pixel.png` | NASA VTAD https://science.nasa.gov/resource/voyager-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
 | `cassini/pixel.png` | NASA VTAD https://science.nasa.gov/resource/cassini-3d-model/ | NASA VTAD の3Dモデルをもとにしたイメージ図（AI使用） |
@@ -195,3 +196,11 @@ NASA Photojournal の画像。利用条件は JPL Image Use Policy（クレジ�
 | `phoenix/pixel.png` | 3Dモデルなし。NASA/JPL の画像（`phoenix/main.jpg`）を見本にして描いた（加工） | NASA/JPL の画像をもとにしたイメージ図（AI使用） |
 
 背景の天体の大きさと位置は、実際と合っていない。2号の図の天王星の環は、生成後にドット単位で縦寄りに描き直した。生成 AI の利用条件は未確認（掲載は、よーんの指示）。
+
+### ホイヘンスの3Dモデルの資料（2027-01-02）
+
+形を見比べるために集めた画像（サイトには載せていない。打ち上げ前に撮った制作中の写真は入れていない）。ESA の3Dモデルは使っていない。
+
+- ESA の想像図：[Artist view](https://www.esa.int/ESA_Multimedia/Images/2004/12/Artist_view)、[Huygens approaching entry](https://www.esa.int/ESA_Multimedia/Images/2004/12/Huygens_approaching_entry)、[Huygens Probe descending through Titan's atmosphere](https://www.esa.int/ESA_Multimedia/Images/1998/01/Huygens_Probe_descending_through_Titan_s_atmosphere2)、[Titan's atmosphere](https://www.esa.int/ESA_Multimedia/Images/2004/06/Titan_s_atmosphere)、[Huygens descent and landing in 2005](https://www.esa.int/ESA_Multimedia/Images/2005/11/Huygens_descent_and_landing_in_2005)、[Separation of Huygens from Cassini](https://www.esa.int/ESA_Multimedia/Images/2004/12/Separation_of_Huygens_from_Cassini)、[The Huygens probe separating from the Cassini spacecraft](https://esa.int/ESA_Multimedia/Images/2002/01/The_Huygens_probe_separating_from_the_Cassini_spacecraft)、[Huygens Probe after landing on Titan](https://www.esa.int/ESA_Multimedia/Images/1998/01/Huygens_Probe_after_landing_on_Titan)
+- NASA のページの想像図：[Huygens on Titan](https://science.nasa.gov/resource/huygens-on-titan-artists-concept)、[Huygens Descending on Titan](https://science.nasa.gov/resource/huygens-descending-on-titan)、[Huygens Descent Sequence](https://science.nasa.gov/resource/huygens-descent-sequence)、[Huygens Probe Release 2](https://science.nasa.gov/resource/huygens-probe-release-2/)、[Huygens Probe Release 3](https://science.nasa.gov/resource/huygens-probe-release-3)、[Landing on Titan's Surface: Another View](https://science.nasa.gov/resource/landing-on-titans-surface-another-view)、[Huygens on the Ground](https://science.nasa.gov/resource/huygens-on-the-ground)、[APOD 2006-01-31](https://science.nasa.gov/image-article/apod-2006-january-31-huygens-on-titan-illustrated/)
+- 実物大模型の写真（展示品）：[Wikipedia「Huygens (spacecraft)」](https://en.wikipedia.org/wiki/Huygens_(spacecraft)) の冒頭の画像。上の台の部品の並びは主にこれを参考にした。
